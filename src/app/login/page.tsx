@@ -30,9 +30,7 @@ export default function LoginPage() {
 
         // Demo logic: redirect based on email
         let destination = '/dashboard'; // Default to job seeker
-        if (email.toLowerCase().includes('admin')) {
-            destination = '/admin';
-        } else if (email.toLowerCase().includes('employer')) {
+        if (email.toLowerCase().includes('employer')) {
             destination = '/employer';
         }
 
@@ -70,7 +68,7 @@ export default function LoginPage() {
                 <CardDescription>
                   Sign in to access your dashboard. For demo purposes, you can use: 
                   <br/>
-                  <code className="font-mono text-xs bg-muted p-1 rounded">employer@example.com</code> or <code className="font-mono text-xs bg-muted p-1 rounded">admin@example.com</code>
+                  <code className="font-mono text-xs bg-muted p-1 rounded">jobseeker@example.com</code> or <code className="font-mono text-xs bg-muted p-1 rounded">employer@example.com</code>
                 </CardDescription>
             </CardHeader>
             <CardContent>
