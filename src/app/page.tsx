@@ -11,6 +11,7 @@ import LatestNews from '@/components/latest-news';
 import VolunteerSection from '@/components/volunteer-section';
 import Faq from '@/components/faq';
 import Image from 'next/image';
+import { ChevronDown } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -101,7 +102,9 @@ export default function HomePage() {
             sizes="100vw"
           />
         )}
-        <div className="absolute inset-0 bg-black/60 z-10" />
+        {/* Gradient scrim keeps the white copy and the primary-coloured accent
+            legible over any hero photo, unlike a flat 60% wash. */}
+        <div className="absolute inset-0 z-10 bg-gradient-to-b from-black/75 via-black/55 to-black/40" />
         <div className="relative z-20 container mx-auto px-6 max-w-4xl">
           <div className="flex flex-col space-y-6">
             <h1 className="text-5xl md:text-7xl font-black tracking-tight text-white animate-in fade-in slide-in-from-bottom-4 duration-1000 font-headline">
@@ -130,12 +133,25 @@ export default function HomePage() {
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                         <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                     </span>
-                    <span className="text-sm font-bold text-white">3400+ Job openings</span>
+                    {/* Do not fabricate a number. Swap this for the real total
+                        once the homepage reads live jobs from the database. */}
+                    <span className="text-sm font-bold text-white">New roles added every week</span>
                 </div>
             </div>
           </div>
         </div>
+        {/* Scroll cue so the fold is not a dead end on tall hero. */}
+        <a
+          href="#home-sections"
+          className="absolute bottom-6 left-1/2 z-20 hidden -translate-x-1/2 flex-col items-center gap-1 text-white/80 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:flex"
+          aria-label="Scroll down to browse jobs"
+        >
+          <span className="text-[11px] font-semibold uppercase tracking-widest">Browse jobs</span>
+          <ChevronDown className="h-5 w-5 animate-bounce motion-reduce:animate-none" aria-hidden="true" />
+        </a>
       </section>
+
+      <div id="home-sections" />
 
       {/* 2. Hiring Section */}
       <HiringSection />

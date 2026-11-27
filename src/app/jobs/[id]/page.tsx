@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Briefcase, Clock, Wallet, MapPin, Zap, LogIn } from 'lucide-react';
+import { ArrowLeft, Briefcase, CheckCircle2, Clock, Wallet, MapPin, Zap, LogIn } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import type { Job } from '@/lib/types';
@@ -68,6 +68,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [applyError, setApplyError] = useState('');
   const [backHref, setBackHref] = useState('/jobs');
+  const [relatedJobs, setRelatedJobs] = useState<Job[]>([]);
 
   useEffect(() => {
     try {
@@ -141,6 +142,32 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
   useEffect(() => {
     void refreshApplicationState();
   }, [refreshApplicationState]);
+
+  // "More from this company" rail. Best-effort: a failure here must never
+  // block the listing itself from rendering.
+  useEffect(() => {
+    if (!job || isDemoListing) {
+      setRelatedJobs([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch(
+          `/api/jobs?company=${encodeURIComponent(job.company.id)}&exclude=${encodeURIComponent(job.id)}&limit=3`,
+          { cache: 'no-store' },
+        );
+        if (!response.ok) return;
+        const data = (await response.json()) as { items?: Job[] };
+        if (!cancelled) setRelatedJobs(data.items ?? []);
+      } catch {
+        // Non-critical rail; leave it empty on failure.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [job, isDemoListing]);
 
   const handleApply = async () => {
     if (!job) return;
@@ -255,7 +282,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
     : PlaceHolderImages.find((img) => img.id === logoValue);
 
   return (
-    <main id="main-content" className="flex-1 py-12 md:py-16">
+    <main id="main-content" className="flex-1 pt-12 pb-28 md:pt-16 lg:pb-16">
       <div className="container mx-auto px-4 md:px-6">
         <Breadcrumbs labels={{ [id]: job.title }} />
         <Button asChild variant="ghost" size="sm" className="mb-4 -ml-2 min-h-11">
@@ -377,6 +404,25 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                     This is a sample listing from the demo catalogue. Applications are only
                     accepted for live database listings.
                   </p>
+                ) : isApplied ? (
+                  // Post-submit confirmation: tell the applicant exactly what happens next.
+                  <div className="space-y-3 text-sm">
+                    <div className="flex items-center gap-2 font-semibold text-foreground">
+                      <CheckCircle2 className="h-5 w-5 text-primary" aria-hidden="true" />
+                      Application submitted
+                    </div>
+                    <p className="text-muted-foreground">
+                      Thanks for applying to {job.title} at {job.company.name}.
+                    </p>
+                    <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+                      <li>The employer reviews new applications first.</li>
+                      <li>Expect a reply within 5–10 business days — we email you when the status changes.</li>
+                      <li>You can track this application any time from your dashboard.</li>
+                    </ul>
+                    <Button asChild variant="outline" className="w-full">
+                      <Link href="/dashboard/applications">View my applications</Link>
+                    </Button>
+                  </div>
                 ) : (
                   <>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -447,9 +493,96 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                 />
               </CardContent>
             </Card>
+
+            <p className="px-1 text-center text-xs text-muted-foreground">
+              Something wrong with this listing?{' '}
+              <Link
+                href="/contacts"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Report it
+              </Link>
+            </p>
           </div>
         </div>
+
+        {relatedJobs.length > 0 && (
+          <section aria-labelledby="more-from-company" className="mt-12">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 id="more-from-company" className="font-headline text-xl font-bold">
+                More from {job.company.name}
+              </h2>
+              <Button asChild variant="ghost" size="sm">
+                <Link href={`/companies/${job.company.id}`}>View company</Link>
+              </Button>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {relatedJobs.map((related) => {
+                const initials = related.company.name
+                  .split(/\s+/)
+                  .map((word) => word[0])
+                  .slice(0, 2)
+                  .join('')
+                  .toUpperCase();
+                return (
+                  <Link key={related.id} href={`/jobs/${related.id}`} className="group block">
+                    <Card className="h-full transition-colors hover:border-primary/40">
+                      <CardContent className="flex h-full flex-col gap-3 p-4">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-secondary text-sm font-semibold text-secondary-foreground"
+                            aria-hidden="true"
+                          >
+                            {initials}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold group-hover:text-primary">
+                              {related.title}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {related.company.name}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5" />
+                            {related.location}
+                          </span>
+                          <Badge variant="secondary" className="text-[10px]">
+                            {related.type}
+                          </Badge>
+                        </div>
+                        {related.salaryRange && (
+                          <p className="text-sm font-semibold text-foreground">
+                            {related.salaryRange}
+                          </p>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </div>
+
+      {/* Mobile-only sticky apply bar. Sits above the mobile bottom nav so it
+          never overlaps it, and only shows for appliable live listings. */}
+      {!isDemoListing && !isApplied && (
+        <div className="fixed inset-x-0 bottom-16 z-40 border-t border-border bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 lg:hidden">
+          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-foreground">{job.title}</p>
+              <p className="truncate text-xs text-muted-foreground">{job.salaryRange}</p>
+            </div>
+            <Button onClick={() => setIsDialogOpen(true)} className="shrink-0">
+              Apply Now
+            </Button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

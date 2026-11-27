@@ -70,7 +70,6 @@ const navLinks: NavLink[] = [
       { label: 'News & blog', href: '/blog' },
       { label: 'Careers', href: '/about' },
       { label: 'Homepage features', href: '/features' },
-      { label: 'API status', href: '/admin/api-status' },
     ],
   },
 ];
@@ -166,6 +165,13 @@ export default function Header() {
         <div className="flex shrink-0 items-center gap-3">
           <div className="hidden items-center gap-2 md:flex">
             <ThemeToggle />
+            <Button
+              variant="outline"
+              className="h-10 rounded-xl border-border px-4 text-sm font-semibold"
+              asChild
+            >
+              <Link href="/employer/jobs/new">Post a job</Link>
+            </Button>
             {isUserLoading ? (
               <div className="flex items-center gap-2" aria-hidden="true">
                 <div className="h-10 w-20 animate-pulse rounded-xl bg-muted" />
@@ -270,7 +276,7 @@ export default function Header() {
 
                   <nav aria-label="Mobile navigation" className="flex-1 overflow-y-auto px-6 py-2">
                     {navLinks.map((link) => (
-                      <details key={link.label} className="group border-b border-border/60 py-3 last:border-0" open>
+                      <details key={link.label} className="group border-b border-border/60 py-3 last:border-0">
                         <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg py-2 text-sm font-semibold text-foreground marker:hidden">
                           {link.label}
                           <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
@@ -323,6 +329,9 @@ export default function Header() {
                         </Button>
                       </>
                     )}
+                    <Button variant="outline" className="h-12 w-full rounded-xl text-sm font-semibold" asChild onClick={close}>
+                      <Link href="/employer/jobs/new">Post a job</Link>
+                    </Button>
                   </div>
                 </div>
               </SheetContent>

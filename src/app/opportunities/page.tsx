@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DUMMY_OPPORTUNITIES, DUMMY_JOBS } from '@/lib/data';
 import JobCard from '@/components/job-card';
 import PageHero from '@/components/shared/page-hero';
+import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -69,6 +70,7 @@ export default function OpportunitiesPage() {
         )}
         <div className="absolute inset-0 bg-background/80 z-10" />
         <div className="relative z-20 container mx-auto max-w-7xl px-6 lg:px-12">
+          <Breadcrumbs />
           <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
             {DUMMY_OPPORTUNITIES.map((opportunity, index) => (
               <Card

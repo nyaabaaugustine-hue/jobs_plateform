@@ -10,6 +10,11 @@ import SectionHeader from './shared/section-header';
 import StarRating from './shared/star-rating';
 import { Badge } from './ui/badge';
 
+function companyInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
+}
+
 export default function TopCompanies({ companies }: { companies: Company[] }) {
   return (
     <section className="relative py-20 bg-transparent overflow-hidden">
@@ -24,14 +29,22 @@ export default function TopCompanies({ companies }: { companies: Company[] }) {
             return (
               <Link key={company.id} href={`/companies/${company.id}`} className="block group">
                 <Card className="h-full p-6 text-center border border-border/50 bg-card/80 backdrop-blur-sm hover:bg-secondary/50 transition-all rounded-2xl flex flex-col items-center justify-center shadow-sm hover:shadow-lg">
-                  {companyLogo && (
+                  {companyLogo ? (
                     <div className="relative mb-4 h-16 w-16">
                         <Image
                           src={companyLogo.imageUrl}
                           alt={`${company.name} logo`}
                           fill
+                          sizes="4rem"
                           className="object-contain"
                         />
+                    </div>
+                  ) : (
+                    <div
+                      className="mb-4 flex h-16 w-16 items-center justify-center rounded-lg border border-border bg-primary/10 text-lg font-bold text-primary"
+                      aria-hidden="true"
+                    >
+                      {companyInitials(company.name)}
                     </div>
                   )}
                   <h3 className="font-bold text-sm text-foreground mb-1 group-hover:text-primary transition-colors">{company.name}</h3>

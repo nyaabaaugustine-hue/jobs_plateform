@@ -34,6 +34,24 @@ const footerGroups = [
       { label: 'News & blog', href: '/blog' },
     ],
   },
+  {
+    title: 'Jobs by category',
+    links: [
+      { label: 'Engineering', href: '/jobs?search=engineer' },
+      { label: 'Design', href: '/jobs?search=designer' },
+      { label: 'Marketing', href: '/jobs?search=marketing' },
+      { label: 'Sales', href: '/jobs?search=sales' },
+    ],
+  },
+  {
+    title: 'Jobs by location',
+    links: [
+      { label: 'Accra', href: '/jobs?search=accra' },
+      { label: 'Kumasi', href: '/jobs?search=kumasi' },
+      { label: 'Tema', href: '/jobs?search=tema' },
+      { label: 'Remote', href: '/jobs?search=remote' },
+    ],
+  },
 ];
 
 const popularSearches = [
@@ -71,7 +89,7 @@ export default function Footer() {
     <footer className="border-t border-border bg-card pt-16 pb-8 text-card-foreground">
       <div className="container mx-auto max-w-7xl px-6 lg:px-12">
         <div className="mb-14 grid gap-12 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-4">
+          <div className="space-y-5 lg:col-span-3">
             <Logo className="w-40" />
             <p className="ui-clamp-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
               Chapel Hill connects professionals with the teams building what comes next — through
@@ -98,7 +116,7 @@ export default function Footer() {
             </div>
           </div>
 
-          <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-5">
+          <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7 lg:grid-cols-4">
             {footerGroups.map((group) => (
               <div key={group.title} className="space-y-3">
                 <h2 className="ui-eyebrow text-xs font-semibold text-foreground">{group.title}</h2>
@@ -118,7 +136,7 @@ export default function Footer() {
             ))}
           </nav>
 
-          <div className="space-y-4 lg:col-span-3">
+          <div className="space-y-4 lg:col-span-2">
             <h2 className="ui-eyebrow text-xs font-semibold text-foreground">Stay updated</h2>
             <form onSubmit={handleSubscribe} className="space-y-2" noValidate>
               <label htmlFor="footer-email" className="text-xs font-medium text-muted-foreground">

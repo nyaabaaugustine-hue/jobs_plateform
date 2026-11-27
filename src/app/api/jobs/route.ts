@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or } from 'drizzle-orm';
+import { and, desc, eq, ilike, ne, or } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { db, ensureDb, jobs, companies } from '@/db';
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit';
@@ -27,6 +27,8 @@ export async function GET(request: Request) {
     const location = searchParams.get('location')?.trim();
     const type = searchParams.get('type')?.trim();
     const experience = searchParams.get('experience')?.trim();
+    // Used by the "More from this company" rail on the job detail page.
+    const companyId = searchParams.get('company')?.trim();
     const limit = Math.min(
       Math.max(Number(searchParams.get('limit') ?? 20) || 20, 1),
       100,
@@ -49,6 +51,10 @@ export async function GET(request: Request) {
         eq(jobs.experienceLevel, experience as typeof jobs.$inferSelect.experienceLevel),
       );
     }
+    if (companyId) conditions.push(eq(jobs.companyId, companyId));
+    // Lets a rail exclude the listing you are already on.
+    const excludeId = searchParams.get('exclude')?.trim();
+    if (excludeId) conditions.push(ne(jobs.id, excludeId));
 
     const rows = await db
       .select({ job: jobs, company: companies })
