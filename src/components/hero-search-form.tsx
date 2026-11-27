@@ -1,64 +1,118 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, MapPin, Briefcase } from 'lucide-react';
+import { ArrowRight, MapPin, Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
+const POPULAR_SEARCHES = ['Remote', 'Engineering', 'Internship'];
+
 export default function HeroSearchForm() {
   const router = useRouter();
-  const [jobTitle, setJobTitle] = useState('');
+  const [keyword, setKeyword] = useState('');
   const [location, setLocation] = useState('');
-  const [isMounted, setIsMounted] = useState(false);
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const submitSearch = (nextKeyword = keyword, nextLocation = location) => {
+    const params = new URLSearchParams();
+    const cleanKeyword = nextKeyword.trim();
+    const cleanLocation = nextLocation.trim();
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const query = new URLSearchParams();
-    if (jobTitle) query.set('q', jobTitle);
-    if (location) query.set('loc', location);
-    router.push(`/jobs?${query.toString()}`);
+    if (cleanKeyword) params.set('keyword', cleanKeyword);
+    if (cleanLocation) params.set('location', cleanLocation);
+
+    const query = params.toString();
+    router.push(query ? `/jobs?${query}` : '/jobs');
   };
 
-  if (!isMounted) {
-    return <div className="h-16 w-full max-w-4xl mx-auto bg-muted animate-pulse rounded-xl" />;
-  }
-
   return (
-    <div className="w-full max-w-4xl mx-auto bg-[#f6f4ee] rounded-xl p-1.5 flex flex-col sm:flex-row items-center gap-1 border border-slate-300 shadow-2xl">
-      <div className="flex-1 flex items-center px-4">
-        <Briefcase className="h-5 w-5 text-slate-900 shrink-0" />
-        <Input
-          placeholder="Job title, keyword"
-          className="h-12 w-full bg-transparent border-none text-slate-900 placeholder:text-slate-500 focus-visible:ring-0 text-base font-bold font-headline"
-          value={jobTitle}
-          onChange={(e) => setJobTitle(e.target.value)}
-        />
-      </div>
-      
-      <div className="hidden sm:block w-px h-8 bg-slate-300 mx-2" />
-
-      <div className="flex-1 flex items-center px-4">
-        <MapPin className="h-5 w-5 text-slate-900 shrink-0" />
-        <Input
-          placeholder="City or zip code"
-          className="h-12 w-full bg-transparent border-none text-slate-900 placeholder:text-slate-500 focus-visible:ring-0 text-base font-bold font-headline"
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-        />
-      </div>
-
-      <Button
-        onClick={handleSearch}
-        size="lg"
-        className="h-12 w-full sm:w-auto bg-primary text-primary-foreground font-black font-headline rounded-lg px-10 hover:brightness-110 transition-all shadow-lg"
+    <div className="w-full max-w-4xl mx-auto">
+      <form
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitSearch();
+        }}
+        className="flex flex-col gap-2 rounded-2xl border border-white/50 bg-card/95 p-2 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:flex-row sm:items-center"
       >
-        Find Jobs
-      </Button>
+        <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 transition-colors focus-within:bg-accent/60">
+          <Search className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <label htmlFor="hero-keyword" className="sr-only">
+            Job title or keyword
+          </label>
+          <Input
+            id="hero-keyword"
+            placeholder="Job title, keyword"
+            autoComplete="off"
+            className="h-12 border-0 bg-transparent px-0 text-base font-semibold text-foreground placeholder:text-muted-foreground focus-visible:ring-0"
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+          />
+          {keyword && (
+            <button
+              type="button"
+              onClick={() => setKeyword('')}
+              className="rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              aria-label="Clear job title"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <div className="hidden h-9 w-px shrink-0 bg-border sm:block" aria-hidden="true" />
+
+        <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 transition-colors focus-within:bg-accent/60">
+          <MapPin className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <label htmlFor="hero-location" className="sr-only">
+            City or zip code
+          </label>
+          <Input
+            id="hero-location"
+            placeholder="City or zip code"
+            autoComplete="off"
+            className="h-12 border-0 bg-transparent px-0 text-base font-semibold text-foreground placeholder:text-muted-foreground focus-visible:ring-0"
+            value={location}
+            onChange={(event) => setLocation(event.target.value)}
+          />
+          {location && (
+            <button
+              type="button"
+              onClick={() => setLocation('')}
+              className="rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              aria-label="Clear location"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <Button
+          type="submit"
+          size="lg"
+          className="h-12 w-full rounded-xl bg-primary px-8 font-black tracking-wide text-primary-foreground shadow-lg transition-all hover:brightness-110 sm:w-auto"
+        >
+          Find Jobs
+          <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+        </Button>
+      </form>
+
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm text-white/80">
+        <span className="font-bold">Popular:</span>
+        {POPULAR_SEARCHES.map((term) => (
+          <button
+            key={term}
+            type="button"
+            onClick={() => {
+              setKeyword(term);
+              submitSearch(term, location);
+            }}
+            className="rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20"
+          >
+            {term}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
