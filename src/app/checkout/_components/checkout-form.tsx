@@ -165,7 +165,7 @@ export default function CheckoutForm() {
                      <ul className="space-y-3 text-sm">
                         {selectedTier.features.map((feature: any) => (
                             <li key={feature} className="flex items-center gap-3">
-                            <CheckCircle className="h-5 w-5 text-emerald-500" />
+                            <CheckCircle className="h-5 w-5 text-emerald-700" />
                             <span className="text-muted-foreground">{feature}</span>
                             </li>
                         ))}
@@ -229,7 +229,7 @@ export default function CheckoutForm() {
             <CardFooter className="flex-col gap-4 text-center">
                 <Separator />
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Lock className="h-4 w-4 text-emerald-500"/>
+                    <Lock className="h-4 w-4 text-emerald-700"/>
                     <span>SSL Secure Payment</span>
                 </div>
                  {trustedPaymentImage && (

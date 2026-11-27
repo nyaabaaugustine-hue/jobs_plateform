@@ -143,7 +143,7 @@ export default function ProfilePage() {
                         <p className="text-xs text-muted-foreground">{exp.period}</p>
                         <p className="text-sm text-muted-foreground mt-2">{exp.description}</p>
                     </div>
-                     <Button variant="ghost" size="icon" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleRemoveItem(exp.id, 'experience')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                     <Button variant="ghost" size="icon" aria-label={`Remove experience at ${exp.company}`} className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity" onClick={() => handleRemoveItem(exp.id, 'experience')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                 </div>
               ))}
             </CardContent>
@@ -165,7 +165,7 @@ export default function ProfilePage() {
                         <p className="text-sm">{edu.degree}</p>
                         <p className="text-xs text-muted-foreground">{edu.period}</p>
                     </div>
-                    <Button variant="ghost" size="icon" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleRemoveItem(edu.id, 'education')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                    <Button variant="ghost" size="icon" aria-label={`Remove education at ${edu.institution}`} className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity" onClick={() => handleRemoveItem(edu.id, 'education')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                 </div>
               ))}
             </CardContent>

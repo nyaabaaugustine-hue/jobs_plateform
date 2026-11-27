@@ -13,14 +13,43 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Users, MapPin, Clock, Upload, Download } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { MoreHorizontal, PlusCircle, Users, MapPin, Clock, Upload, Download, CheckCircle2, Clock3 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { exportToCsv } from '@/lib/csv';
+import { useDataTable, type SortAccessors } from '@/hooks/use-data-table';
+import { SortSelect, TablePagination } from '@/components/shared/data-table-controls';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { SearchInput } from '@/components/shared/search-input';
+import { NoResults } from '@/components/shared/no-results';
+import { Checkbox } from '@/components/ui/checkbox';
+import { BulkSelectionBar } from '@/components/shared/bulk-selection-bar';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+
+const getJobStatus = (postedDate: string): 'Active' | 'Expired' => {
+  const daysSincePosted =
+    (new Date().getTime() - new Date(postedDate).getTime()) / (1000 * 3600 * 24);
+  return daysSincePosted > 30 ? 'Expired' : 'Active';
+};
+
+const JOB_SORT_OPTIONS = [
+  { key: 'title', label: 'Title' },
+  { key: 'company', label: 'Company' },
+  { key: 'applicants', label: 'Applicants' },
+  { key: 'postedDate', label: 'Posted date' },
+];
+
+const JOB_SORT_ACCESSORS: SortAccessors<Job> = {
+  title: (job) => job.title,
+  company: (job) => job.company.name,
+  applicants: (job) => DUMMY_APPLICANTS.filter((app) => app.jobId === job.id).length,
+  postedDate: (job) => new Date(job.postedDate).getTime(),
+};
 
 const CardSkeleton = () => (
     <Card>
@@ -49,18 +78,23 @@ const CardSkeleton = () => (
     </Card>
 );
 
-const AdminJobCard = ({ job, onDelete }: { job: Job; onDelete: (jobId: string) => void }) => {
+const AdminJobCard = ({
+  job,
+  onDelete,
+  selected,
+  onToggleSelected,
+}: {
+  job: Job;
+  onDelete: (jobId: string) => void;
+  selected: boolean;
+  onToggleSelected: (checked: boolean) => void;
+}) => {
   const { toast } = useToast();
   const [status, setStatus] = useState<string | null>(null);
   const [postedAt, setPostedAt] = useState<string | null>(null);
   const applicantCount = DUMMY_APPLICANTS.filter(app => app.jobId === job.id).length;
 
   useEffect(() => {
-    const getJobStatus = (postedDate: string) => {
-      const daysSincePosted = (new Date().getTime() - new Date(postedDate).getTime()) / (1000 * 3600 * 24);
-      return daysSincePosted > 30 ? 'Expired' : 'Active';
-    };
-    
     setStatus(getJobStatus(job.postedDate));
     setPostedAt(formatDistanceToNow(new Date(job.postedDate), { addSuffix: true }));
   }, [job.postedDate]);
@@ -69,19 +103,28 @@ const AdminJobCard = ({ job, onDelete }: { job: Job; onDelete: (jobId: string) =
     return <CardSkeleton />;
   }
 
-  const statusBadgeClass = status === 'Active' 
-    ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' 
-    : 'bg-destructive/10 text-destructive border-destructive/20';
+  const StatusIcon = status === 'Active' ? CheckCircle2 : Clock3;
 
   return (
-    <Card className="flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+    <Card className={cn('flex flex-col transition-all duration-300 hover:shadow-elev-3 hover:-translate-y-1', selected && 'ring-2 ring-primary/40')}>
       <CardHeader>
-        <div className="flex justify-between items-start">
-            <div>
-                <CardTitle className="text-lg leading-tight hover:text-primary"><Link href={`/jobs/${job.id}`}>{job.title}</Link></CardTitle>
-                <CardDescription className="pt-1">{job.company.name}</CardDescription>
+        <div className="flex justify-between items-start gap-2">
+            <div className="flex min-w-0 items-start gap-2">
+                <Checkbox
+                  checked={selected}
+                  onCheckedChange={(checked) => onToggleSelected(checked === true)}
+                  aria-label={`Select ${job.title}`}
+                  className="mt-1"
+                />
+                <div className="min-w-0">
+                  <CardTitle className="text-lg leading-tight hover:text-primary"><Link href={`/jobs/${job.id}`}>{job.title}</Link></CardTitle>
+                  <CardDescription className="pt-1">{job.company.name}</CardDescription>
+                </div>
             </div>
-            <Badge variant="outline" className={cn('font-semibold', statusBadgeClass)}>{status}</Badge>
+            <Badge variant={status === 'Active' ? 'success' : 'warning'} className="shrink-0 font-semibold">
+              <StatusIcon className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+              {status}
+            </Badge>
         </div>
       </CardHeader>
       <CardContent className="flex-grow space-y-3 pt-0">
@@ -123,21 +166,100 @@ export default function AdminJobsPage() {
   const { toast } = useToast();
   const [jobs, setJobs] = useState<Job[]>(DUMMY_JOBS);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[]>([]);
+  const debouncedSearchTerm = useDebouncedValue(searchTerm);
 
-  const handleDeleteJob = (jobId: string) => {
-    setJobs(prevJobs => prevJobs.filter(j => j.id !== jobId));
+  const resetFilters = () => {
+    setSearchTerm('');
+    setStatusFilter('all');
+  };
+
+  const confirmDelete = () => {
+    const count = confirmDeleteIds.length;
+    setJobs(prevJobs => prevJobs.filter(j => !confirmDeleteIds.includes(j.id)));
+    setSelectedIds(current => current.filter(id => !confirmDeleteIds.includes(id)));
     toast({
-      title: 'Job Deleted',
-      description: 'The job has been removed from the platform.',
+      title: count === 1 ? 'Job Deleted' : `${count} Jobs Deleted`,
+      description: 'The selected jobs have been removed from the platform.',
       variant: 'destructive',
     });
+    setConfirmDeleteIds([]);
   };
 
   const filteredJobs = jobs
-    .filter(job => 
-      job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      job.company.name.toLowerCase().includes(searchTerm.toLowerCase())
+    .filter(job =>
+      job.title.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+      job.company.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
+    )
+    .filter(job => statusFilter === 'all' || getJobStatus(job.postedDate).toLowerCase() === statusFilter);
+
+  const table = useDataTable({
+    rows: filteredJobs,
+    sortAccessors: JOB_SORT_ACCESSORS,
+    defaultSortKey: 'postedDate',
+    defaultSortDirection: 'desc',
+    resetKey: `${debouncedSearchTerm}|${statusFilter}`,
+  });
+
+  const handleExport = () => {
+    exportToCsv('jobs', table.sortedRows.map((job) => ({
+      Title: job.title,
+      Company: job.company.name,
+      Location: job.location,
+      Type: job.type,
+      'Experience Level': job.experienceLevel,
+      'Salary Range': job.salaryRange,
+      Applicants: DUMMY_APPLICANTS.filter((app) => app.jobId === job.id).length,
+      Status: getJobStatus(job.postedDate),
+      'Posted Date': job.postedDate,
+    })));
+    toast({
+      title: 'Export complete',
+      description: `${table.sortedRows.length} job(s) exported to CSV.`,
+      variant: 'vibrant',
+    });
+  };
+
+  const pageIds = table.pageRows.map(job => job.id);
+  const selectedOnPage = pageIds.filter(id => selectedIds.includes(id));
+  const selectAllChecked =
+    pageIds.length > 0 && selectedOnPage.length === pageIds.length
+      ? true
+      : selectedOnPage.length > 0
+        ? ('indeterminate' as const)
+        : false;
+
+  const toggleSelectAll = (checked: boolean) => {
+    setSelectedIds(current =>
+      checked
+        ? Array.from(new Set([...current, ...pageIds]))
+        : current.filter(id => !pageIds.includes(id)),
     );
+  };
+
+  const toggleSelect = (id: string, checked: boolean) => {
+    setSelectedIds(current =>
+      checked ? Array.from(new Set([...current, id])) : current.filter(item => item !== id),
+    );
+  };
+
+  const selectedJobs = jobs.filter(job => selectedIds.includes(job.id));
+
+  const exportSelected = () => {
+    exportToCsv('selected-jobs', selectedJobs.map(job => ({
+      Title: job.title,
+      Company: job.company.name,
+      Location: job.location,
+      Status: getJobStatus(job.postedDate),
+    })));
+    toast({
+      title: 'Export complete',
+      description: `${selectedJobs.length} selected job(s) exported to CSV.`,
+      variant: 'vibrant',
+    });
+  };
 
   return (
     <div className="space-y-8">
@@ -147,7 +269,7 @@ export default function AdminJobsPage() {
           <p className="text-muted-foreground">Manage all jobs on the platform.</p>
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => toast({ title: 'Exporting Jobs...', description: 'This would trigger a CSV download.' })}><Download className="mr-2 h-4 w-4" /> Export</Button>
+            <Button variant="outline" onClick={handleExport} disabled={table.total === 0}><Download className="mr-2 h-4 w-4" /> Export CSV</Button>
             <Button variant="outline" onClick={() => toast({ title: 'Importing Jobs...', description: 'This would open a file upload dialog.' })}><Upload className="mr-2 h-4 w-4" /> Import</Button>
             <Button asChild>
             <Link href="/employer/jobs/new">
@@ -161,28 +283,94 @@ export default function AdminJobsPage() {
       <Card>
         <CardHeader>
            <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
-             <Input 
-                placeholder="Search by job title or company..." 
-                className="max-w-sm" 
+             <SearchInput
+                placeholder="Search by job title or company..."
+                className="max-w-sm"
+                aria-label="Search jobs"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onValueChange={setSearchTerm}
               />
+             <div className="flex flex-wrap items-center gap-3">
+               <SortSelect
+                 options={JOB_SORT_OPTIONS}
+                 sortKey={table.sortKey}
+                 sortDirection={table.sortDirection}
+                 onSortChange={table.setSort}
+               />
+               <Select value={statusFilter} onValueChange={setStatusFilter}>
+                 <SelectTrigger className="w-[160px]">
+                   <SelectValue placeholder="Filter by status" />
+                 </SelectTrigger>
+                 <SelectContent>
+                   <SelectItem value="all">All Statuses</SelectItem>
+                   <SelectItem value="active">Active</SelectItem>
+                   <SelectItem value="expired">Expired</SelectItem>
+                 </SelectContent>
+               </Select>
+             </div>
           </div>
         </CardHeader>
       </Card>
       
+      {pageIds.length > 0 && (
+        <div className="flex items-center gap-2">
+          <Checkbox
+            checked={selectAllChecked}
+            onCheckedChange={(checked) => toggleSelectAll(checked === true)}
+            aria-label="Select all jobs on this page"
+          />
+          <label className="text-sm text-muted-foreground">Select all jobs on this page</label>
+        </div>
+      )}
+
+      <BulkSelectionBar
+        selectedCount={selectedIds.length}
+        onClear={() => setSelectedIds([])}
+        actions={[
+          { label: 'Export selected', onClick: exportSelected, disabled: selectedJobs.length === 0 },
+          { label: 'Delete selected', onClick: () => setConfirmDeleteIds([...selectedIds]), variant: 'destructive' },
+        ]}
+      />
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredJobs.map((job) => (
-          <AdminJobCard key={job.id} job={job} onDelete={handleDeleteJob} />
+        {table.pageRows.map((job) => (
+          <AdminJobCard
+            key={job.id}
+            job={job}
+            onDelete={(jobId) => setConfirmDeleteIds([jobId])}
+            selected={selectedIds.includes(job.id)}
+            onToggleSelected={(checked) => toggleSelect(job.id, checked)}
+          />
         ))}
         {filteredJobs.length === 0 && (
           <Card className="md:col-span-2 lg:col-span-3">
-              <CardContent className="h-48 flex items-center justify-center">
-                  <p className="text-muted-foreground">No jobs found.</p>
+              <CardContent>
+                  <NoResults message="No jobs match these filters." onReset={resetFilters} />
               </CardContent>
           </Card>
         )}
       </div>
+
+      <TablePagination
+        page={table.page}
+        pageCount={table.pageCount}
+        pageSize={table.pageSize}
+        total={table.total}
+        rangeStart={table.rangeStart}
+        rangeEnd={table.rangeEnd}
+        onPageChange={table.setPage}
+        onPageSizeChange={table.setPageSize}
+        itemLabel="Jobs"
+      />
+
+      <ConfirmDialog
+        open={confirmDeleteIds.length > 0}
+        onOpenChange={(open) => { if (!open) setConfirmDeleteIds([]); }}
+        title={confirmDeleteIds.length === 1 ? 'Delete this job?' : `Delete ${confirmDeleteIds.length} jobs?`}
+        description="This removes the listing from the platform. This action cannot be undone."
+        confirmLabel="Delete"
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

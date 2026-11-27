@@ -12,6 +12,7 @@ import { runJobModeration } from '@/lib/actions';
 import type { ModerateJobPostOutput } from '@/lib/ai-types';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 
 type ModerationCardProps = {
   job: Job;
@@ -23,6 +24,7 @@ type ModerationCardProps = {
 export default function ModerationCard({ job, aiFlagged = false, onApprove, onReject }: ModerationCardProps) {
   const [moderationResult, setModerationResult] = useState<ModerateJobPostOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRejectOpen, setIsRejectOpen] = useState(false);
 
   const handleModerate = async () => {
     setIsLoading(true);
@@ -100,7 +102,7 @@ export default function ModerationCard({ job, aiFlagged = false, onApprove, onRe
                 Moderate with AI
               </Button>
               <div className="flex gap-2">
-                  <Button variant="destructive" className="w-full" onClick={() => onReject(job.id)}>
+                  <Button variant="destructive" className="w-full" onClick={() => setIsRejectOpen(true)}>
                       <XCircle className="mr-2 h-4 w-4" /> Reject
                   </Button>
                   <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => onApprove(job.id)}>
@@ -109,6 +111,14 @@ export default function ModerationCard({ job, aiFlagged = false, onApprove, onRe
               </div>
           </div>
       </CardFooter>
+      <ConfirmDialog
+        open={isRejectOpen}
+        onOpenChange={setIsRejectOpen}
+        title={`Reject "${job.title}"?`}
+        description="The posting will move to the rejected queue. You can undo this from the toast."
+        confirmLabel="Reject job"
+        onConfirm={() => onReject(job.id)}
+      />
     </Card>
   );
 }

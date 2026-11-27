@@ -1,0 +1,155 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Briefcase, Building, FileText, Home, UserCircle, Settings, PenSquare } from 'lucide-react';
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarHeader,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarFooter,
+  SidebarInset,
+  SidebarGroup,
+  SidebarGroupLabel,
+  useSidebar,
+} from '@/components/ui/sidebar';
+import Logo from '@/components/shared/logo';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import DashboardHeader from '@/components/shared/dashboard-header';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { RoleSwitcher } from '@/components/shared/role-switcher';
+import { Breadcrumbs } from '@/components/shared/breadcrumbs';
+import { MobileBottomNav } from '@/components/shared/mobile-bottom-nav';
+import { SignOutButton } from '@/components/shared/sign-out-button';
+import type { UserRole } from '@/lib/types';
+
+// Inner component to consume the Sidebar context
+type ShellUser = { name?: string | null; email?: string | null };
+
+function DashboardNav({
+  user,
+  role,
+  roles,
+}: {
+  user?: ShellUser;
+  role: UserRole;
+  roles: UserRole[];
+}) {
+  const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
+
+  const handleLinkClick = () => {
+    setOpenMobile(false);
+  };
+  
+  const menuItems = [
+    {
+      group: 'Main',
+      items: [
+        { href: '/dashboard', label: 'Dashboard', icon: <Home /> },
+        { href: '/dashboard/profile', label: 'My Profile', icon: <UserCircle /> },
+        { href: '/dashboard/applications', label: 'My Applications', icon: <FileText /> },
+      ]
+    },
+    {
+      group: 'Explore',
+      items: [
+        { href: '/jobs', label: 'Find Jobs', icon: <Briefcase /> },
+        { href: '/companies', label: 'Companies', icon: <Building /> },
+      ]
+    },
+    {
+      group: 'Community',
+      items: [
+        { href: '/dashboard/posts', label: 'My Blog Posts', icon: <PenSquare /> },
+      ]
+    },
+  ];
+
+  return (
+    <Sidebar aria-label="Dashboard navigation">
+      <SidebarHeader>
+        <Logo />
+        <div className="mt-2">
+          <RoleSwitcher roles={roles} currentRole={role} />
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarMenu>
+          {menuItems.map((group) => (
+            <SidebarGroup key={group.group}>
+              <SidebarGroupLabel>{group.group}</SidebarGroupLabel>
+              {group.items.map((item) => (
+                 <SidebarMenuItem key={item.label}>
+                  <SidebarMenuButton asChild isActive={pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))}>
+                    <Link href={item.href} onClick={handleLinkClick}>
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarGroup>
+          ))}
+           <SidebarGroup>
+              <SidebarGroupLabel>Account</SidebarGroupLabel>
+               <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={pathname === '/dashboard/settings'}>
+                    <Link href="/dashboard/settings" onClick={handleLinkClick}>
+                      <Settings />
+                      <span>Settings</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+           </SidebarGroup>
+        </SidebarMenu>
+      </SidebarContent>
+      <SidebarFooter>
+         <div className="flex items-center gap-3">
+          <Avatar className="h-10 w-10">
+            <AvatarFallback>JD</AvatarFallback>
+          </Avatar>
+          <div className="flex-1">
+            <p className="text-sm font-semibold">{user?.name ?? 'My account'}</p>
+            <p className="text-xs text-muted-foreground">{user?.email ?? ''}</p>
+          </div>
+          <ThemeToggle />
+          <SignOutButton />
+        </div>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
+
+export default function DashboardShell({
+  children,
+  user,
+  role,
+  roles,
+}: {
+  children: React.ReactNode;
+  user?: ShellUser;
+  role: UserRole;
+  roles: UserRole[];
+}) {
+  return (
+    <SidebarProvider>
+      <div className="flex min-h-screen bg-background">
+        <DashboardNav user={user} role={role} roles={roles} />
+        <SidebarInset>
+            <DashboardHeader />
+            <div className="mx-auto w-full max-w-[1400px] flex-1 bg-secondary/50 p-4 pb-20 sm:p-6 md:pb-8 lg:p-8">
+                <Breadcrumbs />
+                {children}
+            </div>
+            <MobileBottomNav />
+        </SidebarInset>
+      </div>
+    </SidebarProvider>
+  );
+}

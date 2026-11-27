@@ -13,12 +13,11 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Upload, Loader2, Check, X, Edit } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Upload, Loader2, Check, X, Edit, CheckCircle2, Clock3, FileText, XCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -35,6 +34,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import ClientSideDate from '@/components/shared/client-side-date';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { NoResults } from '@/components/shared/no-results';
 
 export default function AdminBlogPage() {
   const { toast } = useToast();
@@ -58,6 +59,8 @@ export default function AdminBlogPage() {
   const [editPostTitle, setEditPostTitle] = useState('');
   const [editPostExcerpt, setEditPostExcerpt] = useState('');
   const [editPostContent, setEditPostContent] = useState('');
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const pendingDeletePost = posts.find(post => post.id === pendingDeleteId);
 
   const handleImageUpload = () => {
       setIsUploading(true);
@@ -160,19 +163,11 @@ export default function AdminBlogPage() {
     )
     .filter(post => statusFilter === 'all' || post.status.toLowerCase().replace(' ', '-') === statusFilter);
 
-  const getStatusBadgeClass = (status: BlogPost['status']) => {
-    switch (status) {
-      case 'Published':
-        return 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20';
-      case 'Pending Review':
-        return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
-      case 'Draft':
-        return 'bg-amber-500/10 text-amber-600 border-amber-500/20';
-      case 'Rejected':
-        return 'bg-destructive/10 text-destructive border-destructive/20';
-      default:
-        return 'bg-secondary text-secondary-foreground';
-    }
+  const statusBadges: Record<BlogPost['status'], { variant: 'success' | 'info' | 'warning' | 'danger'; Icon: typeof CheckCircle2 }> = {
+    Published: { variant: 'success', Icon: CheckCircle2 },
+    'Pending Review': { variant: 'info', Icon: Clock3 },
+    Draft: { variant: 'warning', Icon: FileText },
+    Rejected: { variant: 'danger', Icon: XCircle },
   };
 
   return (
@@ -370,7 +365,15 @@ export default function AdminBlogPage() {
               </CardContent>
               <Separator />
               <CardFooter className="p-4 flex justify-between items-center">
-                  <Badge variant="outline" className={cn("font-medium", getStatusBadgeClass(post.status))}>{post.status}</Badge>
+                  {(() => {
+                    const { variant, Icon } = statusBadges[post.status];
+                    return (
+                      <Badge variant={variant} className="font-medium">
+                        <Icon className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                        {post.status}
+                      </Badge>
+                    );
+                  })()}
                    <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" className="h-8 w-8 p-0">
@@ -384,14 +387,14 @@ export default function AdminBlogPage() {
                        <DropdownMenuSeparator />
                        {post.status === 'Pending Review' && (
                         <>
-                          <DropdownMenuItem onClick={() => handleStatusChange(post.id, 'Published')} className="text-emerald-600 focus:bg-emerald-500/10 focus:text-emerald-700"><Check className="mr-2 h-4 w-4" /> Approve</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleStatusChange(post.id, 'Published')} className="text-emerald-700 focus:bg-emerald-500/10 focus:text-emerald-700"><Check className="mr-2 h-4 w-4" /> Approve</DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleStatusChange(post.id, 'Rejected')} className="text-destructive focus:bg-destructive/10 focus:text-destructive"><X className="mr-2 h-4 w-4" /> Reject</DropdownMenuItem>
                         </>
                        )}
                        {post.status === 'Published' && <DropdownMenuItem onClick={() => handleStatusChange(post.id, 'Draft')}>Unpublish (Set to Draft)</DropdownMenuItem>}
                        {(post.status === 'Draft' || post.status === 'Rejected') && <DropdownMenuItem onClick={() => handleStatusChange(post.id, 'Published')}>Publish</DropdownMenuItem>}
                        <DropdownMenuSeparator />
-                      <DropdownMenuItem className="text-destructive" onClick={() => handleDeletePost(post.id)}>Delete Post</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive" onClick={() => setPendingDeleteId(post.id)}>Delete Post</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
               </CardFooter>
@@ -401,11 +404,23 @@ export default function AdminBlogPage() {
 
         {filteredPosts.length === 0 && (
             <Card>
-                <CardContent className="h-48 flex items-center justify-center">
-                    <p className="text-muted-foreground">No posts found.</p>
+                <CardContent className="py-6">
+                    <NoResults message="No posts match these filters." onReset={() => { setSearchTerm(''); setStatusFilter('all'); }} />
                 </CardContent>
             </Card>
         )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDeletePost)}
+        onOpenChange={(open) => { if (!open) setPendingDeleteId(null); }}
+        title={`Delete "${pendingDeletePost?.title ?? 'post'}"?`}
+        description="The post will be permanently removed. This action cannot be undone."
+        confirmLabel="Delete post"
+        onConfirm={() => {
+          if (pendingDeleteId) handleDeletePost(pendingDeleteId);
+          setPendingDeleteId(null);
+        }}
+      />
     </div>
   );
 }

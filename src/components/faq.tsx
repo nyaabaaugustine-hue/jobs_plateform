@@ -74,7 +74,7 @@ import {
                     <AccordionTrigger className="text-left font-semibold text-lg hover:no-underline py-6 text-foreground">
                       {faq.question}
                     </AccordionTrigger>
-                    <AccordionContent className="pb-6 text-base leading-relaxed font-semibold text-gold/80">
+                    <AccordionContent className="pb-6 text-base leading-relaxed font-medium text-muted-foreground">
                       {faq.answer}
                     </AccordionContent>
                   </AccordionItem>

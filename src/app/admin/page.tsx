@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
   DollarSign,
@@ -10,6 +11,7 @@ import {
   Shield,
   UserPlus,
   Download,
+  RefreshCw,
 } from 'lucide-react';
 import KpiCard, { KpiCardSkeleton } from './components/kpi-card';
 import ActivityFeed from './components/activity-feed';
@@ -32,6 +34,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { WidgetErrorBoundary } from '@/components/shared/widget-error-boundary';
 
 const RevenueChart = dynamic(() => import('./components/revenue-chart'), { 
   ssr: false,
@@ -45,7 +48,10 @@ const UserDistributionChart = dynamic(() => import('./components/user-distributi
 
 export default function AdminDashboard() {
   const { toast } = useToast();
+  const router = useRouter();
   const [isClient, setIsClient] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState('');
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteName, setInviteName] = useState('');
@@ -53,7 +59,15 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     setIsClient(true);
+    setLastUpdated(new Date().toLocaleTimeString());
   }, []);
+
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    router.refresh();
+    setLastUpdated(new Date().toLocaleTimeString());
+    window.setTimeout(() => setIsRefreshing(false), 700);
+  };
 
   const handleAction = (title: string, description: string) => {
     toast({
@@ -87,8 +101,15 @@ export default function AdminDashboard() {
         <div>
             <h1 className="font-headline text-3xl font-bold">Executive Dashboard</h1>
             <p className="text-muted-foreground">Welcome back, Admin. Here is the platform's performance overview.</p>
+            {lastUpdated && (
+              <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">Last updated: {lastUpdated}</p>
+            )}
         </div>
         <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
+              <RefreshCw className={isRefreshing ? 'mr-2 animate-spin' : 'mr-2'} />
+              Refresh
+            </Button>
             <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
                 <DialogTrigger asChild>
                     <Button variant="outline">
@@ -172,41 +193,55 @@ export default function AdminDashboard() {
         )}
       </div>
 
-      <SystemHealth />
+      <WidgetErrorBoundary title="System health unavailable">
+        <SystemHealth />
+      </WidgetErrorBoundary>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Main Chart */}
         <div className="lg:col-span-8">
-          <RevenueChart />
+          <WidgetErrorBoundary title="Revenue chart unavailable">
+            <RevenueChart />
+          </WidgetErrorBoundary>
         </div>
 
         {/* Activity Feed */}
         <div className="lg:col-span-4">
-          <ActivityFeed />
+          <WidgetErrorBoundary title="Activity feed unavailable">
+            <ActivityFeed />
+          </WidgetErrorBoundary>
         </div>
       </div>
 
        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* User Distribution */}
         <div className="lg:col-span-5">
+          <WidgetErrorBoundary title="User distribution unavailable">
             <UserDistributionChart />
+          </WidgetErrorBoundary>
         </div>
 
         {/* Job Insights */}
         <div className="lg:col-span-7">
+          <WidgetErrorBoundary title="Job insights unavailable">
             <JobInsights />
+          </WidgetErrorBoundary>
         </div>
       </div>
       
        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Moderation Center */}
         <div className="lg:col-span-7">
+          <WidgetErrorBoundary title="Moderation centre unavailable">
             <ModerationCenter />
+          </WidgetErrorBoundary>
         </div>
         
         {/* Location Breakdown */}
         <div className="lg:col-span-5">
+          <WidgetErrorBoundary title="Location breakdown unavailable">
             <LocationBreakdown />
+          </WidgetErrorBoundary>
         </div>
       </div>
 

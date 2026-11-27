@@ -1,24 +1,46 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import ClientWidgets from '@/components/shared/client-widgets';
 import ScrollToTopButton from './scroll-to-top-button';
 import AdSlider from './ad-slider';
+import LinkedInFloatingButton from './linkedin-floating-button';
 
+type InteractionEvent = 'pointerdown' | 'keydown' | 'scroll' | 'touchstart';
+const INTERACTIONS: InteractionEvent[] = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+
+/**
+ * Chat, ad and support widgets are non-critical: wait for the first real user
+ * interaction (or a short idle fallback) before loading their code and data.
+ */
 export default function DynamicWidgetsWrapper() {
-  const [isMounted, setIsMounted] = useState(false);
+  const [shouldLoad, setShouldLoad] = useState(false);
 
   useEffect(() => {
-    setIsMounted(true);
-  }, []);
+    if (shouldLoad) return;
 
-  if (!isMounted) return null;
+    const reveal = () => setShouldLoad(true);
+    INTERACTIONS.forEach((event) =>
+      window.addEventListener(event, reveal, { once: true, passive: true }),
+    );
+    const idleTimer = window.setTimeout(reveal, 3000);
+
+    return () => {
+      INTERACTIONS.forEach((event) => window.removeEventListener(event, reveal));
+      window.clearTimeout(idleTimer);
+    };
+  }, [shouldLoad]);
 
   return (
     <>
-      <ClientWidgets />
       <ScrollToTopButton />
-      <AdSlider />
+      <LinkedInFloatingButton />
+      {shouldLoad && (
+        <>
+          <ClientWidgets />
+          <AdSlider />
+        </>
+      )}
     </>
   );
 }

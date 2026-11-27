@@ -10,6 +10,7 @@ import RelatedPosts from '@/components/related-posts';
 import SocialShareButtons from '@/components/shared/social-share-buttons';
 import ClientSideDate from '@/components/shared/client-side-date';
 import DOMPurify from 'isomorphic-dompurify';
+import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 
 interface BlogPostPageProps {
   params: { slug: string };
@@ -32,8 +33,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const tags = ['React', 'Web Development', 'Career', 'Interview Tips'];
 
   return (
-      <main className="flex-1 py-16 md:py-24">
+      <main id="main-content" className="flex-1 py-16 md:py-24">
         <div className="container mx-auto px-4 md:px-6">
+           <Breadcrumbs labels={{ [slug]: post.title }} />
            <header className="mb-8 text-center">
               <div className="flex justify-center gap-2 mb-4">
                 {tags.map(tag => (

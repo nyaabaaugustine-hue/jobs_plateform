@@ -1,0 +1,479 @@
+/**
+ * PostgreSQL schema for Chapel Hill (job platform).
+ *
+ * Tables: users, admin_roles, companies, jobs, applications, blog_posts,
+ * plus the supporting tables the UI already implies
+ * (saved jobs, reviews, messages, notifications, support tickets, job views).
+ */
+import { relations, sql } from 'drizzle-orm';
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
+
+/* -------------------------------------------------------------------------- */
+/* Enums                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export const userRoleEnum = pgEnum('user_role', [
+  'jobSeeker',
+  'employer',
+  'recruiter',
+  'hiringManager',
+  'admin',
+]);
+
+export const subscriptionTierEnum = pgEnum('subscription_tier', [
+  'basic',
+  'pro',
+  'enterprise',
+]);
+
+export const jobTypeEnum = pgEnum('job_type', [
+  'Full-time',
+  'Part-time',
+  'Contract',
+  'Internship',
+  'Volunteer',
+]);
+
+export const experienceLevelEnum = pgEnum('experience_level', [
+  'Entry',
+  'Mid-level',
+  'Senior',
+]);
+
+export const jobStatusEnum = pgEnum('job_status', [
+  'draft',
+  'active',
+  'closed',
+  'archived',
+]);
+
+export const applicationStatusEnum = pgEnum('application_status', [
+  'APPLIED',
+  'UNDER_REVIEW',
+  'SHORTLISTED',
+  'INTERVIEW',
+  'OFFER',
+  'HIRED',
+  'REJECTED',
+]);
+
+export const blogStatusEnum = pgEnum('blog_status', [
+  'Published',
+  'Draft',
+  'Pending Review',
+  'Rejected',
+]);
+
+export const ticketStatusEnum = pgEnum('ticket_status', [
+  'open',
+  'pending',
+  'resolved',
+  'closed',
+]);
+
+export const ticketPriorityEnum = pgEnum('ticket_priority', [
+  'low',
+  'normal',
+  'high',
+  'urgent',
+]);
+
+/* -------------------------------------------------------------------------- */
+/* Users                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Neon Auth user ID (sub of the verified Neon Auth JWT). Null for seeded demo accounts that never log in. */
+    authId: text('auth_id'),
+    email: text('email').notNull(),
+    name: text('name').notNull(),
+    firstName: text('first_name'),
+    lastName: text('last_name'),
+    avatar: text('avatar'),
+    role: userRoleEnum('role').notNull().default('jobSeeker'),
+    professionalTitle: text('professional_title'),
+    companyId: uuid('company_id').references((): AnyPgColumn => companies.id, {
+      onDelete: 'set null',
+    }),
+    profileData: jsonb('profile_data').$type<{
+      skills?: string[];
+      education?: unknown[];
+      experience?: unknown[];
+      resumeUrl?: string;
+      profileStrength?: number;
+      bio?: string;
+      location?: string;
+      phone?: string;
+    }>(),
+    aiScore: integer('ai_score'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('users_email_unique').on(sql`lower(${table.email})`),
+    uniqueIndex('users_auth_id_unique').on(table.authId),
+    index('users_role_idx').on(table.role),
+    index('users_company_idx').on(table.companyId),
+  ],
+);
+
+/** Role grants for admin-privileged users (app-level admin_roles table). */
+export const adminRoles = pgTable('admin_roles', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  permissions: text('permissions').array().notNull().default(sql`ARRAY[]::text[]`),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/* -------------------------------------------------------------------------- */
+/* Companies                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export const companies = pgTable(
+  'companies',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    slug: text('slug').notNull(),
+    logo: text('logo'),
+    industry: text('industry').notNull(),
+    location: text('location').notNull(),
+    description: text('description'),
+    website: text('website'),
+    employerId: uuid('employer_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    size: text('size'),
+    subscriptionTier: subscriptionTierEnum('subscription_tier').notNull().default('basic'),
+    /** Denormalised rating, kept in sync by reviews aggregation. */
+    rating: integer('rating'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('companies_slug_unique').on(table.slug),
+    index('companies_industry_idx').on(table.industry),
+    index('companies_employer_idx').on(table.employerId),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Jobs                                                                        */
+/* -------------------------------------------------------------------------- */
+
+export const jobs = pgTable(
+  'jobs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    title: text('title').notNull(),
+    slug: text('slug').notNull(),
+    description: text('description').notNull(),
+    requirements: text('requirements'),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
+    employerId: uuid('employer_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    location: text('location').notNull(),
+    type: jobTypeEnum('type').notNull(),
+    experienceLevel: experienceLevelEnum('experience_level').notNull(),
+    salaryRange: text('salary_range'),
+    skills: text('skills').array().notNull().default(sql`ARRAY[]::text[]`),
+    isUrgent: boolean('is_urgent').notNull().default(false),
+    status: jobStatusEnum('status').notNull().default('active'),
+    category: text('category'),
+    aiPriorityScore: integer('ai_priority_score'),
+    postedAt: timestamp('posted_at', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('jobs_slug_unique').on(table.slug),
+    index('jobs_company_idx').on(table.companyId),
+    index('jobs_status_posted_idx').on(table.status, table.postedAt),
+    index('jobs_category_idx').on(table.category),
+    index('jobs_location_idx').on(table.location),
+    index('jobs_type_idx').on(table.type),
+    index('jobs_experience_idx').on(table.experienceLevel),
+    index('jobs_search_idx').using(
+      'gin',
+      sql`to_tsvector('english', ${table.title} || ' ' || ${table.description})`,
+    ),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Applications                                                                */
+/* -------------------------------------------------------------------------- */
+
+export const applications = pgTable(
+  'applications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => jobs.id, { onDelete: 'cascade' }),
+    applicantId: uuid('applicant_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
+    status: applicationStatusEnum('status').notNull().default('APPLIED'),
+    resumeUrl: text('resume_url'),
+    coverLetter: text('cover_letter'),
+    aiMatchScore: integer('ai_match_score'),
+    screeningScore: integer('screening_score'),
+    interviewScore: integer('interview_score'),
+    interviewDate: timestamp('interview_date', { withTimezone: true }),
+    offerDetails: text('offer_details'),
+    pipelineStage: text('pipeline_stage'),
+    timelineEvents: jsonb('timeline_events').$type<
+      { at: string; label: string; note?: string }[]
+    >(),
+    appliedAt: timestamp('applied_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('applications_job_applicant_unique').on(table.jobId, table.applicantId),
+    index('applications_applicant_idx').on(table.applicantId),
+    index('applications_job_idx').on(table.jobId),
+    index('applications_company_status_idx').on(table.companyId, table.status),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Saved jobs                                                                  */
+/* -------------------------------------------------------------------------- */
+
+export const savedJobs = pgTable(
+  'saved_jobs',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => jobs.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.jobId] }),
+    index('saved_jobs_user_idx').on(table.userId),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Blog                                                                        */
+/* -------------------------------------------------------------------------- */
+
+export const blogPosts = pgTable(
+  'blog_posts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    content: text('content').notNull(),
+    excerpt: text('excerpt'),
+    image: text('image'),
+    imageHint: text('image_hint'),
+    authorId: uuid('author_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    status: blogStatusEnum('status').notNull().default('Draft'),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('blog_posts_slug_unique').on(table.slug),
+    index('blog_posts_status_published_idx').on(table.status, table.publishedAt),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Reviews                                                                     */
+/* -------------------------------------------------------------------------- */
+
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    rating: integer('rating').notNull(),
+    comment: text('comment'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('reviews_company_idx').on(table.companyId)],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Messaging                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export const messages = pgTable(
+  'messages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    senderId: uuid('sender_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    recipientId: uuid('recipient_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    applicationId: uuid('application_id').references(() => applications.id, {
+      onDelete: 'set null',
+    }),
+    body: text('body').notNull(),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('messages_recipient_created_idx').on(table.recipientId, table.createdAt),
+    index('messages_sender_created_idx').on(table.senderId, table.createdAt),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Notifications                                                               */
+/* -------------------------------------------------------------------------- */
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: varchar('type', { length: 64 }).notNull(),
+    title: text('title').notNull(),
+    body: text('body'),
+    href: text('href'),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('notifications_user_read_idx').on(table.userId, table.readAt),
+    index('notifications_user_created_idx').on(table.userId, table.createdAt),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Support tickets                                                             */
+/* -------------------------------------------------------------------------- */
+
+export const supportTickets = pgTable(
+  'support_tickets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    subject: text('subject').notNull(),
+    message: text('message').notNull(),
+    status: ticketStatusEnum('status').notNull().default('open'),
+    priority: ticketPriorityEnum('priority').notNull().default('normal'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('support_tickets_status_created_idx').on(table.status, table.createdAt)],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Analytics                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export const jobViews = pgTable(
+  'job_views',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => jobs.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    source: text('source'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('job_views_job_created_idx').on(table.jobId, table.createdAt),
+    index('job_views_created_idx').on(table.createdAt),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Relations (used by drizzle's relational query API where convenient)          */
+/* -------------------------------------------------------------------------- */
+
+export const usersRelations = relations(users, ({ one, many }) => ({
+  company: one(companies, {
+    fields: [users.companyId],
+    references: [companies.id],
+  }),
+  applications: many(applications),
+  savedJobs: many(savedJobs),
+}));
+
+export const companiesRelations = relations(companies, ({ one, many }) => ({
+  employer: one(users, {
+    fields: [companies.employerId],
+    references: [users.id],
+  }),
+  jobs: many(jobs),
+  reviews: many(reviews),
+}));
+
+export const jobsRelations = relations(jobs, ({ one, many }) => ({
+  company: one(companies, {
+    fields: [jobs.companyId],
+    references: [companies.id],
+  }),
+  applications: many(applications),
+}));
+
+export const applicationsRelations = relations(applications, ({ one }) => ({
+  job: one(jobs, { fields: [applications.jobId], references: [jobs.id] }),
+  applicant: one(users, {
+    fields: [applications.applicantId],
+    references: [users.id],
+  }),
+  company: one(companies, {
+    fields: [applications.companyId],
+    references: [companies.id],
+  }),
+}));
+
+export const blogPostsRelations = relations(blogPosts, ({ one }) => ({
+  author: one(users, {
+    fields: [blogPosts.authorId],
+    references: [users.id],
+  }),
+}));
+
+export const reviewsRelations = relations(reviews, ({ one }) => ({
+  company: one(companies, {
+    fields: [reviews.companyId],
+    references: [companies.id],
+  }),
+  user: one(users, { fields: [reviews.userId], references: [users.id] }),
+}));

@@ -119,7 +119,7 @@ export default function AdminFinancialsPage() {
                                     txn.status === 'Paid' ? 'default' 
                                     : txn.status === 'Pending' ? 'secondary' 
                                     : 'destructive'
-                                } className={txn.status === 'Paid' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : ''}>
+                                } className={txn.status === 'Paid' ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20' : ''}>
                                     {txn.status}
                                 </Badge>
                             </TableCell>

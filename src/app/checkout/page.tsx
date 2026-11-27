@@ -11,7 +11,7 @@ export default function CheckoutPage() {
   const bgImage = PlaceHolderImages.find((p) => p.id === 'checkout-bg');
 
   return (
-      <main className="relative flex-1 flex flex-col items-center justify-center py-16 md:py-24">
+      <main id="main-content" className="relative flex-1 flex flex-col items-center justify-center py-16 md:py-24">
         {bgImage && (
             <Image
                 src={bgImage.imageUrl}

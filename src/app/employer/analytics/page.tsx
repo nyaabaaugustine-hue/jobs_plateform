@@ -87,7 +87,7 @@ const JobPerformanceTable = () => {
                             </div>
                         </TableCell>
                         <TableCell className="text-right">
-                            <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20">Active</Badge>
+                            <Badge variant="outline" className="bg-emerald-500/10 text-emerald-700 border-emerald-500/20">Active</Badge>
                         </TableCell>
                         </TableRow>
                     ))

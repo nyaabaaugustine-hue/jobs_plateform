@@ -67,7 +67,7 @@ export default function SubscriptionSection() {
                   )}
                 >
                     <div className="flex flex-col sm:flex-row items-center gap-3 bg-white/10 backdrop-blur-xl p-2.5 rounded-2xl border border-white/20 focus-within:border-primary transition-all shadow-2xl">
-                        <Button type="submit" size="lg" className="w-full sm:w-auto rounded-xl bg-primary text-black font-black font-headline px-10 h-14 hover:brightness-110 shadow-lg">
+                        <Button type="submit" size="lg" className="w-full sm:w-auto rounded-xl bg-primary text-primary-foreground font-black font-headline px-10 h-14 hover:bg-primary/90 shadow-lg">
                             Subscribe
                         </Button>
                         <Input
@@ -78,7 +78,7 @@ export default function SubscriptionSection() {
                           onChange={(e) => setEmail(e.target.value)}
                           required
                         />
-                        <Mail className="hidden sm:block h-6 w-6 text-primary mr-4 shrink-0" />
+                        <Mail className="hidden sm:block h-6 w-6 text-primary-foreground/80 mr-4 shrink-0" />
                     </div>
                      <p className="mt-4 text-[10px] font-black uppercase tracking-widest text-gold bg-black/40 inline-block px-3 py-1 rounded-full backdrop-blur-sm">
                        We respect your privacy. Unsubscribe anytime.

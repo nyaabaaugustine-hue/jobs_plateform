@@ -5,6 +5,10 @@
 
 @layer base {
   :root {
+    /* Light is the product default: keep the browser UI (scrollbars, form
+       controls, autofill) light too so nothing renders as an unreadable
+       dark-on-light control. */
+    color-scheme: light;
     /* 🥇 Unified Executive Brand Identity */
     /* Light Theme: Clay White Base */
     --background: 210 40% 98%; 
@@ -16,43 +20,66 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    /* Very Light Blue Branding (#93C5FD) */
-    --primary: 212 96% 78%; 
-    --primary-foreground: 222 47% 11%; 
+    /* Brand blue: dark enough to be used as text on white (6.3:1) while
+       still reading as the executive blue when used as a button surface. */
+    --primary: 217 91% 43%; 
+    --primary-foreground: 0 0% 100%; 
     
     --secondary: 210 40% 96%;
     --secondary-foreground: 222 47% 11%;
     
     --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 215 25% 32%;
     
-    --accent: 199 89% 60%;
+    --accent: 199 89% 32%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 42%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Semantic status triples (text / surface / border) for badges, alerts
+       and charts. Each text token reaches AA on its own surface. */
+    --success: 152 70% 26%;
+    --success-foreground: 0 0% 100%;
+    --success-bg: 152 60% 94%;
+    --success-border: 152 50% 78%;
+    --warning: 32 90% 28%;
+    --warning-foreground: 0 0% 100%;
+    --warning-bg: 45 100% 94%;
+    --warning-border: 40 90% 75%;
+    --info: 199 89% 30%;
+    --info-foreground: 0 0% 100%;
+    --info-bg: 199 90% 95%;
+    --info-border: 199 70% 78%;
     
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 212 96% 78%;
+    --border: 214 32% 88%;
+    --input: 214 32% 85%;
+    --ring: 217 91% 43%;
 
     --radius: 1rem;
+    /* Bright gold stays decorative (backgrounds, borders, rings).
+       Gold ink is the readable variant for text and icons. */
     --gold: 45 85% 55%;
+    --gold-ink: 32 95% 29%;
     --burgundy: 349 89% 36%;
+    /* LinkedIn brand blue, tokenised so the floating button stays themed. */
+    --linkedin: 205 90% 40%;
 
     --bg-base: 210 40% 98%;
     --bg-surface: 0 0% 100%;
     --bg-elevated: 210 40% 96%;
 
-    /* Chart colors */
+    /* Chart colors — also used as text on tinted badges, so light-theme
+       values must reach 4.5:1 on white. */
     --chart-1: hsl(var(--primary));
     --chart-2: hsl(var(--accent));
-    --chart-3: 180 50% 45%; 
-    --chart-4: 260 50% 60%;
-    --chart-5: 15 80% 55%;
+    --chart-3: 180 65% 28%; 
+    --chart-4: 260 55% 42%;
+    --chart-5: 15 80% 38%;
   }
 
   .dark {
+    color-scheme: dark;
     /* Professional Corporate Dark */
     --background: 222 47% 11%; 
     --foreground: 210 40% 98%;
@@ -77,18 +104,37 @@
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
+
+    --success: 152 60% 65%;
+    --success-foreground: 222 47% 11%;
+    --success-bg: 152 50% 14%;
+    --success-border: 152 40% 30%;
+    --warning: 45 95% 70%;
+    --warning-foreground: 222 47% 11%;
+    --warning-bg: 35 80% 14%;
+    --warning-border: 35 60% 30%;
+    --info: 199 90% 70%;
+    --info-foreground: 222 47% 11%;
+    --info-bg: 199 70% 14%;
+    --info-border: 199 50% 30%;
     
     --border: 215 25% 27%;
     --input: 215 25% 27%;
     --ring: 212 96% 78%;
+    --gold-ink: 45 85% 62%;
     --burgundy: 349 89% 45%;
     
     --bg-base: 222 47% 11%;
     --bg-surface: 217 33% 17%;
     --bg-elevated: 215 25% 27%;
+
+    --chart-3: 180 65% 58%;
+    --chart-4: 260 60% 74%;
+    --chart-5: 15 85% 68%;
   }
 
   .midnight {
+    color-scheme: dark;
     /* Signature Premium Theme */
     --background: 222 48% 8%; 
     --foreground: 210 40% 96%;
@@ -113,16 +159,36 @@
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
+
+    --success: 152 60% 65%;
+    --success-foreground: 222 47% 11%;
+    --success-bg: 152 50% 12%;
+    --success-border: 152 40% 28%;
+    --warning: 45 95% 70%;
+    --warning-foreground: 222 47% 11%;
+    --warning-bg: 35 80% 12%;
+    --warning-border: 35 60% 28%;
+    --info: 187 86% 65%;
+    --info-foreground: 222 47% 11%;
+    --info-bg: 187 70% 12%;
+    --info-border: 187 50% 28%;
     
     --border: 215 28% 17%;
     --input: 215 28% 17%;
     --ring: 212 96% 78%;
+    --gold-ink: 45 85% 62%;
     --burgundy: 349 89% 45%;
     
     --bg-base: 222 48% 8%;
     --bg-surface: 222 47% 11%;
     --bg-elevated: 216 40% 15%;
     --bg-overlay: 215 28% 17%;
+
+    --chart-1: hsl(var(--primary));
+    --chart-2: hsl(var(--accent));
+    --chart-3: 180 65% 58%;
+    --chart-4: 260 60% 74%;
+    --chart-5: 15 85% 68%;
   }
 }
 
@@ -131,10 +197,44 @@
   body { 
     @apply bg-background text-foreground font-body antialiased;
   }
+
+  /* Visible keyboard focus on every interactive element, in every theme. */
+  :where(a, button, input, textarea, select, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* Respect users who ask the OS to reduce motion. */
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
   
   h1, h2, h3, h4 {
     @apply tracking-tight font-headline text-foreground;
     line-height: 1.1;
+  }
+
+  /* Fluid defaults: explicit Tailwind text-* utilities still win where a
+     component needs a fixed size, but untitled headings no longer jump. */
+  h1 { font-size: clamp(2rem, 1.4rem + 2vw, 3rem); }
+  h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); }
+  h3 { font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.5rem); }
+
+  /* Placeholder text must meet 4.5:1; browsers default to a much lighter grey. */
+  ::placeholder {
+    color: hsl(var(--muted-foreground));
+    opacity: 1;
+  }
+
+  :where(input, textarea, select, button)[disabled],
+  :where(input, textarea, select, button)[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.7;
   }
 }
 
@@ -157,4 +257,62 @@
   .animate-pulse-glow {
     animation: pulse-glow 2s infinite;
   }
+
+  /* Pause the live announcement ticker for pointer and keyboard users. */
+  .live-activity-bar:hover .marquee-track,
+  .live-activity-bar:focus-within .marquee-track {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .marquee-track {
+      animation: none !important;
+    }
+  }
+
+  /* Purpose-named utilities used by the dashboard consistency pass. */
+  .ui-tabular { font-variant-numeric: tabular-nums; }
+  .ui-balance { text-wrap: balance; }
+  .ui-pretty { text-wrap: pretty; }
+  .ui-eyebrow { letter-spacing: 0.14em; text-transform: uppercase; }
+  .ui-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ui-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+/* OS-level high-contrast preference: thicken focus/borders without changing
+   the product's default light theme. */
+@media (prefers-contrast: more) {
+  :where(a, button, input, textarea, select, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline-width: 3px;
+  }
+  :where(input, textarea, select, [role='dialog'], [role='alert']) {
+    border-width: 2px;
+  }
+}
+
+/* Print: black on white, no app chrome, readable link targets. */
+@media print {
+  :root, .dark, .midnight {
+    color-scheme: light;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 0%;
+    --muted-foreground: 0 0% 25%;
+    --primary: 0 0% 0%;
+  }
+  body { background: #fff !important; color: #000 !important; }
+  header, footer, nav, aside, [role='dialog'], .no-print { display: none !important; }
+  main#main-content { padding: 0 !important; max-width: none !important; }
+  a[href]::after { content: ' (' attr(href) ')'; font-size: 0.8em; }
 }

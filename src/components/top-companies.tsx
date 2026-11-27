@@ -43,7 +43,7 @@ export default function TopCompanies({ companies }: { companies: Company[] }) {
                     <span>{company.location}</span>
                   </div>
                   <div className="mt-4">
-                    <Badge variant="secondary" className="bg-gold/10 text-gold border-gold/20 text-[10px] font-black uppercase tracking-wider">
+                    <Badge variant="secondary" className="bg-gold-ink/10 text-gold-ink border-gold-ink/20 text-[10px] font-black uppercase tracking-wider">
                       {company.activeJobs || 0} Openings
                     </Badge>
                   </div>

@@ -1,21 +1,26 @@
 
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { useAppReady } from '@/context/loading-provider';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Image from 'next/image';
 
 export default function GlobalLoader() {
   const { isReady } = useAppReady();
+  const [visible, setVisible] = useState(false);
   const logoImage = PlaceHolderImages.find((p) => p.id === 'main-logo');
 
-  const containerVariants = {
-    exit: {
-      opacity: 0,
-      transition: { duration: 0.2, ease: "easeOut" }
-    },
-  };
+  // Delay the splash so fast loads/navigations never flash a full-screen overlay.
+  useEffect(() => {
+    if (isReady) {
+      setVisible(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setVisible(true), 250);
+    return () => window.clearTimeout(timer);
+  }, [isReady]);
 
   const logoVariants = {
     initial: { opacity: 0, scale: 0.9, y: 10 },
@@ -30,20 +35,21 @@ export default function GlobalLoader() {
     },
   };
 
+  // Unmount immediately when ready: relying on an animated exit keeps an opaque,
+  // full-screen overlay above the page whenever animations are paused (background
+  // tab, reduced motion, throttled device), which hides all page content.
+  if (isReady || !visible) return null;
+
   return (
-    <AnimatePresence>
-      {!isReady && (
-        <motion.div
-          key="loader"
-          variants={containerVariants}
-          initial="initial"
-          animate="animate"
-          exit="exit"
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-background"
-          role="status"
-          aria-live="polite"
-          aria-label="Loading Chapel Hill"
-        >
+    <motion.div
+      key="loader"
+      initial={{ opacity: 1 }}
+      animate={{ opacity: 1 }}
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-background"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading Chapel Hill"
+    >
           <div className="relative flex flex-col items-center gap-10">
             {logoImage && (
               <motion.div
@@ -88,13 +94,11 @@ export default function GlobalLoader() {
                         className="w-full h-full bg-primary"
                     />
                 </div>
-                <p className="text-[10px] font-bold tracking-[0.4em] uppercase text-muted-foreground/60">
+                <p className="text-[10px] font-bold tracking-[0.4em] uppercase text-muted-foreground">
                     Initializing
                 </p>
             </div>
           </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    </motion.div>
   );
 }

@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis, Tooltip, Legend } from 'recharts';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis, Tooltip, Legend, Label } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Briefcase, Users, FileBarChart } from 'lucide-react';
+import { ChartEmptyState } from '@/components/shared/chart-empty-state';
 
 const monthlyData = [
   { month: 'Jan', revenue: 1860, users: 80, jobs: 120 },
@@ -52,6 +52,7 @@ export default function RevenueChart() {
 
   const data = timeRange === '7d' ? weeklyData : monthlyData.slice(-6);
   const xAxisKey = timeRange === '7d' ? 'day' : 'month';
+  const periodLabel = timeRange === '7d' ? 'last 7 days' : 'last 6 months';
 
   return (
     <Card className="h-full flex flex-col">
@@ -71,42 +72,74 @@ export default function RevenueChart() {
         </Select>
       </CardHeader>
       <CardContent className="flex-1">
-        <ChartContainer config={chartConfig} className="h-full w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
-                data={data}
-                margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+        {data.length === 0 ? (
+          <ChartEmptyState message="No analytics available for this period." />
+        ) : (
+          <>
+            <p className="sr-only">
+              Platform analytics for the {periodLabel}. Revenue is shown in Ghana cedis,
+              alongside new users and jobs posted.
+            </p>
+            <ChartContainer
+              config={chartConfig}
+              className="h-full min-h-[260px] w-full"
+              role="img"
+              aria-label={`Revenue in Ghana cedis, new users and jobs posted over the ${periodLabel}`}
             >
-              <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--color-revenue)" stopOpacity={0.8}/>
-                      <stop offset="95%" stopColor="var(--color-revenue)" stopOpacity={0}/>
-                  </linearGradient>
-                  <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--color-users)" stopOpacity={0.8}/>
-                      <stop offset="95%" stopColor="var(--color-users)" stopOpacity={0}/>
-                  </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border) / 0.5)" />
-              <XAxis dataKey={xAxisKey} tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                tickMargin={8}
-                fontSize={12}
-                tickFormatter={(value) => {
-                    if (Number(value) === 0) return 'GH₵0';
-                    return `GH₵${Number(value) / 1000}k`;
-                }}
-              />
-              <Tooltip content={<ChartTooltipContent indicator="dot" />} />
-              <Legend iconType="circle" wrapperStyle={{paddingTop: '20px'}}/>
-              <Area type="monotone" dataKey="revenue" strokeWidth={2} stroke="var(--color-revenue)" fill="url(#colorRevenue)" />
-              <Area type="monotone" dataKey="users" strokeWidth={2} stroke="var(--color-users)" fill="url(#colorUsers)" />
-              <Area type="monotone" dataKey="jobs" strokeWidth={2} stroke="var(--color-jobs)" fill="transparent" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </ChartContainer>
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                    data={data}
+                    margin={{ top: 10, right: 10, left: -10, bottom: 20 }}
+                >
+                  <defs>
+                      <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="var(--color-revenue)" stopOpacity={0.8}/>
+                          <stop offset="95%" stopColor="var(--color-revenue)" stopOpacity={0}/>
+                      </linearGradient>
+                      <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="var(--color-users)" stopOpacity={0.8}/>
+                          <stop offset="95%" stopColor="var(--color-users)" stopOpacity={0}/>
+                      </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border) / 0.5)" />
+                  <XAxis dataKey={xAxisKey} tickLine={false} axisLine={false} tickMargin={8} fontSize={12}>
+                    <Label value={timeRange === '7d' ? 'Day' : 'Month'} position="insideBottom" offset={-12} fill="hsl(var(--muted-foreground))" fontSize={11} />
+                  </XAxis>
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                    fontSize={12}
+                    tickFormatter={(value) => {
+                        if (Number(value) === 0) return 'GH₵0';
+                        return `GH₵${Number(value) / 1000}k`;
+                    }}
+                  >
+                    <Label value="Value (GH₵ / count)" angle={-90} position="insideLeft" fill="hsl(var(--muted-foreground))" fontSize={11} style={{ textAnchor: 'middle' }} />
+                  </YAxis>
+                  <Tooltip
+                    content={
+                      <ChartTooltipContent
+                        indicator="dot"
+                        formatter={(value, name) => {
+                          const numeric = typeof value === 'number' ? value : Number(value);
+                          const formatted = new Intl.NumberFormat().format(numeric);
+                          return name === 'revenue' || name === 'Revenue (GH₵)'
+                            ? `GH₵${formatted}`
+                            : formatted;
+                        }}
+                      />
+                    }
+                  />
+                  <Legend iconType="circle" wrapperStyle={{paddingTop: '20px'}}/>
+                  <Area type="monotone" dataKey="revenue" strokeWidth={2} stroke="var(--color-revenue)" fill="url(#colorRevenue)" />
+                  <Area type="monotone" dataKey="users" strokeWidth={2} stroke="var(--color-users)" fill="url(#colorUsers)" />
+                  <Area type="monotone" dataKey="jobs" strokeWidth={2} stroke="var(--color-jobs)" fill="transparent" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </>
+        )}
       </CardContent>
     </Card>
   );

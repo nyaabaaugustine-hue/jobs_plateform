@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import CompanyJobsList from './company-jobs-list';
 import CompanyHires from './company-hires';
+import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 
 interface CompanyDetailPageProps {
   params: { id: string };
@@ -28,8 +29,9 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
   const companyBanner = PlaceHolderImages.find((img) => img.id === 'hiring-main');
 
   return (
-      <main className="flex-1 bg-background bg-hero-glow py-16 md:py-24">
+      <main id="main-content" className="flex-1 bg-background bg-hero-glow py-16 md:py-24">
         <div className="container mx-auto px-4 md:px-6">
+          <Breadcrumbs labels={{ [id]: company.name }} />
           <Card className="mb-8 overflow-hidden shadow-lg">
             <div className="relative h-48 bg-muted">
               {companyBanner && (
@@ -85,7 +87,7 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
                         <h2 className="font-headline text-2xl font-bold">About {company.name}</h2>
                     </CardHeader>
                     <CardContent>
-                        <div className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground space-y-4">
+                        <div className="prose prose-sm dark:prose-invert max-w-none text-foreground/85 space-y-4">
                             <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed non risus. Suspendisse lectus tortor, dignissim sit amet, adipiscing nec, ultricies sed, dolor. Cras elementum ultrices diam. Maecenas ligula massa, varius a, semper congue, euismod non, mi. Proin porttitor, orci nec nonummy molestie, enim est eleifend mi, non fermentum diam nisl sit amet erat.</p>
                             <p>Duis semper. Duis arcu massa, scelerisque vitae, consequat in, pretium a, enim. Pellentesque congue. Ut in risus volutpat libero pharetra tempor. Cras vestibulum bibendum augue. Praesent egestas leo in pede. Praesent blandit odio eu enim. Pellentesque sed dui ut augue blandit sodales. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia Curae; Aliquam nibh.</p>
                         </div>

@@ -33,14 +33,19 @@ export function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" className="rounded-xl border-white/10 hover:bg-white/5">
+        <Button
+          variant="outline"
+          size="icon"
+          className="rounded-xl border-border bg-background text-foreground hover:bg-secondary"
+          aria-label={`Current theme: ${theme ?? 'light'}. Choose colour theme`}
+        >
           {theme === 'light' && <Sun className="h-[1.2rem] w-[1.2rem]" />}
           {theme === 'dark' && <Moon className="h-[1.2rem] w-[1.2rem]" />}
           {theme === 'midnight' && <Waves className="h-[1.2rem] w-[1.2rem] text-primary" />}
           <span className="sr-only">Toggle theme</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="bg-card border-white/10">
+      <DropdownMenuContent align="end" className="bg-popover text-popover-foreground border-border">
         <DropdownMenuItem onClick={() => setTheme("light")} className="gap-2 cursor-pointer">
           <Sun className="h-4 w-4" /> Light
         </DropdownMenuItem>

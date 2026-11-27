@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { DUMMY_JOBS } from '@/lib/data';
 import type { Job } from '@/lib/types';
 import ModerationCard from '@/app/admin/components/moderation-card';
@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileSearch, ShieldCheck, ShieldX, ShieldQuestion, Building } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { ToastAction } from '@/components/ui/toast';
+import { NoResults } from '@/components/shared/no-results';
 
 type ModerationStatus = 'pending' | 'flagged' | 'approved' | 'rejected';
 type JobWithModStatus = Job & { moderationStatus: ModerationStatus };
@@ -45,7 +47,7 @@ const JobList = ({ jobs, selectedJob, onSelectJob, title }: JobListProps) => (
               </div>
             </button>
           ))}
-          {jobs.length === 0 && <p className="p-4 text-sm text-center text-muted-foreground">No jobs in this category.</p>}
+          {jobs.length === 0 && <NoResults message="No jobs in this queue." />}
         </div>
       </ScrollArea>
     </CardContent>
@@ -73,28 +75,82 @@ export default function ModerationPage() {
     const [selectedApprovedJob, setSelectedApprovedJob] = useState<Job | null>(approvedJobs[0] || null);
     const [selectedRejectedJob, setSelectedRejectedJob] = useState<Job | null>(rejectedJobs[0] || null);
     
-    const handleStatusChange = (jobId: string, status: ModerationStatus) => {
+    const [activeTab, setActiveTab] = useState('pending');
+
+    const handleStatusChange = useCallback((jobId: string, status: ModerationStatus) => {
         setJobs(prevJobs => prevJobs.map(j => j.id === jobId ? { ...j, moderationStatus: status } : j));
-    };
+    }, []);
 
-    const handleApprove = (jobId: string) => {
+    const handleApprove = useCallback((jobId: string) => {
+        const previous = jobs.find(j => j.id === jobId)?.moderationStatus ?? 'pending';
         handleStatusChange(jobId, 'approved');
-        toast({ title: "Job Approved", description: "The job is now public.", variant: 'vibrant' });
-    };
+        toast({
+          title: 'Job Approved',
+          description: 'The job is now public.',
+          variant: 'vibrant',
+          action: (
+            <ToastAction altText="Undo approval" onClick={() => handleStatusChange(jobId, previous)}>
+              Undo
+            </ToastAction>
+          ),
+        });
+    }, [handleStatusChange, jobs, toast]);
 
-    const handleReject = (jobId: string) => {
+    const handleReject = useCallback((jobId: string) => {
+        const previous = jobs.find(j => j.id === jobId)?.moderationStatus ?? 'pending';
         handleStatusChange(jobId, 'rejected');
-        toast({ title: "Job Rejected", description: "The job has been moved to the rejected queue.", variant: 'destructive' });
-    };
+        toast({
+          title: 'Job Rejected',
+          description: 'The job has been moved to the rejected queue.',
+          variant: 'destructive',
+          action: (
+            <ToastAction altText="Undo rejection" onClick={() => handleStatusChange(jobId, previous)}>
+              Undo
+            </ToastAction>
+          ),
+        });
+    }, [handleStatusChange, jobs, toast]);
+
+    const keyboardJob =
+      activeTab === 'pending' ? selectedPendingJob
+      : activeTab === 'flagged' ? selectedFlaggedJob
+      : null;
+
+    useEffect(() => {
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (!keyboardJob || event.metaKey || event.ctrlKey || event.altKey) return;
+        const target = event.target as HTMLElement | null;
+        if (
+          target &&
+          (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
+        ) {
+          return;
+        }
+        const key = event.key.toLowerCase();
+        if (key === 'a') {
+          event.preventDefault();
+          handleApprove(keyboardJob.id);
+        } else if (key === 'r') {
+          event.preventDefault();
+          handleReject(keyboardJob.id);
+        }
+      };
+      window.addEventListener('keydown', onKeyDown);
+      return () => window.removeEventListener('keydown', onKeyDown);
+    }, [handleApprove, handleReject, keyboardJob]);
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="font-headline text-3xl font-bold">Job Moderation</h1>
-        <p className="text-muted-foreground">Review and manage job posts to ensure quality and safety.</p>
+        <p className="text-muted-foreground">
+          Review and manage job posts to ensure quality and safety. With a job selected, press{' '}
+          <kbd className="rounded border bg-secondary px-1.5 py-0.5 text-xs">A</kbd> to approve or{' '}
+          <kbd className="rounded border bg-secondary px-1.5 py-0.5 text-xs">R</kbd> to reject.
+        </p>
       </div>
       
-      <Tabs defaultValue="pending" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
             <TabsTrigger value="pending"><ShieldQuestion className="mr-2 text-primary"/> Pending Review</TabsTrigger>
             <TabsTrigger value="flagged"><FileSearch className="mr-2 text-chart-3"/> AI Flagged</TabsTrigger>
@@ -128,7 +184,7 @@ export default function ModerationPage() {
                         <ModerationCard key={selectedFlaggedJob.id} job={selectedFlaggedJob} aiFlagged onApprove={handleApprove} onReject={handleReject} />
                     ) : (
                          <Card className="h-full flex items-center justify-center min-h-[676px]">
-                            <p className="text-muted-foreground">No flagged jobs to review.</p>
+                            <NoResults message="No flagged jobs to review." />
                         </Card>
                     )}
                 </div>
@@ -144,7 +200,7 @@ export default function ModerationPage() {
                         <ModerationCard key={selectedApprovedJob.id} job={selectedApprovedJob} onApprove={handleApprove} onReject={handleReject} />
                     ) : (
                          <Card className="h-full flex items-center justify-center min-h-[676px]">
-                            <p className="text-muted-foreground">No approved jobs to display.</p>
+                            <NoResults message="No approved jobs to display." />
                         </Card>
                     )}
                 </div>
@@ -160,7 +216,7 @@ export default function ModerationPage() {
                         <ModerationCard key={selectedRejectedJob.id} job={selectedRejectedJob} onApprove={handleApprove} onReject={handleReject}/>
                     ) : (
                          <Card className="h-full flex items-center justify-center min-h-[676px]">
-                            <p className="text-muted-foreground">No rejected jobs to display.</p>
+                            <NoResults message="No rejected jobs to display." />
                         </Card>
                     )}
                 </div>

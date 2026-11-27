@@ -38,7 +38,7 @@ export default function CareersPage() {
         title="Join Our Team"
         subtitle="Help us build the future of professional networking and job discovery."
       />
-      <main className="flex-1 py-16 md:py-24 bg-secondary/30">
+      <main id="main-content" className="flex-1 py-16 md:py-24 bg-secondary/30">
         <div className="container mx-auto max-w-5xl px-4 md:px-6">
           <div className="grid gap-6">
             {internalJobs.map((job) => (

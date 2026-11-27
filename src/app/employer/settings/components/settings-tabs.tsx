@@ -59,9 +59,9 @@ const recentNotifications = [
 
 const colorClasses = {
     primary: { bg: 'bg-primary/10', text: 'text-primary' },
-    purple: { bg: 'bg-purple-500/10', text: 'text-purple-500' },
-    green: { bg: 'bg-green-500/10', text: 'text-green-500' },
-    yellow: { bg: 'bg-yellow-500/10', text: 'text-yellow-600' },
+    purple: { bg: 'bg-purple-500/10', text: 'text-purple-800' },
+    green: { bg: 'bg-green-500/10', text: 'text-green-800' },
+    yellow: { bg: 'bg-yellow-500/10', text: 'text-amber-700' },
     orange: { bg: 'bg-orange-500/10', text: 'text-orange-500' },
 };
 
@@ -297,7 +297,7 @@ export default function SettingsTabs() {
                                 <CardTitle className="flex items-center gap-2 text-primary">
                                     <Badge variant="outline" className="text-primary border-primary bg-background">Pro Plan</Badge>
                                 </CardTitle>
-                                <CardDescription className="text-primary/80 mt-1">Your current subscription</CardDescription>
+                                <CardDescription className="text-muted-foreground mt-1">Your current subscription</CardDescription>
                             </div>
                             <Button asChild variant="outline" className="bg-background">
                                 <Link href="/pricing">Change Plan</Link>
@@ -360,14 +360,14 @@ export default function SettingsTabs() {
                                                             : txn.status === 'Due' ? 'secondary' 
                                                             : 'destructive'
                                                         } className={cn(
-                                                            txn.status === 'Paid' && 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
-                                                            txn.status === 'Due' && 'bg-amber-500/10 text-amber-500 border-amber-500/20'
+                                                            txn.status === 'Paid' && 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
+                                                            txn.status === 'Due' && 'bg-amber-500/10 text-amber-700 border-amber-500/20'
                                                         )}>
                                                             {txn.status}
                                                         </Badge>
                                                     </TableCell>
                                                     <TableCell className="text-right">
-                                                        <Button variant="ghost" size="icon" onClick={() => handleAction("Downloading Invoice...", `Downloading invoice ${txn.id}.`)}>
+                                                        <Button variant="ghost" size="icon" aria-label={`Download invoice ${txn.id}`} onClick={() => handleAction("Downloading Invoice...", `Downloading invoice ${txn.id}.`)}>
                                                             <Download className="h-4 w-4" />
                                                         </Button>
                                                     </TableCell>

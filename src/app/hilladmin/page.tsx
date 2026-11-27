@@ -10,9 +10,7 @@ import { PlaceHolderImages } from "@/lib/placeholder-images"
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase } from '@/firebase/provider';
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { useNeonAuth } from '@/components/neon-auth-provider';
 
 export default function AdminLoginPage() {
     const heroImage = PlaceHolderImages.find((p) => p.id === 'hero-main');
@@ -23,32 +21,44 @@ export default function AdminLoginPage() {
 
     const router = useRouter();
     const { toast } = useToast();
-    const { auth, firestore } = useFirebase();
+    const { signIn, signOut } = useNeonAuth();
 
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!auth || !firestore) {
-             toast({
-                title: 'Error',
-                description: 'Firebase is not initialized.',
-                variant: 'destructive',
-            });
-            return;
-        }
         setIsLoading(true);
 
+        const { error, token } = await signIn(email, password);
+        if (error) {
+            toast({
+                title: 'Login Failed',
+                description: error.message,
+                variant: 'destructive',
+            });
+            setIsLoading(false);
+            return;
+        }
+
+        if (!token) {
+            toast({
+                title: 'Login Failed',
+                description: 'Unable to establish a session. Please try again.',
+                variant: 'destructive',
+            });
+            setIsLoading(false);
+            return;
+        }
+
         try {
-            const userCredential = await signInWithEmailAndPassword(auth, email, password);
-            const user = userCredential.user;
+            const response = await fetch('/api/users/me', {
+                headers: { Authorization: `Bearer ${token}` },
+                cache: 'no-store',
+            });
+            const profile = response.ok
+                ? await response.json() as { isAdmin?: boolean; role?: string }
+                : null;
 
-            const adminDocRef = doc(firestore, "roles_admin", user.uid);
-            const adminDoc = await getDoc(adminDocRef);
-
-            const userDocRef = doc(firestore, "users", user.uid);
-            const userDoc = await getDoc(userDocRef);
-
-            if (adminDoc.exists() || (userDoc.exists() && userDoc.data().role === 'admin')) {
+            if (profile?.isAdmin || profile?.role === 'admin') {
                 toast({
                     title: 'Admin Login Successful',
                     description: 'Redirecting to your dashboard...',
@@ -62,22 +72,14 @@ export default function AdminLoginPage() {
                     variant: 'destructive',
                 });
                  setIsLoading(false);
-                 await signOut(auth);
+                 await signOut();
             }
 
         } catch (error: any) {
             console.error("Login failed:", error);
             let errorMessage = "An unknown error occurred.";
-            if (error.code) {
-                switch (error.code) {
-                    case 'auth/user-not-found':
-                    case 'auth/wrong-password':
-                    case 'auth/invalid-credential':
-                        errorMessage = 'Invalid email or password.';
-                        break;
-                    default:
-                        errorMessage = "An error occurred during login."
-                }
+            if (error?.message) {
+                errorMessage = error.message;
             }
             toast({
                 title: 'Login Failed',
@@ -89,7 +91,7 @@ export default function AdminLoginPage() {
     };
 
   return (
-      <main className="flex-1 flex items-center justify-center p-4 relative">
+      <main id="main-content" className="flex-1 flex items-center justify-center p-4 relative">
         {heroImage && (
             <Image
               src={heroImage.imageUrl}
@@ -103,10 +105,10 @@ export default function AdminLoginPage() {
           )}
         <div className="absolute inset-0 bg-black/60 z-10" />
         <div className="relative z-20 w-full">
-            <Card className="w-full max-w-lg mx-auto shadow-lg bg-card/50 backdrop-blur-lg border border-white/10">
+            <Card className="w-full max-w-lg mx-auto shadow-lg bg-card/95 backdrop-blur-lg border border-border">
             <CardHeader className="text-center">
-                <CardTitle className="text-2xl font-black font-headline text-white uppercase tracking-wider">Admin Portal</CardTitle>
-                <CardDescription className="text-[#f6f4ee]/80 font-bold font-headline mt-2 leading-relaxed">
+                <CardTitle className="text-2xl font-black font-headline text-foreground uppercase tracking-wider">Admin Portal</CardTitle>
+                <CardDescription className="text-muted-foreground font-bold font-headline mt-2 leading-relaxed">
                   Enter your credentials to access the Executive Dashboard. Access is restricted to authorized personnel only.
                 </CardDescription>
             </CardHeader>

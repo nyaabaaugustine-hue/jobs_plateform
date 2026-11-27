@@ -16,8 +16,8 @@ const insights = [
 
 const colorClasses = {
     primary: { bg: 'bg-primary/10', text: 'text-primary' },
-    purple: { bg: 'bg-purple-500/10', text: 'text-purple-500' },
-    green: { bg: 'bg-green-500/10', text: 'text-green-500' },
+    purple: { bg: 'bg-purple-500/10', text: 'text-purple-800' },
+    green: { bg: 'bg-green-500/10', text: 'text-green-800' },
     orange: { bg: 'bg-orange-500/10', text: 'text-orange-500' },
 }
 

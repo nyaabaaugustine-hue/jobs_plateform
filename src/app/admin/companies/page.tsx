@@ -14,11 +14,10 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Upload, Loader2, Edit, Download } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Upload, Loader2, Edit, Download, CheckCircle2, Clock3 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import {
   Dialog,
@@ -31,10 +30,34 @@ import {
   DialogClose,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { exportToCsv } from '@/lib/csv';
+import { useDataTable, type SortAccessors } from '@/hooks/use-data-table';
+import { SortSelect, TablePagination } from '@/components/shared/data-table-controls';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { SearchInput } from '@/components/shared/search-input';
+import { NoResults } from '@/components/shared/no-results';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 
 
 type CompanyWithStatus = Company & { status: 'Verified' | 'Pending' };
+
+const COMPANY_SORT_OPTIONS = [
+  { key: 'name', label: 'Name' },
+  { key: 'industry', label: 'Industry' },
+  { key: 'status', label: 'Status' },
+  { key: 'activeJobs', label: 'Active jobs' },
+  { key: 'rating', label: 'Rating' },
+];
+
+const COMPANY_SORT_ACCESSORS: SortAccessors<CompanyWithStatus> = {
+  name: (company) => company.name,
+  industry: (company) => company.industry,
+  status: (company) => company.status,
+  activeJobs: (company) => company.activeJobs ?? 0,
+  rating: (company) => company.rating ?? 0,
+};
 
 export default function AdminCompaniesPage() {
   const { toast } = useToast();
@@ -45,6 +68,8 @@ export default function AdminCompaniesPage() {
 
   const [companies, setCompanies] = useState<CompanyWithStatus[]>(companiesWithStatus);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   
@@ -140,6 +165,11 @@ export default function AdminCompaniesPage() {
     setEditingCompany(null);
   };
 
+  const resetFilters = () => {
+    setSearchTerm('');
+    setStatusFilter('all');
+  };
+
   const handleVerifyCompany = (companyId: string) => {
     setCompanies(prev => prev.map(c => c.id === companyId ? { ...c, status: 'Verified' } : c));
     toast({ title: "Company Verified!", variant: "vibrant" });
@@ -150,19 +180,41 @@ export default function AdminCompaniesPage() {
     toast({ title: "Company Deleted", variant: "destructive" });
   };
 
-  const filteredCompanies = companies
-    .filter(company => company.name.toLowerCase().includes(searchTerm.toLowerCase()));
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const pendingDeleteCompany = companies.find(c => c.id === pendingDeleteId);
 
-  const getStatusBadgeClass = (status: 'Verified' | 'Pending') => {
-    switch (status) {
-      case 'Verified':
-        return 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20';
-      case 'Pending':
-        return 'bg-amber-500/10 text-amber-600 border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20';
-      default:
-        return 'bg-secondary text-secondary-foreground';
-    }
+  const filteredCompanies = companies
+    .filter(company => company.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase()))
+    .filter(company => statusFilter === 'all' || company.status.toLowerCase() === statusFilter);
+
+  const table = useDataTable({
+    rows: filteredCompanies,
+    sortAccessors: COMPANY_SORT_ACCESSORS,
+    defaultSortKey: 'name',
+    resetKey: `${debouncedSearchTerm}|${statusFilter}`,
+  });
+
+  const handleExport = () => {
+    exportToCsv('companies', table.sortedRows.map((company) => ({
+      Name: company.name,
+      Industry: company.industry,
+      Location: company.location,
+      Website: company.website,
+      Status: company.status,
+      'Active Jobs': company.activeJobs ?? 0,
+      Rating: company.rating ?? 0,
+    })));
+    toast({
+      title: 'Export complete',
+      description: `${table.sortedRows.length} company/companies exported to CSV.`,
+      variant: 'vibrant',
+    });
   };
+
+  const statusBadge = (status: 'Verified' | 'Pending') =>
+    status === 'Verified'
+      ? { variant: 'success' as const, Icon: CheckCircle2 }
+      : { variant: 'warning' as const, Icon: Clock3 };
 
   return (
     <div className="space-y-8">
@@ -172,7 +224,7 @@ export default function AdminCompaniesPage() {
           <p className="text-muted-foreground">Manage all companies on the platform.</p>
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => toast({ title: 'Exporting Companies...', description: 'This would trigger a CSV download.' })}><Download className="mr-2 h-4 w-4" /> Export</Button>
+            <Button variant="outline" onClick={handleExport} disabled={table.total === 0}><Download className="mr-2 h-4 w-4" /> Export CSV</Button>
             <Button variant="outline" onClick={() => toast({ title: 'Importing Companies...', description: 'This would open a file upload dialog.' })}><Upload className="mr-2 h-4 w-4" /> Import</Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
@@ -308,18 +360,37 @@ export default function AdminCompaniesPage() {
       <Card>
         <CardHeader>
            <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
-             <Input 
-                placeholder="Search by company name..." 
-                className="max-w-sm" 
+             <SearchInput
+                placeholder="Search by company name..."
+                className="max-w-sm"
+                aria-label="Search companies"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onValueChange={setSearchTerm}
               />
+             <div className="flex flex-wrap items-center gap-3">
+               <SortSelect
+                 options={COMPANY_SORT_OPTIONS}
+                 sortKey={table.sortKey}
+                 sortDirection={table.sortDirection}
+                 onSortChange={table.setSort}
+               />
+               <Select value={statusFilter} onValueChange={setStatusFilter}>
+                 <SelectTrigger className="w-[160px]">
+                   <SelectValue placeholder="Filter by status" />
+                 </SelectTrigger>
+                 <SelectContent>
+                   <SelectItem value="all">All Statuses</SelectItem>
+                   <SelectItem value="verified">Verified</SelectItem>
+                   <SelectItem value="pending">Pending</SelectItem>
+                 </SelectContent>
+               </Select>
+             </div>
           </div>
         </CardHeader>
       </Card>
       
        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {filteredCompanies.map((company) => {
+        {table.pageRows.map((company) => {
           const logo = PlaceHolderImages.find((p) => p.id === company.logo);
           return (
             <Card key={company.id} className="flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
@@ -342,9 +413,15 @@ export default function AdminCompaniesPage() {
                 <Separator />
                  <div className="flex justify-between items-center text-sm">
                     <span className="text-muted-foreground">Status</span>
-                    <Badge variant="outline" className={cn("font-semibold", getStatusBadgeClass(company.status))}>
-                        {company.status}
-                    </Badge>
+                    {(() => {
+                      const { variant, Icon } = statusBadge(company.status);
+                      return (
+                        <Badge variant={variant} className="font-semibold">
+                          <Icon className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                          {company.status}
+                        </Badge>
+                      );
+                    })()}
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Active Jobs</span>
@@ -368,7 +445,7 @@ export default function AdminCompaniesPage() {
                       <DropdownMenuItem onClick={() => handleOpenEditDialog(company)}>Edit Company</DropdownMenuItem>
                        {company.status === 'Pending' && <DropdownMenuItem onClick={() => handleVerifyCompany(company.id)}>Verify Company</DropdownMenuItem>}
                        <DropdownMenuSeparator />
-                      <DropdownMenuItem className="text-destructive" onClick={() => handleDeleteCompany(company.id)}>Delete Company</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive" onClick={() => setPendingDeleteId(company.id)}>Delete Company</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
               </CardFooter>
@@ -379,11 +456,35 @@ export default function AdminCompaniesPage() {
 
         {filteredCompanies.length === 0 && (
             <Card>
-                <CardContent className="h-48 flex items-center justify-center">
-                    <p className="text-muted-foreground">No companies found.</p>
+                <CardContent>
+                    <NoResults message="No companies match these filters." onReset={resetFilters} />
                 </CardContent>
             </Card>
         )}
+
+        <TablePagination
+          page={table.page}
+          pageCount={table.pageCount}
+          pageSize={table.pageSize}
+          total={table.total}
+          rangeStart={table.rangeStart}
+          rangeEnd={table.rangeEnd}
+          onPageChange={table.setPage}
+          onPageSizeChange={table.setPageSize}
+          itemLabel="Companies"
+        />
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteCompany)}
+        onOpenChange={(open) => { if (!open) setPendingDeleteId(null); }}
+        title={`Delete ${pendingDeleteCompany?.name ?? 'company'}?`}
+        description="The company profile will be removed from the platform. This action cannot be undone."
+        confirmLabel="Delete company"
+        onConfirm={() => {
+          if (pendingDeleteId) handleDeleteCompany(pendingDeleteId);
+          setPendingDeleteId(null);
+        }}
+      />
     </div>
   );
 }

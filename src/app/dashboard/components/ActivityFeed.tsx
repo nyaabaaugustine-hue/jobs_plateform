@@ -17,9 +17,9 @@ const activities = [
 
 const colorClasses = {
     primary: { bg: 'bg-primary/10', text: 'text-primary' },
-    green: { bg: 'bg-green-500/10', text: 'text-green-500' },
-    purple: { bg: 'bg-purple-500/10', text: 'text-purple-500' },
-    yellow: { bg: 'bg-yellow-500/10', text: 'text-yellow-500' },
+    green: { bg: 'bg-green-500/10', text: 'text-green-800' },
+    purple: { bg: 'bg-purple-500/10', text: 'text-purple-800' },
+    yellow: { bg: 'bg-yellow-500/10', text: 'text-amber-700' },
 }
 
 export default function ActivityFeed() {

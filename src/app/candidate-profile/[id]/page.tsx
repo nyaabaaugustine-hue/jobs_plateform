@@ -26,7 +26,7 @@ const mockEducation = [
 const mockSkills = ['React', 'TypeScript', 'Next.js', 'Node.js', 'GraphQL', 'JavaScript', 'Redux', 'Tailwind CSS', 'Figma', 'CI/CD'];
 
 const CandidateProfileSkeleton = () => (
-    <main className="flex-1 bg-background bg-hero-glow py-16 md:py-24">
+    <main id="main-content" className="flex-1 bg-background bg-hero-glow py-16 md:py-24">
         <div className="container mx-auto px-4 md:px-6">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
                 <aside className="space-y-6 lg:order-last lg:sticky lg:top-24 self-start">
@@ -138,7 +138,7 @@ export default function CandidateProfilePage({ params }: CandidateProfilePagePro
   const userAvatar = PlaceHolderImages.find((img) => img.id === user.avatar);
 
   return (
-      <main className="flex-1 bg-background bg-hero-glow py-16 md:py-24">
+      <main id="main-content" className="flex-1 bg-background bg-hero-glow py-16 md:py-24">
         <div className="container mx-auto px-4 md:px-6">
           
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
@@ -178,7 +178,7 @@ export default function CandidateProfilePage({ params }: CandidateProfilePagePro
                         <Separator />
                          <div className="flex justify-between">
                             <span className="text-muted-foreground">Availability</span>
-                            <span className="font-semibold text-emerald-500">Open to offers</span>
+                            <span className="font-semibold text-emerald-700">Open to offers</span>
                         </div>
                          <Separator />
                          <div className="flex justify-between">

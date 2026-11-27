@@ -28,7 +28,7 @@ export default function GuidelinesPage() {
         title="Community Guidelines"
         subtitle="Fostering a safe, professional, and trustworthy environment for everyone."
       />
-      <main className="flex-1 py-16 md:py-24">
+      <main id="main-content" className="flex-1 py-16 md:py-24">
         <div className="container mx-auto max-w-4xl px-4 md:px-6">
           <div className="space-y-8">
             {guidelines.map((guideline, index) => (

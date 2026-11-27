@@ -14,7 +14,7 @@ export default function CompaniesPage() {
         title="Browse Companies"
         subtitle="Find your next opportunity by exploring the best companies."
       />
-      <main className="relative flex-1 py-20">
+      <main id="main-content" className="relative flex-1 py-20">
         {bgImage && (
             <Image
                 src={bgImage.imageUrl}

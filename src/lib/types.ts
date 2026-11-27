@@ -112,7 +112,7 @@ export type BlogPost = {
   author: User;
   status: 'Published' | 'Draft' | 'Pending Review' | 'Rejected';
   
-  // Fields for firestore that we are not using with demo data
+  // Legacy optional fields kept for compatibility (unused with demo data)
   imageUrl?: string;
   imageHint?: string;
 };

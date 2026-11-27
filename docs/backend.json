@@ -125,33 +125,5 @@
   },
   "auth": {
     "providers": ["password", "anonymous"]
-  },
-  "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": { "schema": { "$ref": "#/entities/User" }, "description": "Stores user profiles." }
-      },
-      {
-        "path": "/roles_admin/{userId}",
-        "definition": { "schema": { "$ref": "#/entities/Admin" }, "description": "Determines admin status by document existence." }
-      },
-      {
-        "path": "/companies/{companyId}",
-        "definition": { "schema": { "$ref": "#/entities/Company" }, "description": "Stores company profiles." }
-      },
-      {
-        "path": "/jobs/{jobId}",
-        "definition": { "schema": { "$ref": "#/entities/Job" }, "description": "Stores all job postings." }
-      },
-      {
-        "path": "/blogPosts/{postId}",
-        "definition": { "schema": { "$ref": "#/entities/BlogPost" }, "description": "Stores blog posts." }
-      },
-      {
-        "path": "/applications/{applicationId}",
-        "definition": { "schema": { "$ref": "#/entities/Application" }, "description": "Stores all job applications for query by employers and applicants." }
-      }
-    ]
   }
 }

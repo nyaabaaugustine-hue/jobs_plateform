@@ -131,7 +131,7 @@ export default function PricingGrid() {
                     onCheckedChange={setIsYearly}
                 />
                 <span className={cn("font-semibold text-lg", isYearly ? 'text-primary' : 'text-muted-foreground')}>
-                    Annual <span className="text-emerald-600 font-normal text-base">(Save 20%)</span>
+                    Annual <span className="text-emerald-700 font-normal text-base">(Save 20%)</span>
                 </span>
             </div>
         </div>

@@ -48,7 +48,7 @@ export default function ContactsPage() {
         title="Contact Us"
         subtitle="We'd love to hear from you. Fill out the form below or use our contact details."
       />
-      <main className="flex-1 py-16 md:py-24">
+      <main id="main-content" className="flex-1 py-16 md:py-24">
         <div className="container mx-auto px-4 md:px-6 space-y-12">
           <ContactMap />
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 max-w-7xl mx-auto">

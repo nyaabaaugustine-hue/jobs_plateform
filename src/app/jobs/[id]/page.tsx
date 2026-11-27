@@ -1,19 +1,19 @@
-
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { DUMMY_JOBS, DUMMY_USERS } from '@/lib/data';
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { DUMMY_JOBS } from '@/lib/data';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { notFound } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Briefcase, Clock, Wallet, MapPin, Zap, Loader2 } from 'lucide-react';
-import Link from 'next/link';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ArrowLeft, Briefcase, Clock, Wallet, MapPin, Zap, LogIn } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-import type { Application, Applicant, User } from '@/lib/types';
+import type { Job } from '@/lib/types';
 import {
   Dialog,
   DialogContent,
@@ -23,264 +23,433 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogClose,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import SocialShareButtons from '@/components/shared/social-share-buttons';
 import ClientSideDate from '@/components/shared/client-side-date';
+import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import { FormError } from '@/components/shared/form-error';
+import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 
 interface JobDetailPageProps {
   params: { id: string };
 }
 
+async function authToken(): Promise<string | null> {
+  try {
+    const client = await getAuthClient();
+    return await resolveNeonJwt(client as { getSession: (...args: unknown[]) => Promise<unknown> });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Job detail.
+ *
+ * Source of truth is Neon Postgres (`GET /api/jobs/:id`, which resolves a UUID
+ * or slug). The bundled demo catalogue is only used as a fallback for legacy
+ * `/jobs/job-1` links; those listings cannot be applied to because they have no
+ * database row.
+ */
 export default function JobDetailPage({ params }: JobDetailPageProps) {
   const { id } = params;
-  const job = DUMMY_JOBS.find((j) => j.id === id);
-
+  const router = useRouter();
   const { toast } = useToast();
+
+  const [job, setJob] = useState<Job | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDemoListing, setIsDemoListing] = useState(false);
+
   const [isApplied, setIsApplied] = useState(false);
   const [coverLetter, setCoverLetter] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [deadline, setDeadline] = useState('');
-
-  const currentUser: User = {
-    id: 'user-john-doe',
-    name: 'John Doe',
-    email: 'john.doe@email.com',
-    avatar: 'avatar-13',
-    role: 'jobSeeker',
-    professionalTitle: 'Senior React Developer'
-  };
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [applyError, setApplyError] = useState('');
+  const [backHref, setBackHref] = useState('/jobs');
 
   useEffect(() => {
-    if (!job) return;
-    
     try {
-      const applications: Application[] = JSON.parse(localStorage.getItem('job-applications') || '[]');
-      const hasApplied = applications.some(app => app.job.id === job.id && app.user.id === currentUser.id);
-      setIsApplied(hasApplied);
-    } catch (error) {
-      console.error("Failed to parse applications from localStorage", error);
+      const stored = window.sessionStorage.getItem('chapel-hill-jobs-return-url');
+      if (stored && stored.startsWith(window.location.origin)) setBackHref(stored);
+    } catch {
+      // Storage may be disabled; keep the /jobs fallback.
     }
-  }, [job, currentUser.id]);
+  }, []);
+  const [deadline] = useState('');
 
-  if (!job) {
-    notFound();
-  }
+  useEffect(() => {
+    let cancelled = false;
 
-  const handleApply = () => {
-    const newApplication: Application = {
-        id: `app-${Date.now()}`,
-        job: job,
-        user: currentUser,
-        status: 'APPLIED',
-        appliedDate: new Date().toISOString(),
-        coverLetter: coverLetter,
-        jobId: job.id,
-        applicantId: currentUser.id,
-        companyId: job.company.id,
-        employerId: job.company.employerId,
+    async function load() {
+      setIsLoading(true);
+      try {
+        const response = await fetch(`/api/jobs/${encodeURIComponent(id)}`, {
+          cache: 'no-store',
+        });
+        if (response.ok) {
+          const data = (await response.json()) as { item?: Job };
+          if (!cancelled && data.item) {
+            setJob(data.item);
+            setIsDemoListing(false);
+            return;
+          }
+        }
+
+        // Legacy demo link: fall back to the static catalogue, not to local storage.
+        const fallback = DUMMY_JOBS.find((j) => j.id === id);
+        if (!cancelled) {
+          setJob(fallback ?? null);
+          setIsDemoListing(Boolean(fallback));
+        }
+      } catch {
+        if (!cancelled) {
+          const fallback = DUMMY_JOBS.find((j) => j.id === id);
+          setJob(fallback ?? null);
+          setIsDemoListing(Boolean(fallback));
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
     };
-    
-    const newApplicant: Applicant = {
-        id: `applicant-${Date.now()}`,
-        userId: currentUser.id,
-        name: currentUser.name,
-        email: currentUser.email,
-        avatar: currentUser.avatar,
-        jobId: job.id,
-        skillMatch: Math.floor(Math.random() * (98 - 75 + 1)) + 75,
-        experience: 5,
-        status: 'New',
-        coverLetter: coverLetter,
-    };
+  }, [id]);
+
+  const refreshApplicationState = useCallback(async () => {
+    if (!job) return;
+    const token = await authToken();
+    if (!token) return;
 
     try {
-        const applications: Application[] = JSON.parse(localStorage.getItem('job-applications') || '[]');
-        localStorage.setItem('job-applications', JSON.stringify([...applications, newApplication]));
-        
-        const applicants: Applicant[] = JSON.parse(localStorage.getItem('job-applicants-data') || '[]');
-        localStorage.setItem('job-applicants-data', JSON.stringify([...applicants, newApplicant]));
-    } catch(error) {
-        console.error("Failed to save application to localStorage", error);
+      const response = await fetch('/api/applications', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      if (!response.ok) return;
+      const data = (await response.json()) as { items?: { jobId: string }[] };
+      setIsApplied(Boolean(data.items?.some((item) => item.jobId === job.id)));
+    } catch {
+      // Leave the previous state in place; the POST path re-checks server-side.
+    }
+  }, [job]);
+
+  useEffect(() => {
+    void refreshApplicationState();
+  }, [refreshApplicationState]);
+
+  const handleApply = async () => {
+    if (!job) return;
+    setApplyError('');
+
+    const token = await authToken();
+    if (!token) {
+      setApplyError('Sign in to apply for this role.');
+      toast({
+        title: 'Sign in required',
+        description: 'Create an account or sign in to apply for this role.',
+        variant: 'destructive',
+      });
+      router.push(`/login?next=/jobs/${id}`);
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/applications', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ jobId: job.id, coverLetter }),
+      });
+
+      if (response.status === 409) {
+        setIsApplied(true);
+        setIsDialogOpen(false);
         toast({
-            title: "Application Failed",
-            description: "Could not save your application. Please try again.",
-            variant: 'destructive',
+          title: 'Already applied',
+          description: 'You already have an application for this role.',
         });
         return;
-    }
+      }
 
-    setIsApplied(true);
-    setIsDialogOpen(false);
-    setCoverLetter('');
-    toast({
-        title: "Application Submitted!",
+      if (response.status === 401) {
+        setApplyError('Your session expired. Sign in again to apply.');
+        toast({
+          title: 'Session expired',
+          description: 'Please sign in again to apply.',
+          variant: 'destructive',
+        });
+        router.push(`/login?next=/jobs/${id}`);
+        return;
+      }
+
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(data?.error ?? 'Could not submit your application.');
+      }
+
+      setIsApplied(true);
+      setIsDialogOpen(false);
+      setCoverLetter('');
+      toast({
+        title: 'Application Submitted!',
         description: `You have successfully applied for the ${job.title} position.`,
         variant: 'vibrant',
-    });
+      });
+    } catch (error) {
+      setApplyError(error instanceof Error ? error.message : 'Please try again.');
+      toast({
+        title: 'Application Failed',
+        description: error instanceof Error ? error.message : 'Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const companyLogo = PlaceHolderImages.find((img) => img.id === job.company.logo);
-
-  return (
-      <main className="flex-1 py-12 md:py-16">
+  if (isLoading) {
+    return (
+      <main id="main-content" className="flex-1 py-12 md:py-16">
         <div className="container mx-auto px-4 md:px-6">
+          <Breadcrumbs labels={{ [id]: 'Job' }} />
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <Card>
-                <CardHeader>
-                  <div className="flex items-start gap-4">
-                    {companyLogo && (
-                        <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-white p-2 border shadow-sm">
-                            <Image
-                                src={companyLogo.imageUrl}
-                                alt={`${job.company.name} logo`}
-                                width={64}
-                                height={64}
-                                className="h-full w-full object-contain"
-                            />
-                        </div>
-                    )}
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between">
-                          <h1 className="font-headline text-3xl font-bold">{job.title}</h1>
-                          {job.isUrgent && (
-                            <Badge variant="destructive" className="flex shrink-0 items-center gap-1">
-                                <Zap size={14} /> Urgent
-                            </Badge>
-                          )}
-                      </div>
-                      <Link href={`/companies/${job.company.id}`} className="text-lg font-semibold text-muted-foreground hover:text-primary">
-                        {job.company.name}
-                      </Link>
-                      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-muted-foreground">
-                        <div className="flex items-center gap-2">
-                            <MapPin className="h-4 w-4" />
-                            <span>{job.location}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <Clock className="h-4 w-4" />
-                            <ClientSideDate dateString={job.postedDate} />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                    <Separator className="my-6" />
-                    <h2 className="font-headline text-xl font-bold mb-4">Job Description</h2>
-                    <div className="prose prose-sm dark:prose-invert max-w-none text-[#f6f4ee]/80 space-y-4">
-                        <p>{job.description}</p>
-                        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-                        <h3 className="font-semibold text-foreground">Responsibilities:</h3>
-                        <ul className="list-disc list-inside text-[#f6f4ee]/80">
-                            <li>Develop and maintain web applications using React and Next.js.</li>
-                            <li>Collaborate with cross-functional teams to define, design, and ship new features.</li>
-                            <li>Ensure the performance, quality, and responsiveness of applications.</li>
-                            <li>Identify and correct bottlenecks and fix bugs.</li>
-                        </ul>
-                         <h3 className="font-semibold text-foreground">Qualifications:</h3>
-                         <ul className="list-disc list-inside text-[#f6f4ee]/80">
-                            <li>Proven experience as a React Developer.</li>
-                            <li>Strong proficiency in JavaScript, including DOM manipulation and the JavaScript object model.</li>
-                            <li>Thorough understanding of React.js and its core principles.</li>
-                             <li>Experience with popular React.js workflows (such as Flux or Redux).</li>
-                        </ul>
-                    </div>
-                     <Separator className="my-6" />
-                     <h2 className="font-headline text-xl font-bold mb-4">Required Skills</h2>
-                     <div className="flex flex-wrap gap-2">
-                        {job.skills.map(skill => (
-                            <Badge key={skill} variant="secondary">{skill}</Badge>
-                        ))}
-                     </div>
-                </CardContent>
-              </Card>
+            <div className="space-y-4 lg:col-span-2">
+              <Skeleton className="h-64 w-full rounded-xl" />
+              <Skeleton className="h-40 w-full rounded-xl" />
             </div>
-            <div className="space-y-6 lg:sticky lg:top-24 self-start">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Job Overview</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4 text-sm">
-                        <div className="flex items-center justify-between">
-                            <span className="text-muted-foreground flex items-center gap-2"><Briefcase /> Job Type</span>
-                            <span className="font-semibold">{job.type}</span>
-                        </div>
-                         <div className="flex items-center justify-between">
-                            <span className="text-muted-foreground flex items-center gap-2"><Briefcase /> Experience</span>
-                            <span className="font-semibold">{job.experienceLevel}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                            <span className="text-muted-foreground flex items-center gap-2"><Wallet /> Salary</span>
-                            <span className="font-semibold text-chart-5">{job.salaryRange}</span>
-                        </div>
-                         <div className="flex items-center justify-between">
-                            <span className="text-muted-foreground flex items-center gap-2"><Clock /> Apply Before</span>
-                            <span className="font-semibold"><ClientSideDate dateString={job.postedDate} formatType="deadline" /></span>
-                        </div>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Apply Now</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                            <DialogTrigger asChild>
-                                <Button disabled={isApplied} variant="secondary" className="w-full border-2 border-primary" size="lg">
-                                    {isApplied ? 'Applied' : 'Apply Now'}
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent className="sm:max-w-lg">
-                                <DialogHeader>
-                                    <DialogTitle>Apply to {job.title}</DialogTitle>
-                                    <DialogDescription>
-                                        Your profile will be submitted to {job.company.name}. You can add an optional cover letter below.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <div className="grid gap-4 py-4">
-                                    <div className="grid w-full gap-2">
-                                        <Label htmlFor="cover-letter">Cover Letter (Optional)</Label>
-                                        <Textarea
-                                            id="cover-letter"
-                                            placeholder="Briefly explain why you're a great fit for this role..."
-                                            rows={8}
-                                            value={coverLetter}
-                                            onChange={(e) => setCoverLetter(e.target.value)}
-                                        />
-                                    </div>
-                                </div>
-                                <DialogFooter>
-                                    <DialogClose asChild>
-                                        <Button type="button" variant="outline">
-                                            Cancel
-                                        </Button>
-                                    </DialogClose>
-                                    <Button type="button" onClick={handleApply}>Submit Application</Button>
-                                </DialogFooter>
-                            </DialogContent>
-                        </Dialog>
-                        <p className="text-xs text-center text-muted-foreground mt-2">Your profile will be shared with {job.company.name}.</p>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent className="p-6">
-                        <SocialShareButtons
-                          type="job"
-                          title={job.title}
-                          companyName={job.company.name}
-                          description={job.description}
-                          location={job.location}
-                          salary={job.salaryRange}
-                          deadline={deadline}
-                        />
-                    </CardContent>
-                </Card>
-            </div>
+            <Skeleton className="h-72 w-full rounded-xl" />
           </div>
         </div>
       </main>
+    );
+  }
+
+  if (!job) {
+    return (
+      <main id="main-content" className="flex-1 py-24">
+        <div className="container mx-auto max-w-xl px-4 text-center">
+          <div className="mb-6 text-left"><Breadcrumbs labels={{ [id]: 'Job' }} /></div>
+          <h1 className="text-2xl font-bold font-headline">This job is no longer available</h1>
+          <p className="mt-2 text-muted-foreground">
+            The listing may have been closed or removed. Browse the current openings instead.
+          </p>
+          <Button asChild className="mt-6">
+            <Link href="/jobs">Browse jobs</Link>
+          </Button>
+        </div>
+      </main>
+    );
+  }
+
+  const logoValue = job.company.logo ?? '';
+  const companyLogo = logoValue.startsWith('http')
+    ? undefined
+    : PlaceHolderImages.find((img) => img.id === logoValue);
+
+  return (
+    <main id="main-content" className="flex-1 py-12 md:py-16">
+      <div className="container mx-auto px-4 md:px-6">
+        <Breadcrumbs labels={{ [id]: job.title }} />
+        <Button asChild variant="ghost" size="sm" className="mb-4 -ml-2 min-h-11">
+          <Link href={backHref}>
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to results
+          </Link>
+        </Button>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <Card>
+              <CardHeader>
+                <div className="flex items-start gap-4">
+                  {(companyLogo || logoValue.startsWith('http')) && (
+                    <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-white p-2 border shadow-sm">
+                      <Image
+                        src={companyLogo ? companyLogo.imageUrl : logoValue}
+                        alt={`${job.company.name} logo`}
+                        width={64}
+                        height={64}
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                  )}
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <h1 className="font-headline text-3xl font-bold">{job.title}</h1>
+                      {job.isUrgent && (
+                        <Badge variant="destructive" className="flex shrink-0 items-center gap-1">
+                          <Zap size={14} /> Urgent
+                        </Badge>
+                      )}
+                    </div>
+                    <Link
+                      href={`/companies/${job.company.id}`}
+                      className="text-lg font-semibold text-muted-foreground hover:text-primary"
+                    >
+                      {job.company.name}
+                    </Link>
+                    <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-muted-foreground">
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-4 w-4" />
+                        <span>{job.location}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4" />
+                        <ClientSideDate dateString={job.postedDate} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Separator className="my-6" />
+                <h2 className="font-headline text-xl font-bold mb-4">Job Description</h2>
+                <div className="prose prose-sm dark:prose-invert max-w-none text-foreground/85 space-y-4">
+                  <p className="whitespace-pre-line">{job.description}</p>
+                  {job.requirements && (
+                    <>
+                      <h3 className="font-semibold text-foreground">Requirements:</h3>
+                      <p className="whitespace-pre-line">{job.requirements}</p>
+                    </>
+                  )}
+                </div>
+                <Separator className="my-6" />
+                <h2 className="font-headline text-xl font-bold mb-4">Required Skills</h2>
+                <div className="flex flex-wrap gap-2">
+                  {(job.skills ?? []).map((skill) => (
+                    <Badge key={skill} variant="secondary">
+                      {skill}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="space-y-6 lg:sticky lg:top-24 self-start">
+            <Card>
+              <CardHeader>
+                <CardTitle>Job Overview</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground flex items-center gap-2">
+                    <Briefcase /> Job Type
+                  </span>
+                  <span className="font-semibold">{job.type}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground flex items-center gap-2">
+                    <Briefcase /> Experience
+                  </span>
+                  <span className="font-semibold">{job.experienceLevel}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground flex items-center gap-2">
+                    <Wallet /> Salary
+                  </span>
+                  <span className="font-semibold text-foreground">{job.salaryRange}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground flex items-center gap-2">
+                    <Clock /> Apply Before
+                  </span>
+                  <span className="font-semibold">
+                    <ClientSideDate dateString={job.postedDate} formatType="deadline" />
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Apply Now</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {isDemoListing ? (
+                  <p className="text-sm text-muted-foreground">
+                    This is a sample listing from the demo catalogue. Applications are only
+                    accepted for live database listings.
+                  </p>
+                ) : (
+                  <>
+                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button
+                          disabled={isApplied}
+                          variant="secondary"
+                          className="w-full border-2 border-primary"
+                          size="lg"
+                        >
+                          {isApplied ? 'Applied' : 'Apply Now'}
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-lg">
+                        <DialogHeader>
+                          <DialogTitle>Apply to {job.title}</DialogTitle>
+                          <DialogDescription>
+                            Your profile will be submitted to {job.company.name}. You can add an
+                            optional cover letter below.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                          <div className="grid w-full gap-2">
+                            <Label htmlFor="cover-letter">Cover Letter (Optional)</Label>
+                            <Textarea
+                              id="cover-letter"
+                              placeholder="Briefly explain why you're a great fit for this role..."
+                              rows={8}
+                              value={coverLetter}
+                              aria-invalid={Boolean(applyError)}
+                              aria-describedby={applyError ? 'apply-error' : undefined}
+                              onChange={(e) => { setCoverLetter(e.target.value); setApplyError(''); }}
+                            />
+                          </div>
+                          <FormError id="apply-error">{applyError}</FormError>
+                        </div>
+                        <DialogFooter>
+                          <DialogClose asChild>
+                            <Button type="button" variant="outline">
+                              Cancel
+                            </Button>
+                          </DialogClose>
+                          <Button type="button" onClick={handleApply} disabled={isSubmitting}>
+                            <LogIn className="mr-2 h-4 w-4" />
+                            {isSubmitting ? 'Submitting…' : 'Submit Application'}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                    <p className="text-xs text-center text-muted-foreground mt-2">
+                      Your profile will be shared with {job.company.name}.
+                    </p>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <SocialShareButtons
+                  type="job"
+                  title={job.title}
+                  companyName={job.company.name}
+                  description={job.description}
+                  location={job.location}
+                  salary={job.salaryRange}
+                  deadline={deadline}
+                />
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }

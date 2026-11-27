@@ -32,12 +32,35 @@ import {
 import { Label } from '@/components/ui/label';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
+import { exportToCsv } from '@/lib/csv';
+import { useDataTable, type SortAccessors } from '@/hooks/use-data-table';
+import { SortSelect, TablePagination } from '@/components/shared/data-table-controls';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { SearchInput } from '@/components/shared/search-input';
+import { NoResults } from '@/components/shared/no-results';
+import { FormError } from '@/components/shared/form-error';
+import { PasswordInput } from '@/components/shared/password-input';
+
+const USER_SORT_OPTIONS = [
+  { key: 'name', label: 'Name' },
+  { key: 'email', label: 'Email' },
+  { key: 'professionalTitle', label: 'Title' },
+  { key: 'role', label: 'Role' },
+];
+
+const USER_SORT_ACCESSORS: SortAccessors<User> = {
+  name: (user) => user.name,
+  email: (user) => user.email,
+  professionalTitle: (user) => user.professionalTitle ?? '',
+  role: (user) => user.role,
+};
 
 export default function AdminUsersPage() {
   const { toast } = useToast();
   const [users, setUsers] = useState<User[]>(DUMMY_USERS);
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm);
   
   // State for create user dialog
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -45,6 +68,8 @@ export default function AdminUsersPage() {
   const [newLastName, setNewLastName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newProfessionalTitle, setNewProfessionalTitle] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [createError, setCreateError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
 
@@ -64,11 +89,23 @@ export default function AdminUsersPage() {
     setNewLastName('');
     setNewEmail('');
     setNewProfessionalTitle('');
+    setNewPassword('');
+    setCreateError('');
     setUploadedImageUrl(null);
   };
   
   const handleCreateUser = (e: React.FormEvent) => {
     e.preventDefault();
+    setCreateError('');
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+      setCreateError('Enter a valid email address.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setCreateError('Password must be at least 6 characters long.');
+      return;
+    }
 
     let permissionRole: UserRole = 'jobSeeker';
     if (['CEO', 'Director of Engineering'].includes(newProfessionalTitle)) {
@@ -99,6 +136,11 @@ export default function AdminUsersPage() {
     resetCreateForm();
   };
   
+  const resetFilters = () => {
+    setSearchTerm('');
+    setRoleFilter('all');
+  };
+
   const handleBanUser = (userName: string) => {
     toast({
       title: 'User Banned',
@@ -109,10 +151,31 @@ export default function AdminUsersPage() {
 
   const filteredUsers = users
     .filter(user => 
-      user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase())
+      user.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+      user.email.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
     )
     .filter(user => roleFilter === 'all' || (user.professionalTitle || '').toLowerCase().replace(/ /g, '-') === roleFilter);
+
+  const table = useDataTable({
+    rows: filteredUsers,
+    sortAccessors: USER_SORT_ACCESSORS,
+    defaultSortKey: 'name',
+    resetKey: `${debouncedSearchTerm}|${roleFilter}`,
+  });
+
+  const handleExport = () => {
+    exportToCsv('users', table.sortedRows.map((user) => ({
+      Name: user.name,
+      Email: user.email,
+      Role: user.role,
+      'Professional Title': user.professionalTitle ?? '',
+    })));
+    toast({
+      title: 'Export complete',
+      description: `${table.sortedRows.length} user(s) exported to CSV.`,
+      variant: 'vibrant',
+    });
+  };
 
   const uniqueProfessionalTitles: string[] = [
     ...new Set(
@@ -151,7 +214,7 @@ export default function AdminUsersPage() {
           <p className="text-muted-foreground">Manage all users on the platform.</p>
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => toast({ title: 'Exporting Users...', description: 'This would trigger a CSV download.' })}><Download className="mr-2 h-4 w-4" /> Export</Button>
+            <Button variant="outline" onClick={handleExport} disabled={table.total === 0}><Download className="mr-2 h-4 w-4" /> Export CSV</Button>
             <Button variant="outline" onClick={() => toast({ title: 'Importing Users...', description: 'This would open a file upload dialog.' })}><Upload className="mr-2 h-4 w-4" /> Import</Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
@@ -179,11 +242,11 @@ export default function AdminUsersPage() {
                     <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="firstName">First Name</Label>
-                        <Input id="firstName" placeholder="John" value={newFirstName} onChange={e => setNewFirstName(e.target.value)} required />
+                        <Input id="firstName" name="given-name" autoComplete="given-name" placeholder="John" value={newFirstName} onChange={e => { setNewFirstName(e.target.value); setCreateError(''); }} required />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="lastName">Last Name</Label>
-                        <Input id="lastName" placeholder="Doe" value={newLastName} onChange={e => setNewLastName(e.target.value)} required />
+                        <Input id="lastName" name="family-name" autoComplete="family-name" placeholder="Doe" value={newLastName} onChange={e => { setNewLastName(e.target.value); setCreateError(''); }} required />
                     </div>
                     </div>
                     <div className="space-y-2">
@@ -209,12 +272,13 @@ export default function AdminUsersPage() {
                     </div>
                     <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="john.doe@example.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} required />
+                    <Input id="email" name="email" type="email" autoComplete="email" placeholder="john.doe@example.com" value={newEmail} aria-invalid={Boolean(createError)} aria-describedby={createError ? 'create-user-error' : undefined} onChange={e => { setNewEmail(e.target.value); setCreateError(''); }} required />
                     </div>
                     <div className="space-y-2">
                     <Label htmlFor="password">Password</Label>
-                    <Input id="password" type="password" placeholder="Create a strong password" required />
+                    <PasswordInput id="password" name="password" autoComplete="new-password" placeholder="Create a strong password" value={newPassword} aria-invalid={Boolean(createError)} aria-describedby={createError ? 'create-user-error' : undefined} onChange={e => { setNewPassword(e.target.value); setCreateError(''); }} showStrength required />
                     </div>
+                    <FormError id="create-user-error">{createError}</FormError>
                     <div className="space-y-2">
                     <Label htmlFor="role">Professional Title</Label>
                     <Select onValueChange={setNewProfessionalTitle} required>
@@ -244,13 +308,20 @@ export default function AdminUsersPage() {
       <Card>
         <CardHeader>
            <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
-             <Input 
-                placeholder="Search by name or email..." 
-                className="max-w-sm" 
+             <SearchInput
+                placeholder="Search by name or email..."
+                className="max-w-sm"
+                aria-label="Search users"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onValueChange={setSearchTerm}
               />
-             <div className="flex gap-4">
+             <div className="flex flex-wrap items-center gap-3">
+                 <SortSelect
+                   options={USER_SORT_OPTIONS}
+                   sortKey={table.sortKey}
+                   sortDirection={table.sortDirection}
+                   onSortChange={table.setSort}
+                 />
                  <Select value={roleFilter} onValueChange={setRoleFilter}>
                     <SelectTrigger className="w-[180px]">
                         <SelectValue placeholder="Filter by role" />
@@ -268,7 +339,7 @@ export default function AdminUsersPage() {
       </Card>
       
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {filteredUsers.map((user) => {
+        {table.pageRows.map((user) => {
             const avatar = PlaceHolderImages.find((p) => p.id === user.avatar);
             return (
               <Card key={user.id} className="flex flex-col text-center items-center p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
@@ -288,7 +359,7 @@ export default function AdminUsersPage() {
                 <div className="mt-6 w-full flex-1 flex flex-col justify-end">
                     <div className="flex items-center justify-between text-xs text-muted-foreground mb-4">
                         <span>Joined: {new Date('2023-01-15').toLocaleDateString()}</span>
-                        <div className="flex items-center gap-1.5 text-emerald-600 font-semibold">
+                        <div className="flex items-center gap-1.5 text-emerald-700 font-semibold">
                             <span className="relative flex h-2 w-2">
                                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75"></span>
                                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600"></span>
@@ -318,11 +389,23 @@ export default function AdminUsersPage() {
       
         {filteredUsers.length === 0 && (
             <Card>
-                <CardContent className="h-48 flex items-center justify-center">
-                    <p className="text-muted-foreground">No users found.</p>
+                <CardContent>
+                    <NoResults message="No users match these filters." onReset={resetFilters} />
                 </CardContent>
             </Card>
         )}
+
+        <TablePagination
+          page={table.page}
+          pageCount={table.pageCount}
+          pageSize={table.pageSize}
+          total={table.total}
+          rangeStart={table.rangeStart}
+          rangeEnd={table.rangeEnd}
+          onPageChange={table.setPage}
+          onPageSizeChange={table.setPageSize}
+          itemLabel="Users"
+        />
     </div>
   );
 }

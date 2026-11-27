@@ -170,7 +170,7 @@ export default function NewJobPage() {
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
       <div className="flex items-center gap-4">
-         <Button asChild variant="outline" size="icon" className="shrink-0">
+         <Button asChild variant="outline" size="icon" aria-label="Back to jobs" className="shrink-0">
           <Link href="/employer/jobs"><ArrowLeft /></Link>
         </Button>
         <div>
@@ -273,7 +273,8 @@ export default function NewJobPage() {
                               variant="ghost" 
                               size="icon" 
                               type="button"
-                              className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100"
+                              aria-label={`Remove question: ${q.text}`}
+                              className="absolute top-1 right-1 h-8 w-8 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                               onClick={() => handleRemoveQuestion(q.id)}
                           >
                               <Trash2 className="h-4 w-4 text-destructive" />

@@ -26,7 +26,7 @@ const features = [
     icon: BrainCircuit,
     title: '89% Match Accuracy',
     description: 'Our AI analyzes your profile to provide job recommendations with an 89% accuracy score, so you find the right fit, faster.',
-    iconColor: 'text-emerald-600',
+    iconColor: 'text-emerald-700',
     iconBg: 'bg-emerald-600/10'
   }
 ];

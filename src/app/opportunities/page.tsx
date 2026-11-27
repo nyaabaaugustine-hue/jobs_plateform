@@ -57,7 +57,7 @@ export default function OpportunitiesPage() {
         title="Kickstart Your Career"
         subtitle="Explore volunteer and attachment opportunities designed for students to gain hands-on experience and make a difference."
       />
-      <main className="relative flex-1 py-16 md:py-24">
+      <main id="main-content" className="relative flex-1 py-16 md:py-24">
         {bgImage && (
             <Image
                 src={bgImage.imageUrl}

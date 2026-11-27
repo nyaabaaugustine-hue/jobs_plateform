@@ -26,7 +26,12 @@ export default {
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         burgundy: 'hsl(var(--burgundy))',
-        gold: 'hsl(var(--gold))',
+        linkedin: 'hsl(var(--linkedin))',
+        gold: {
+          DEFAULT: 'hsl(var(--gold))',
+          // Readable gold for text/icons on light surfaces (AA in light theme).
+          ink: 'hsl(var(--gold-ink))',
+        },
         card: {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
@@ -55,6 +60,24 @@ export default {
           DEFAULT: 'hsl(var(--destructive))',
           foreground: 'hsl(var(--destructive-foreground))',
         },
+        success: {
+          DEFAULT: 'hsl(var(--success))',
+          foreground: 'hsl(var(--success-foreground))',
+          bg: 'hsl(var(--success-bg))',
+          border: 'hsl(var(--success-border))',
+        },
+        warning: {
+          DEFAULT: 'hsl(var(--warning))',
+          foreground: 'hsl(var(--warning-foreground))',
+          bg: 'hsl(var(--warning-bg))',
+          border: 'hsl(var(--warning-border))',
+        },
+        info: {
+          DEFAULT: 'hsl(var(--info))',
+          foreground: 'hsl(var(--info-foreground))',
+          bg: 'hsl(var(--info-bg))',
+          border: 'hsl(var(--info-border))',
+        },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
@@ -80,6 +103,12 @@ export default {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+      },
+      // Theme-aware elevation scale: prefer these over ad-hoc shadow values.
+      boxShadow: {
+        'elev-1': '0 1px 2px 0 hsl(var(--foreground) / 0.06)',
+        'elev-2': '0 4px 12px -2px hsl(var(--foreground) / 0.10)',
+        'elev-3': '0 12px 32px -8px hsl(var(--foreground) / 0.18)',
       },
       keyframes: {
         'accordion-down': {
