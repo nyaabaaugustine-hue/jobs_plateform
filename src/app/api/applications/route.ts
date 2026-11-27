@@ -2,6 +2,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { applications, companies, db, ensureDb, jobs, users } from '@/db';
 import { authErrorResponse, requireAuth, requireCapability } from '@/lib/authz';
+import { rateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -78,6 +79,14 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const context = await requireCapability(request, 'applications:apply');
+
+    const limitResult = await rateLimit({
+      key: `applications:create:${context.user.id}`,
+      limit: 10,
+      windowMs: 60_000,
+    });
+    if (!limitResult.success) return tooManyRequests(limitResult);
+
     await ensureDb();
 
     const body = (await request.json().catch(() => ({}))) as {

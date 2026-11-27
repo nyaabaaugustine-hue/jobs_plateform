@@ -7,6 +7,7 @@ import {
   requireCapability,
   storagePrefixFor,
 } from '@/lib/authz';
+import { rateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,6 +30,13 @@ export async function POST(request: Request) {
     const { status, body } = authErrorResponse(error);
     return NextResponse.json({ ok: false, ...body }, { status });
   }
+
+  const limitResult = await rateLimit({
+    key: `storage:upload:${context.user.id}`,
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (!limitResult.success) return tooManyRequests(limitResult);
 
   try {
     const form = await request.formData();

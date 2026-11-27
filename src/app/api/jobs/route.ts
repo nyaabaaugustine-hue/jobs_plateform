@@ -1,6 +1,7 @@
 import { and, desc, eq, ilike, or } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { db, ensureDb, jobs, companies } from '@/db';
+import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,13 @@ export const dynamic = 'force-dynamic';
  * GET /api/jobs?q=react&location=Accra&type=Full-time&experience=Senior&limit=20
  */
 export async function GET(request: Request) {
+  const limitResult = await rateLimit({
+    key: `jobs:list:${clientIp(request)}`,
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (!limitResult.success) return tooManyRequests(limitResult);
+
   try {
     await ensureDb();
 
