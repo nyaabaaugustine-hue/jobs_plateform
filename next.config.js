@@ -7,11 +7,23 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
 // Browser -> Neon service endpoints. `connect-src` must allow the cross-origin
 // Neon Auth server (sign-in/session/JWT), otherwise the CSP falls back to
 // default-src 'self' and blocks the identity flow entirely.
+const authOrigins = [
+  process.env.NEXT_PUBLIC_NEON_AUTH_URL,
+  process.env.NEON_AUTH_BASE_URL,
+]
+  .filter(Boolean)
+  .map((value) => {
+    try {
+      return new URL(String(value)).origin;
+    } catch {
+      return null;
+    }
+  })
+  .filter(Boolean);
+
 const connectSrcEntries = [
   "'self'",
-  ...(process.env.NEON_AUTH_BASE_URL
-    ? [new URL(process.env.NEON_AUTH_BASE_URL).origin]
-    : []),
+  ...authOrigins,
   ...(process.env.NEON_REALTIME_URL ? [process.env.NEON_REALTIME_URL] : []),
   ...(process.env.AWS_ENDPOINT_URL_S3 ? [process.env.AWS_ENDPOINT_URL_S3] : []),
 ];

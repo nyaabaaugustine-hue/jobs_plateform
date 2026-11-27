@@ -43,6 +43,27 @@ interface NeonAuthContextValue {
 
 const NeonAuthContext = createContext<NeonAuthContextValue | undefined>(undefined);
 
+/** Turns opaque SDK/network failures into actionable deployment messages. */
+function explainAuthError(error: unknown, fallback: string): Error {
+  const raw =
+    (error as { message?: unknown } | null)?.message ??
+    (typeof error === 'string' ? error : '') ??
+    '';
+  const text = String(raw);
+
+  if (/invalid[_ -]?origin|missing[_ -]?origin/i.test(text)) {
+    return new Error(
+      'This site is not trusted by Neon Auth. Add its origin in Neon Console → Auth → Configuration → Domains.',
+    );
+  }
+  if (/failed to fetch|fetch failed|networkerror|load failed/i.test(text)) {
+    return new Error(
+      'Cannot reach Neon Auth. Check NEXT_PUBLIC_NEON_AUTH_URL and this site’s trusted domain.',
+    );
+  }
+  return new Error(text || fallback);
+}
+
 export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<NeonAuthUser | null>(null);
   const [role, setRole] = useState<UserRole | null>(null);
@@ -119,7 +140,7 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
         );
 
         if (error) {
-          const err = new Error((error as Error)?.message ?? 'Sign in failed.');
+          const err = explainAuthError(error, 'Sign in failed.');
           setUserError(err);
           return { error: err, token: null };
         }
@@ -134,7 +155,7 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
         setIsUserLoading(false);
         return { error: null, token };
       } catch (e) {
-        const err = e instanceof Error ? e : new Error('Sign in failed.');
+        const err = explainAuthError(e, 'Sign in failed.');
         setUserError(err);
         return { error: err, token: null };
       } finally {
@@ -166,7 +187,7 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
         );
 
         if (error) {
-          const err = new Error((error as Error)?.message ?? 'Sign up failed.');
+          const err = explainAuthError(error, 'Sign up failed.');
           setUserError(err);
           return { error: err, token: null };
         }
@@ -195,7 +216,7 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
         setIsUserLoading(false);
         return { error: null, token };
       } catch (e) {
-        const err = e instanceof Error ? e : new Error('Sign up failed.');
+        const err = explainAuthError(e, 'Sign up failed.');
         setUserError(err);
         return { error: err, token: null };
       } finally {

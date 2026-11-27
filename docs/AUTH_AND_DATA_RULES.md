@@ -134,3 +134,29 @@ Not yet proven: a full interactive sign-in through Neon Auth (no test credential
 3. Add a `requireCapability` wrapper (higher-order handler) to remove the repeated try/catch in every route.
 4. Rate-limit `/api/applications` and `/api/neon/storage` per user, and add audit rows for admin mutations.
 5. Cover the rules with integration tests: anonymous 401, wrong-role 403, owner 200, foreign-owner 403.
+
+## 10. Deployment config for Vercel (2026-11-27)
+
+A browser sign-in makes a cross-origin request to the branch's Managed Better Auth server. Two things must be configured or the UI only shows `Failed to fetch`:
+
+1. **Trusted origin** — Managed Better Auth rejects unknown `Origin` headers with `INVALID_ORIGIN`. Add every origin where the app runs, including the protocol and no trailing slash:
+
+   ```bash
+   neon neon-auth domain add https://jobs-plateform.vercel.app
+   neon neon-auth domain list
+   ```
+
+   Vercel preview hosts can use a wildcard such as `https://*.my-app-preview.vercel.app`. Do not add a broad `https://*.vercel.app` entry.
+
+2. **Environment variables** — set these on the Vercel project for the relevant environments, then **redeploy** because `NEXT_PUBLIC_*` values are inlined at build time:
+
+   | Variable | Needed for |
+   | --- | --- |
+   | `NEXT_PUBLIC_NEON_AUTH_URL` | Browser SDK base URL; no localhost fallback is allowed in a deployed build |
+   | `NEON_AUTH_BASE_URL` | Server-side issuer checks and CSP `connect-src` |
+   | `NEON_AUTH_JWKS_URL` | JWT signature verification |
+   | `NEON_AUTH_COOKIE_SECRET` | Server-side cookie handling (secret) |
+   | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Postgres profile/role reads (secrets) |
+   | `NEXT_PUBLIC_APP_URL`, `APP_BASE_URL` | Same-origin redirects (`https://jobs-plateform.vercel.app`) |
+
+`next.config.js` now adds both `NEXT_PUBLIC_NEON_AUTH_URL` and `NEON_AUTH_BASE_URL` to CSP `connect-src`, and `src/lib/auth-client.ts` fails with an explicit configuration message instead of silently targeting `localhost:9002`.

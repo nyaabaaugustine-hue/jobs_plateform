@@ -15,7 +15,9 @@
 
 - [ ] Move all secrets out of the repository.
 - [ ] Replace hardcoded values in `render.yaml` with managed environment variables or Render secret references (keep `DATABASE_URL` / `NEON_REALTIME_SECRET` / storage secrets out of the file).
-- [ ] Set production `NEXT_PUBLIC_APP_URL` and `APP_BASE_URL`.
+- [ ] Set production `NEXT_PUBLIC_APP_URL` and `APP_BASE_URL` to the deployed origin (for example `https://jobs-plateform.vercel.app`).
+- [ ] Set `NEXT_PUBLIC_NEON_AUTH_URL` in Vercel; it is inlined at build time and the browser SDK has no localhost fallback in production.
+- [ ] Add the deployed origin to Neon Auth trusted domains: `neon neon-auth domain add https://jobs-plateform.vercel.app`.
 - [ ] Set Google/Gemini variables.
 - [ ] Set Neon variables:
   - `DATABASE_URL`
@@ -65,7 +67,7 @@
 ### 5. Hosting
 
 - [ ] Update `render.yaml` to remove hardcoded secrets.
-- [ ] Set runtime Node 20.
+- [ ] Set runtime Node 26 for Vercel (`engines.node = "26.x"`); confirm Render's supported version separately.
 - [ ] Set build command: `npm run build`.
 - [ ] Set start command: `npm start`.
 - [ ] Add health check path.
