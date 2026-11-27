@@ -17,7 +17,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 // Bulletproof Dynamic Rendering to solve hydration mismatches
 const HeroSearchForm = dynamic(() => import('@/components/hero-search-form'), {
   ssr: false,
-  loading: () => <div className="h-16 w-full max-w-4xl mx-auto bg-muted animate-pulse rounded-xl" />
+  loading: () => <div className="h-32 w-full max-w-4xl mx-auto bg-card/80 animate-pulse rounded-2xl" />
 });
 
 const SubscriptionSection = dynamic(() => import('@/components/subscription-section'), {
@@ -113,19 +113,25 @@ export default function HomePage() {
             <div className="w-full mt-8 animate-in fade-in slide-in-from-bottom-4 duration-1000 delay-400">
               <HeroSearchForm />
             </div>
-            <div className="flex items-center justify-center gap-3 mt-6 animate-in fade-in duration-1000 delay-500">
-                <div className="flex -space-x-3">
-                    {avatars.map(av => {
-                        const img = PlaceHolderImages.find(p => p.id === av);
-                        return (
-                            <Avatar key={av} className="border-2 border-white/20 h-8 w-8">
-                                {img && <AvatarImage src={img.imageUrl} />}
-                                <AvatarFallback>U</AvatarFallback>
-                            </Avatar>
-                        )
-                    })}
+            <div className="mt-7 flex justify-center animate-in fade-in duration-1000 delay-500">
+                <div className="inline-flex items-center gap-3 rounded-full border border-white/25 bg-white/10 px-4 py-2 backdrop-blur">
+                    <div className="flex -space-x-3">
+                        {avatars.map(av => {
+                            const img = PlaceHolderImages.find(p => p.id === av);
+                            return (
+                                <Avatar key={av} className="border-2 border-white/30 h-8 w-8">
+                                    {img && <AvatarImage src={img.imageUrl} />}
+                                    <AvatarFallback>U</AvatarFallback>
+                                </Avatar>
+                            )
+                        })}
+                    </div>
+                    <span className="relative flex h-2 w-2" aria-hidden="true">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                    </span>
+                    <span className="text-sm font-bold text-white">3400+ Job openings</span>
                 </div>
-                <span className="text-sm font-bold text-white/90">3400+ Job openings</span>
             </div>
           </div>
         </div>
