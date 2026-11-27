@@ -2,12 +2,9 @@
 'use client';
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
-import Image from "next/image"
-import { PlaceHolderImages } from "@/lib/placeholder-images"
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useNeonAuth } from '@/components/neon-auth-provider';
@@ -15,6 +12,7 @@ import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 import { PasswordInput } from '@/components/shared/password-input';
 import { Loader2 } from 'lucide-react';
 import { FormError } from '@/components/shared/form-error';
+import { AuthShell } from '@/components/shared/auth-shell';
 
 /** Only same-origin absolute paths may be used as a post-login destination. */
 function safeNextPath(value: string | null): string | null {
@@ -29,25 +27,39 @@ function safeNextPath(value: string | null): string | null {
 }
 
 export default function LoginPage() {
-    const heroImage = PlaceHolderImages.find((p) => p.id === 'hero-main');
-
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [isResuming, setIsResuming] = useState(false);
     const [formError, setFormError] = useState('');
+    const [emailError, setEmailError] = useState('');
+    const [passwordError, setPasswordError] = useState('');
+    // Set when the middleware bounced the user here with ?next=..., so we can
+    // tell them where they'll land after signing in.
+    const [returnTo, setReturnTo] = useState<string | null>(null);
     const resumeAttempted = useRef(false);
 
     const { toast } = useToast();
     const { signIn } = useNeonAuth();
 
+    const validateEmail = (value: string) => {
+        if (!value.trim()) return 'Email is required.';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Enter a valid email address.';
+        return '';
+    };
+
+    const validatePassword = (value: string) => {
+        if (!value) return 'Password is required.';
+        return '';
+    };
+
     // Middleware sends guests here with ?next=/dashboard. If they are already
     // signed in to Neon Auth, bridge that session into our own cookie and go
     // back instead of showing a form that leads to a redirect loop.
     useEffect(() => {
-        if (resumeAttempted.current) return;
         const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
-        if (!next) return;
+        setReturnTo(next);
+        if (resumeAttempted.current || !next) return;
 
         resumeAttempted.current = true;
         setIsResuming(true);
@@ -156,81 +168,72 @@ export default function LoginPage() {
     };
 
   return (
-      <main id="main-content" className="flex-1 flex items-center justify-center p-4 relative min-h-[calc(100svh-120px)]">
-        {heroImage && (
-            <Image
-              src={heroImage.imageUrl}
-              alt={heroImage.description}
-              fill
-              className="object-cover z-0"
-              priority
-              sizes="100vw"
+    <AuthShell
+      eyebrow="Welcome back"
+      title="Sign in to Chapel Hill"
+      subtitle="Access your dashboard, saved jobs and applications."
+      footer={
+        <>
+          Don&apos;t have an account?{' '}
+          <Link href="/register" className="font-semibold text-primary hover:underline">
+            Create one
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleLogin}>
+        <div className="grid gap-5">
+          <div className="grid gap-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              required
+              value={email}
+              aria-invalid={Boolean(emailError || formError)}
+              aria-describedby={[emailError && 'login-email-error', formError && 'login-error'].filter(Boolean).join(' ') || undefined}
+              onBlur={() => setEmailError(validateEmail(email))}
+              onChange={e => { setEmail(e.target.value); setEmailError(''); setFormError(''); }}
+              disabled={isLoading || isResuming}
             />
+            <FormError id="login-email-error">{emailError}</FormError>
+          </div>
+          <div className="grid gap-2">
+            <div className="flex items-center">
+              <Label htmlFor="password">Password</Label>
+              <Link href="/forgot-password" className="ml-auto text-sm font-medium text-primary hover:underline">
+                Forgot password?
+              </Link>
+            </div>
+            <PasswordInput
+              id="password"
+              name="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              aria-invalid={Boolean(passwordError || formError)}
+              aria-describedby={[passwordError && 'login-password-error', formError && 'login-error'].filter(Boolean).join(' ') || undefined}
+              onBlur={() => setPasswordError(validatePassword(password))}
+              onChange={e => { setPassword(e.target.value); setPasswordError(''); setFormError(''); }}
+              disabled={isLoading || isResuming}
+            />
+            <FormError id="login-password-error">{passwordError}</FormError>
+          </div>
+          <FormError id="login-error">{formError}</FormError>
+          {returnTo && (
+            <p className="text-xs text-muted-foreground">
+              You&apos;ll be taken back to the page you were viewing after signing in.
+            </p>
           )}
-        <div className="absolute inset-0 bg-black/50 z-10" />
-        <div className="relative z-20 w-full">
-            <Card className="w-full max-w-lg mx-auto bg-card/95 backdrop-blur-lg border border-border shadow-2xl">
-            <CardHeader className="text-center">
-                <CardTitle className="text-2xl font-black font-headline text-foreground uppercase tracking-wider">Welcome Back</CardTitle>
-                <CardDescription className="text-muted-foreground font-bold font-headline mt-2 leading-relaxed">
-                  Sign in with your Neon account to access your dashboard.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <form onSubmit={handleLogin}>
-                    <div className="grid gap-4">
-                    <div className="grid gap-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
-                        id="email"
-                        name="email"
-                        type="email"
-                        autoComplete="email"
-                        placeholder="m@example.com"
-                        required
-                        value={email}
-                        aria-invalid={Boolean(formError)}
-                        aria-describedby={formError ? 'login-error' : undefined}
-                        onChange={e => { setEmail(e.target.value); setFormError(''); }}
-                        disabled={isLoading || isResuming}
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <div className="flex items-center">
-                        <Label htmlFor="password">Password</Label>
-                        <Link href="#" className="ml-auto inline-block text-sm text-primary hover:underline">
-                            Forgot?
-                        </Link>
-                        </div>
-                        <PasswordInput
-                          id="password"
-                          name="password"
-                          autoComplete="current-password"
-                          required
-                          value={password}
-                          aria-invalid={Boolean(formError)}
-                          aria-describedby={formError ? 'login-error' : undefined}
-                          onChange={e => { setPassword(e.target.value); setFormError(''); }}
-                          disabled={isLoading || isResuming}
-                        />
-                    </div>
-                    <FormError id="login-error">{formError}</FormError>
-                    <Button type="submit" className="w-full bg-primary font-black uppercase tracking-widest h-12" disabled={isLoading || isResuming}>
-                        {(isLoading || isResuming) && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                        {isResuming ? 'Restoring session...' : isLoading ? 'Processing...' : 'Login'}
-                    </Button>
-                    </div>
-                </form>
-
-                <div className="mt-6 text-center text-sm font-medium text-muted-foreground">
-                Don&apos;t have an account?{" "}
-                <Link href="/register" className="font-black text-primary hover:underline uppercase tracking-wider">
-                    Sign Up
-                </Link>
-                </div>
-            </CardContent>
-            </Card>
+          <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={isLoading || isResuming}>
+            {(isLoading || isResuming) && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+            {isResuming ? 'Restoring session…' : isLoading ? 'Signing in…' : 'Sign in'}
+          </Button>
         </div>
-      </main>
+      </form>
+    </AuthShell>
   )
 }

@@ -23,7 +23,7 @@ export default function JobsByLocation({ locations }: { locations: Location[] })
           {locations.map((location, index) => {
             const locationImage = PlaceHolderImages.find((img) => img.id === location.imageId);
             return (
-              <Link key={location.name} href="#" className="block group animate-in fade-in slide-in-from-bottom-4 duration-700" style={{ animationDelay: `${index * 75}ms` }}>
+              <Link key={location.name} href={`/jobs?search=${encodeURIComponent(location.name)}`} className="block group animate-in fade-in slide-in-from-bottom-4 duration-700" style={{ animationDelay: `${index * 75}ms` }}>
                 <Card className="overflow-hidden transition-all duration-300 border-none bg-card rounded-2xl shadow-xl">
                   {locationImage && (
                     <div className="relative aspect-[3/2] overflow-hidden">
@@ -31,6 +31,7 @@ export default function JobsByLocation({ locations }: { locations: Location[] })
                         src={locationImage.imageUrl}
                         alt={location.name}
                         fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                         className="object-cover transition-transform duration-500 group-hover:scale-110"
                         data-ai-hint={locationImage.imageHint}
                         />

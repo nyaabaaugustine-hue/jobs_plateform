@@ -2,8 +2,9 @@
 import { DUMMY_COMPANIES, DUMMY_JOBS } from '@/lib/data';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Building, Globe, MapPin } from 'lucide-react';
+import { Building, Globe, MapPin, BadgeCheck } from 'lucide-react';
 import { notFound } from 'next/navigation';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import CompanyJobsList from './company-jobs-list';
@@ -60,7 +61,16 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
                   </div>
                 )}
                 <div>
-                  <h1 className="font-headline text-3xl font-bold">{company.name}</h1>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="font-headline text-3xl font-bold">{company.name}</h1>
+                    {/* Verified badge reflects a paid/verified account tier — never shown for basic listings. */}
+                    {(company.subscriptionTier === 'pro' || company.subscriptionTier === 'enterprise') && (
+                      <Badge variant="secondary" className="gap-1">
+                        <BadgeCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                        Verified employer
+                      </Badge>
+                    )}
+                  </div>
                   <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-muted-foreground">
                     <div className="flex items-center gap-2">
                       <Building className="h-4 w-4" />
@@ -99,7 +109,18 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
                         <CardTitle className="font-headline text-2xl font-bold">Open Positions ({companyJobs.length})</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <CompanyJobsList jobs={companyJobs} />
+                        {companyJobs.length > 0 ? (
+                          <CompanyJobsList jobs={companyJobs} />
+                        ) : (
+                          <div className="py-8 text-center">
+                            <p className="text-sm text-muted-foreground">
+                              {company.name} has no open roles right now.
+                            </p>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                              Check back soon, or browse other openings.
+                            </p>
+                          </div>
+                        )}
                     </CardContent>
                 </Card>
             </div>

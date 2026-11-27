@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { DUMMY_JOBS, DUMMY_APPLICATIONS } from '@/lib/data';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import JobRecommendations from '@/components/job-recommendations';
 import KpiCard, { KpiCardSkeleton } from './components/KpiCard';
@@ -56,6 +57,11 @@ export default function JobSeekerDashboard() {
       </div>
 
       {/* KPI Cards */}
+      <div className="flex flex-wrap items-center gap-2" role="note" aria-label="Demo data disclaimer">
+        <h2 className="text-sm font-semibold">Key metrics</h2>
+        <Badge variant="warning">Demo data</Badge>
+        <p className="text-xs text-muted-foreground">Sample figures shown for demonstration — not your real activity.</p>
+      </div>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {!isClient ? (
           <>

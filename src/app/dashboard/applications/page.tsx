@@ -5,8 +5,10 @@ import type { ApplicationStatus } from '@/lib/types';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FileText, Eye, MessageSquare, Award, CheckCircle, XCircle } from 'lucide-react';
+import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 // Define the UI columns and their properties in a single config object.
@@ -131,6 +133,28 @@ export default function ApplicationsPage() {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (applications.length === 0) {
+    return (
+      <div className="space-y-8">
+        <div>
+          <h1 className="font-headline text-3xl font-bold">My Applications</h1>
+          <p className="text-muted-foreground">Track your job applications from start to finish.</p>
+        </div>
+
+        <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center">
+          <FileText className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
+          <h2 className="mt-4 font-headline text-xl font-bold">No applications yet</h2>
+          <p className="mt-2 max-w-md text-muted-foreground">
+            When you apply for a job it will appear here so you can track your progress.
+          </p>
+          <Button asChild className="mt-6">
+            <Link href="/jobs">Find jobs</Link>
+          </Button>
         </div>
       </div>
     );

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import BlogPostCard from '@/components/blog-post-card';
 import PageHero from '@/components/shared/page-hero';
+import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 import { DUMMY_BLOG_POSTS } from '@/lib/data';
 import type { BlogPost } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -66,7 +67,8 @@ export default function BlogPage() {
 
       <main id="main-content" className="flex-1 py-20">
         <div className="container mx-auto max-w-7xl px-6 lg:px-12">
-          
+          <Breadcrumbs />
+
           {/* Featured Post - Innovative Design */}
           {featuredPost && (
             <section className="mb-20">

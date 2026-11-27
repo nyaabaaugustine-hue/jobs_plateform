@@ -65,9 +65,32 @@
     /* LinkedIn brand blue, tokenised so the floating button stays themed. */
     --linkedin: 205 90% 40%;
 
+    /* Motion tokens: one shared duration/easing scale so components stop
+       inventing ad-hoc `duration-300` / `duration-1000` values. Consume via
+       `duration-[var(--motion-base)]` or the Tailwind `transitionDuration`
+       map. All of these are ignored under prefers-reduced-motion below. */
+    --motion-fast: 150ms;
+    --motion-base: 250ms;
+    --motion-slow: 400ms;
+    --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+    --motion-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+
     --bg-base: 210 40% 98%;
     --bg-surface: 0 0% 100%;
     --bg-elevated: 210 40% 96%;
+
+    /* Sidebar tokens consumed by the Tailwind `sidebar.*` colour scale and
+       used by the dashboard / employer / admin shells. The sidebar stays
+       dark in every theme. These were missing, so those surfaces rendered
+       with an invalid colour. */
+    --sidebar-background: 222 47% 11%;
+    --sidebar-foreground: 210 40% 90%;
+    --sidebar-primary: 217 91% 43%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 217 91% 43%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 222 47% 15%;
+    --sidebar-ring: 217 91% 43%;
 
     /* Chart colors — also used as text on tinted badges, so light-theme
        values must reach 4.5:1 on white. */
@@ -128,6 +151,15 @@
     --bg-surface: 217 33% 17%;
     --bg-elevated: 215 25% 27%;
 
+    --sidebar-background: 217 33% 17%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 212 96% 78%;
+    --sidebar-primary-foreground: 222 47% 11%;
+    --sidebar-accent: 212 96% 78%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 215 25% 27%;
+    --sidebar-ring: 212 96% 78%;
+
     --chart-3: 180 65% 58%;
     --chart-4: 260 60% 74%;
     --chart-5: 15 85% 68%;
@@ -183,6 +215,15 @@
     --bg-surface: 222 47% 11%;
     --bg-elevated: 216 40% 15%;
     --bg-overlay: 215 28% 17%;
+
+    --sidebar-background: 222 47% 11%;
+    --sidebar-foreground: 210 40% 96%;
+    --sidebar-primary: 212 96% 78%;
+    --sidebar-primary-foreground: 222 47% 11%;
+    --sidebar-accent: 187 86% 53%;
+    --sidebar-accent-foreground: 222 47% 7%;
+    --sidebar-border: 215 28% 17%;
+    --sidebar-ring: 212 96% 78%;
 
     --chart-1: hsl(var(--primary));
     --chart-2: hsl(var(--accent));
@@ -297,6 +338,25 @@
   }
   :where(input, textarea, select, [role='dialog'], [role='alert']) {
     border-width: 2px;
+  }
+}
+
+/* OS-level "reduce transparency" preference (macOS/iOS/Win11): drop the
+   frosted-glass effect so text sits on a solid surface with predictable
+   contrast. Affects the sticky header, Sheets/Dialogs and floating cards,
+   all of which use `backdrop-blur-*`. */
+@media (prefers-reduced-transparency: reduce) {
+  [class*='backdrop-blur'] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  /* Translucent surfaces become opaque so removing the blur can't leak
+     content through the header / drawers. */
+  .bg-background\/95,
+  .bg-background\/85,
+  .bg-card\/95,
+  .supports-\[backdrop-filter\]\:bg-background\/85 {
+    background-color: hsl(var(--background)) !important;
   }
 }
 
