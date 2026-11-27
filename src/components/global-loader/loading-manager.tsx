@@ -3,32 +3,28 @@
 import { useEffect } from 'react';
 import { useAppReady } from '@/context/loading-provider';
 
+/**
+ * Marks the app ready once the initial page has loaded (with a fallback for
+ * stalled subresources). Does not lock scrolling or gate route changes —
+ * route-level `loading.tsx` skeletons handle those.
+ */
 export function LoadingManager() {
   const { setIsReady } = useAppReady();
 
   useEffect(() => {
-    document.body.classList.add('overflow-hidden');
-
-    const handleLoad = () => {
-        // Optimized boot sequence for absolute best app load time
-        setTimeout(() => {
-            document.body.classList.remove('overflow-hidden');
-            setIsReady(true);
-        }, 50);
-    };
+    const handleLoad = () => setIsReady(true);
 
     if (document.readyState === 'complete') {
       handleLoad();
     } else {
       window.addEventListener('load', handleLoad, { once: true });
     }
-      
-    const fallbackTimeout = setTimeout(handleLoad, 600);
+
+    const fallbackTimeout = window.setTimeout(handleLoad, 600);
 
     return () => {
       window.removeEventListener('load', handleLoad);
-      clearTimeout(fallbackTimeout);
-      document.body.classList.remove('overflow-hidden');
+      window.clearTimeout(fallbackTimeout);
     };
   }, [setIsReady]);
 

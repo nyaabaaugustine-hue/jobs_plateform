@@ -37,7 +37,7 @@ export default function ScrollToTopButton() {
       size="icon"
       onClick={scrollToTop}
       className={cn(
-        'fixed bottom-24 right-6 z-50 h-12 w-12 rounded-full bg-primary-foreground text-primary shadow-lg transition-opacity hover:bg-primary-foreground/90',
+        'fixed bottom-40 right-6 z-50 h-12 w-12 rounded-full bg-primary-foreground text-primary shadow-lg transition-opacity hover:bg-primary-foreground/90',
         isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
       )}
     >

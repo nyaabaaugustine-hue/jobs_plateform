@@ -120,16 +120,16 @@ export default function AdminSupportPage() {
     const getPriorityBadgeClass = (priority: SupportTicket['priority']) => {
         switch (priority) {
             case 'High': return 'bg-destructive/10 text-destructive border-destructive/20';
-            case 'Medium': return 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20';
-            case 'Low': return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
+            case 'Medium': return 'bg-yellow-500/10 text-amber-700 border-yellow-500/20';
+            case 'Low': return 'bg-blue-500/10 text-blue-800 border-blue-500/20';
             default: return 'bg-secondary';
         }
     };
     
     const getStatusBadgeClass = (status: SupportTicket['status']) => {
         switch (status) {
-            case 'Open': return 'bg-green-500/10 text-green-600 border-green-500/20';
-            case 'In Progress': return 'bg-purple-500/10 text-purple-600 border-purple-500/20';
+            case 'Open': return 'bg-green-500/10 text-green-800 border-green-500/20';
+            case 'In Progress': return 'bg-purple-500/10 text-purple-800 border-purple-500/20';
             case 'Resolved': return 'bg-gray-500/10 text-gray-600 border-gray-500/20';
             default: return 'bg-secondary';
         }
@@ -266,7 +266,7 @@ export default function AdminSupportPage() {
                                 <div className="flex justify-between items-center">
                                     <div className="flex gap-2">
                                         <Button type="button" variant="outline" onClick={() => handleStatusChange('In Progress')}> <ChevronsRight className="mr-2 h-4 w-4"/> Set as In Progress</Button>
-                                        <Button type="button" variant="outline" onClick={() => handleStatusChange('Resolved')} className="text-green-600 border-green-600/20 hover:bg-green-500/10 hover:text-green-700"> <Archive className="mr-2 h-4 w-4"/> Mark as Resolved</Button>
+                                        <Button type="button" variant="outline" onClick={() => handleStatusChange('Resolved')} className="text-green-800 border-green-600/20 hover:bg-green-500/10 hover:text-green-800"> <Archive className="mr-2 h-4 w-4"/> Mark as Resolved</Button>
                                     </div>
                                     <Button type="submit" className="bg-accent-gradient">
                                         <SendHorizonal className="mr-2 h-4 w-4" /> Send Reply

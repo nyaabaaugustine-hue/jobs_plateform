@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { DUMMY_APPLICATIONS } from '@/lib/data';
-import type { Application, ApplicationStatus } from '@/lib/types';
+import type { ApplicationStatus } from '@/lib/types';
+import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,14 +12,28 @@ import { cn } from '@/lib/utils';
 // Define the UI columns and their properties in a single config object.
 const statusColumnConfig = [
     { id: 'APPLIED', label: 'Applied', icon: FileText, textColor: 'text-primary dark:text-primary', bgColor: 'bg-primary/5', borderColor: 'border-primary/20' },
-    { id: 'SCREENING', label: 'Screening', icon: Eye, textColor: 'text-yellow-600 dark:text-yellow-400', bgColor: 'bg-yellow-500/5', borderColor: 'border-yellow-500/20' },
-    { id: 'INTERVIEW', label: 'Interview', icon: MessageSquare, textColor: 'text-purple-600 dark:text-purple-400', bgColor: 'bg-purple-500/5', borderColor: 'border-purple-500/20' },
+    { id: 'SCREENING', label: 'Screening', icon: Eye, textColor: 'text-amber-700 dark:text-yellow-400', bgColor: 'bg-yellow-500/5', borderColor: 'border-yellow-500/20' },
+    { id: 'INTERVIEW', label: 'Interview', icon: MessageSquare, textColor: 'text-purple-800 dark:text-purple-400', bgColor: 'bg-purple-500/5', borderColor: 'border-purple-500/20' },
     { id: 'OFFER', label: 'Offer', icon: Award, textColor: 'text-orange-600 dark:text-orange-400', bgColor: 'bg-orange-500/5', borderColor: 'border-orange-500/20' },
-    { id: 'HIRED', label: 'Hired', icon: CheckCircle, textColor: 'text-emerald-600 dark:text-emerald-400', bgColor: 'bg-emerald-500/5', borderColor: 'border-emerald-500/20' },
+    { id: 'HIRED', label: 'Hired', icon: CheckCircle, textColor: 'text-emerald-700 dark:text-emerald-400', bgColor: 'bg-emerald-500/5', borderColor: 'border-emerald-500/20' },
     { id: 'REJECTED', label: 'Rejected', icon: XCircle, textColor: 'text-destructive', bgColor: 'bg-destructive/5', borderColor: 'border-destructive/20' },
 ] as const;
 
 type StatusColumnLabel = typeof statusColumnConfig[number]['label'];
+
+/** Shape returned by `GET /api/applications` (Neon Postgres rows). */
+type ApplicationRow = {
+  id: string;
+  status: ApplicationStatus;
+  appliedDate: string;
+  jobId: string;
+  job: {
+    id: string;
+    title: string;
+    location: string;
+    company: { id: string; name: string };
+  };
+};
 
 // A helper function to map data model status to UI column label
 const getStatusColumnLabel = (appStatus: ApplicationStatus): StatusColumnLabel => {
@@ -44,32 +58,50 @@ const getStatusColumnLabel = (appStatus: ApplicationStatus): StatusColumnLabel =
 
 
 export default function ApplicationsPage() {
-  const [applications, setApplications] = useState<Application[]>([]);
+  const [applications, setApplications] = useState<ApplicationRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Applications are read from Neon Postgres through `/api/applications`; the
+  // browser never holds the source of truth.
   useEffect(() => {
-    // Safely parse from localStorage
-    let storedApps: Application[] = [];
-    try {
-      const storedData = localStorage.getItem('job-applications');
-      if (storedData) {
-        storedApps = JSON.parse(storedData);
-      }
-    } catch (error) {
-      console.error("Failed to parse applications from localStorage", error);
-    }
-    
-    // Combine dummy data with locally stored applications, avoiding duplicates
-    const combinedApps = [...DUMMY_APPLICATIONS];
-    if (storedApps.length > 0) {
-      storedApps.forEach((storedApp) => {
-        if (!combinedApps.some(app => app.id === storedApp.id)) {
-            combinedApps.push(storedApp);
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const client = (await getAuthClient()) as {
+          getSession: (...args: unknown[]) => Promise<unknown>;
+        };
+        const token = await resolveNeonJwt(client);
+
+        if (!token) {
+          if (!cancelled) setApplications([]);
+          return;
         }
-      });
+
+        const response = await fetch('/api/applications', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+
+        if (!response.ok) {
+          if (!cancelled) setApplications([]);
+          return;
+        }
+
+        const data = (await response.json()) as { items?: ApplicationRow[] };
+        if (!cancelled) setApplications(data.items ?? []);
+      } catch (error) {
+        console.error('Failed to load applications from the database', error);
+        if (!cancelled) setApplications([]);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
     }
-    setApplications(combinedApps.sort((a,b) => new Date(b.appliedDate).getTime() - new Date(a.appliedDate).getTime()));
-    setIsLoading(false);
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Group applications into the correct UI columns
@@ -80,7 +112,7 @@ export default function ApplicationsPage() {
       }
       acc[columnLabel].push(app);
       return acc;
-  }, {} as Record<StatusColumnLabel, Application[]>);
+  }, {} as Record<StatusColumnLabel, ApplicationRow[]>);
 
   if (isLoading) {
     return (

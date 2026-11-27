@@ -1,0 +1,93 @@
+import { and, desc, eq, ilike, or } from 'drizzle-orm';
+import { NextResponse } from 'next/server';
+import { db, ensureDb, jobs, companies } from '@/db';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+/**
+ * Public job feed backed by Postgres.
+ *
+ * GET /api/jobs?q=react&location=Accra&type=Full-time&experience=Senior&limit=20
+ */
+export async function GET(request: Request) {
+  try {
+    await ensureDb();
+
+    const { searchParams } = new URL(request.url);
+    const q = searchParams.get('q')?.trim();
+    const location = searchParams.get('location')?.trim();
+    const type = searchParams.get('type')?.trim();
+    const experience = searchParams.get('experience')?.trim();
+    const limit = Math.min(
+      Math.max(Number(searchParams.get('limit') ?? 20) || 20, 1),
+      100,
+    );
+    const offset = Math.max(Number(searchParams.get('offset') ?? 0) || 0, 0);
+
+    const conditions = [eq(jobs.status, 'active')];
+    if (q) {
+      conditions.push(
+        or(
+          ilike(jobs.title, `%${q}%`),
+          ilike(jobs.description, `%${q}%`),
+        )!,
+      );
+    }
+    if (location) conditions.push(ilike(jobs.location, `%${location}%`));
+    if (type) conditions.push(eq(jobs.type, type as typeof jobs.$inferSelect.type));
+    if (experience) {
+      conditions.push(
+        eq(jobs.experienceLevel, experience as typeof jobs.$inferSelect.experienceLevel),
+      );
+    }
+
+    const rows = await db
+      .select({ job: jobs, company: companies })
+      .from(jobs)
+      .innerJoin(companies, eq(jobs.companyId, companies.id))
+      .where(and(...conditions))
+      .orderBy(desc(jobs.postedAt))
+      .limit(limit)
+      .offset(offset);
+
+    const items = rows.map(({ job, company }) => ({
+      id: job.id,
+      slug: job.slug,
+      title: job.title,
+      description: job.description,
+      requirements: job.requirements ?? undefined,
+      company: {
+        id: company.id,
+        name: company.name,
+        logo: company.logo ?? '',
+        industry: company.industry,
+        location: company.location,
+        description: company.description ?? '',
+        website: company.website ?? '',
+        employerId: company.employerId ?? '',
+        size: company.size ?? undefined,
+        subscriptionTier: company.subscriptionTier,
+        rating: company.rating ?? undefined,
+      },
+      location: job.location,
+      type: job.type,
+      experienceLevel: job.experienceLevel,
+      salaryRange: job.salaryRange ?? '',
+      skills: job.skills,
+      isUrgent: job.isUrgent,
+      postedDate: job.postedAt.toISOString(),
+      employerId: job.employerId ?? undefined,
+      category: job.category ?? undefined,
+      aiPriorityScore: job.aiPriorityScore ?? undefined,
+    }));
+
+    return NextResponse.json({ items, count: items.length, limit, offset });
+  } catch (error) {
+    console.error('[api/jobs] failed:', error);
+    return NextResponse.json(
+      { error: 'Could not load jobs.' },
+      { status: 500 },
+    );
+  }
+}

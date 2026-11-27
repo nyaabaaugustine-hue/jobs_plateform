@@ -3,9 +3,9 @@
 import Header from '@/components/shared/header';
 import Footer from '@/components/shared/footer';
 import LiveActivityBar from '@/components/shared/live-activity-bar';
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 export default function MainLayoutWrapper({
   children,
@@ -13,19 +13,12 @@ export default function MainLayoutWrapper({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [mounted, setMounted] = useState(false);
 
+  // Start each route at the top (Next.js restores scroll on back navigation).
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname]);
 
-  // Always start page from top/hero section on every navigation or mount
-  useEffect(() => {
-    if (mounted) {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }
-  }, [pathname, mounted]);
-  
   const isDashboardPage =
     pathname.startsWith('/admin') ||
     pathname.startsWith('/dashboard') ||
@@ -34,23 +27,24 @@ export default function MainLayoutWrapper({
 
   return (
     <>
-      <div className={(!mounted || isDashboardPage) ? 'hidden' : 'sticky top-0 z-50'}>
+      {/* Rendered on the server: no `mounted` gate and no header/activity-bar CLS. */}
+      <div className={isDashboardPage ? 'hidden' : 'sticky top-0 z-50'}>
         <Header />
         <LiveActivityBar />
       </div>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={pathname}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.3, ease: "easeInOut" }}
-          className="flex-1 flex flex-col"
-        >
-          {children}
-        </motion.div>
-      </AnimatePresence>
-      <div className={(!mounted || isDashboardPage) ? 'hidden' : 'block'}>
+
+      {/* Fade-in only: no AnimatePresence `wait` exit, which added perceived latency. */}
+      <motion.div
+        key={pathname}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
+        className="flex-1 flex flex-col"
+      >
+        {children}
+      </motion.div>
+
+      <div className={isDashboardPage ? 'hidden' : 'block'}>
         <Footer />
       </div>
     </>

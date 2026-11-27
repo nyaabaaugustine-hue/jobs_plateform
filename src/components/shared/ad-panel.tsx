@@ -48,8 +48,8 @@ export default function AdPanel({ isOpen, onClose, ad }: AdPanelProps) {
     <>
       <div
         className={cn(
-          'fixed inset-0 z-[99] transition-all duration-700 pointer-events-none bg-black/0',
-          isOpen && 'bg-black/10 backdrop-blur-[2px] pointer-events-auto'
+          'fixed inset-0 z-[99] transition-opacity duration-700 pointer-events-none',
+          isOpen && 'pointer-events-auto'
         )}
         onClick={onClose}
       />
@@ -61,8 +61,7 @@ export default function AdPanel({ isOpen, onClose, ad }: AdPanelProps) {
             ? 'opacity-100 translate-x-0 scale-100'
             : 'opacity-0 -translate-x-full scale-95 pointer-events-none'
         )}
-        role="dialog"
-        aria-modal="true"
+        role="complementary"
         aria-labelledby="ad-panel-headline"
       >
         <Card
@@ -90,8 +89,8 @@ export default function AdPanel({ isOpen, onClose, ad }: AdPanelProps) {
               />
             </div>
             <div className="absolute top-3 left-3 flex gap-2">
-                <div className="bg-white/95 px-3 py-1.5 rounded-sm border-l-[3px] border-gold shadow-lg">
-                    <span className="font-headline text-[10px] font-black tracking-[0.3em] uppercase text-gold">
+                <div className="bg-white px-3 py-1.5 rounded-sm border-l-[3px] border-gold shadow-lg">
+                    <span className="font-headline text-[10px] font-black tracking-[0.22em] uppercase text-gold-ink whitespace-nowrap">
                         ADVERTISEMENT
                     </span>
                 </div>
@@ -99,7 +98,7 @@ export default function AdPanel({ isOpen, onClose, ad }: AdPanelProps) {
           </div>
 
           <CardContent className="p-6 flex flex-col">
-              <h3 id="ad-panel-headline" className="font-headline text-lg font-black text-foreground leading-tight group-hover:text-gold transition-colors">
+              <h3 id="ad-panel-headline" className="font-headline text-lg font-black text-foreground leading-tight group-hover:text-gold-ink transition-colors">
                 {ad.headline}
               </h3>
             <p className="text-muted-foreground text-xs mt-2 line-clamp-2 font-bold font-headline">
@@ -119,7 +118,7 @@ export default function AdPanel({ isOpen, onClose, ad }: AdPanelProps) {
               <Button 
                 asChild 
                 variant="outline"
-                className="w-full h-10 bg-background text-gold border-2 border-gold font-headline font-black hover:bg-gold hover:text-black transition-all rounded-xl shadow-sm"
+                className="w-full h-10 bg-background text-gold-ink border-2 border-gold font-headline font-black hover:bg-gold hover:text-black transition-all rounded-xl shadow-sm"
               >
                 <Link href="/contacts">
                   <Megaphone className="mr-2 h-4 w-4" /> Advertise

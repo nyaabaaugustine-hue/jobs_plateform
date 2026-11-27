@@ -22,6 +22,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
 import KpiCard from '@/app/employer/components/kpi-card';
 import ClientSideDate from '@/components/shared/client-side-date';
+import { NoResults } from '@/components/shared/no-results';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 
 const CardSkeleton = () => (
     <Card>
@@ -65,7 +67,7 @@ const EmployerJobCard = ({ job, onDelete }: { job: Job; onDelete: (jobId: string
   }
 
   const statusBadgeClass = status === 'Active' 
-    ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' 
+    ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20' 
     : 'bg-destructive/10 text-destructive border-destructive/20';
 
   return (
@@ -119,6 +121,7 @@ export default function EmployerJobsPage() {
   
   const [jobs, setJobs] = useState<Job[]>(employerJobs);
   const [searchTerm, setSearchTerm] = useState('');
+  const [pendingArchiveId, setPendingArchiveId] = useState<string | null>(null);
 
   const employerJobIds = jobs.map(j => j.id);
   const totalApplicants = DUMMY_APPLICANTS.filter(a => employerJobIds.includes(a.jobId)).length;
@@ -201,16 +204,28 @@ export default function EmployerJobsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredJobs.map((job) => (
-                <EmployerJobCard key={job.id} job={job} onDelete={handleDelete} />
+                <EmployerJobCard key={job.id} job={job} onDelete={(jobId) => setPendingArchiveId(jobId)} />
             ))}
             {filteredJobs.length === 0 && (
                 <Card className="md:col-span-2 lg:col-span-3">
-                    <CardContent className="h-48 flex items-center justify-center">
-                        <p className="text-muted-foreground">No jobs found.</p>
+                    <CardContent>
+                        <NoResults message="No jobs match your search." onReset={() => setSearchTerm('')} />
                     </CardContent>
                 </Card>
             )}
         </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingArchiveId)}
+        onOpenChange={(open) => { if (!open) setPendingArchiveId(null); }}
+        title="Archive this job?"
+        description="The listing will be removed from the active jobs list. You can restore it later."
+        confirmLabel="Archive job"
+        onConfirm={() => {
+          if (pendingArchiveId) handleDelete(pendingArchiveId);
+          setPendingArchiveId(null);
+        }}
+      />
     </div>
   );
 }

@@ -21,27 +21,36 @@ const activityItems = [
     category: 'STUDENT ATTACHMENTS', 
     text: '45+ Professional Internship Programs Open for Summer Applications', 
     icon: GraduationCap,
-    color: 'text-emerald-600'
+    color: 'text-emerald-700'
   },
   { 
     category: 'VERIFIED FIRMS', 
     text: 'Proudly supporting 4,500+ local tech companies actively hiring', 
     icon: Trophy,
-    color: 'text-gold'
+    color: 'text-gold-ink'
   },
 ];
 
 export default function LiveActivityBar() {
   return (
-    <div className="relative w-full overflow-hidden bg-background border-y border-border/50 z-40 h-12 flex items-center">
+    <div
+      className="live-activity-bar relative flex h-12 w-full items-center overflow-hidden border-y border-border/50 bg-background z-40"
+      tabIndex={0}
+      role="region"
+      aria-label="Latest activity. Hover or focus to pause scrolling."
+    >
       {/* Gradients for fading edges */}
       <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-background to-transparent" />
       <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-background to-transparent" />
 
-      <div className="flex animate-marquee-rtl whitespace-nowrap items-center">
+      <div className="marquee-track flex animate-marquee-rtl items-center whitespace-nowrap">
         {/* Render items multiple times for a seamless loop */}
         {[...activityItems, ...activityItems, ...activityItems].map((item, index) => (
-          <div key={index} className="flex shrink-0 items-center gap-4 px-12 group">
+          <div
+            key={index}
+            className="flex shrink-0 items-center gap-4 px-12 group"
+            aria-hidden={index >= activityItems.length ? true : undefined}
+          >
             {/* Professional Status Badge */}
             <div className="flex items-center gap-2 bg-secondary/80 px-3 py-1 rounded-full border border-border/50 shadow-sm">
               <span className="relative flex h-2 w-2">

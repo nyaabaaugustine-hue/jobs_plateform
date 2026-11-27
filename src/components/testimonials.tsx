@@ -193,13 +193,13 @@ export default function Testimonials() {
                             className={cn(
                               "h-10 w-10 transition-colors",
                               (hoverRating || rating) >= star 
-                                ? "fill-yellow-400 text-yellow-400" 
-                                : "text-muted/10 fill-muted/5"
+                                ? "fill-amber-600 text-amber-600" 
+                                : "text-muted-foreground/40 fill-muted"
                             )}
                           />
                         </button>
                       ))}
-                      <span className="ml-4 font-black text-xl text-yellow-400">
+                      <span className="ml-4 font-black text-xl text-amber-700">
                         {rating > 0 ? rating.toFixed(1) : ''}
                       </span>
                     </div>

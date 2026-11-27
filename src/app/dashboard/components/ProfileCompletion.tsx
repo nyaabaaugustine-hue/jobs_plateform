@@ -37,7 +37,7 @@ export default function ProfileCompletion() {
             {completionItems.map(item => (
                 <div key={item.label} className="flex items-center gap-3 text-sm">
                     {item.completed ? (
-                        <CheckCircle className="h-5 w-5 text-emerald-500 shrink-0" />
+                        <CheckCircle className="h-5 w-5 text-emerald-700 shrink-0" />
                     ) : (
                         <Circle className="h-5 w-5 text-muted-foreground/30 shrink-0" />
                     )}

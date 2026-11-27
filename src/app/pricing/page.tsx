@@ -15,7 +15,7 @@ export default function PricingPage() {
         title="Flexible Pricing for Every Team"
         subtitle="Find the perfect plan for your needs, whether you're hiring talent or advancing your career."
       />
-      <main className="relative flex-1 py-16 md:py-24">
+      <main id="main-content" className="relative flex-1 py-16 md:py-24">
         {categoryBgImage && (
           <Image
             src={categoryBgImage.imageUrl}

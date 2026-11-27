@@ -10,7 +10,7 @@ export default function NotFound() {
   const bgImage = PlaceHolderImages.find(p => p.id === 'hero-main');
 
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center p-6 text-center">
+    <main id="main-content" className="relative flex min-h-screen flex-col items-center justify-center p-6 text-center">
       {bgImage && (
         <>
           <Image

@@ -13,6 +13,7 @@ import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Link from 'next/link';
 import ClientSideDate from '@/components/shared/client-side-date';
+import { NoResults } from '@/components/shared/no-results';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function BlogPage() {
@@ -46,7 +47,7 @@ export default function BlogPage() {
       <div className="bg-secondary/30 border-y border-border/50 py-4">
         <div className="container mx-auto max-w-7xl px-6 lg:px-12 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-6 text-sm font-black font-headline uppercase tracking-widest text-muted-foreground">
-                <span className="flex items-center gap-2 text-gold"><TrendingUp className="h-4 w-4" /> Trending Topics:</span>
+                <span className="flex items-center gap-2 text-gold-ink"><TrendingUp className="h-4 w-4" /> Trending Topics:</span>
                 <span className="hover:text-foreground cursor-pointer transition-colors">Server Components</span>
                 <span className="hover:text-foreground cursor-pointer transition-colors">AI Agents</span>
                 <span className="hover:text-foreground cursor-pointer transition-colors">Career Pivot</span>
@@ -55,7 +56,7 @@ export default function BlogPage() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input 
                     placeholder="Search articles..." 
-                    className="pl-9 bg-background/50 border-white/10 rounded-xl"
+                    className="pl-9 bg-background border-input rounded-xl"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -63,13 +64,13 @@ export default function BlogPage() {
         </div>
       </div>
 
-      <main className="flex-1 py-20">
+      <main id="main-content" className="flex-1 py-20">
         <div className="container mx-auto max-w-7xl px-6 lg:px-12">
           
           {/* Featured Post - Innovative Design */}
           {featuredPost && (
             <section className="mb-20">
-                <div className="relative group overflow-hidden rounded-[2.5rem] bg-[#151C2B] border border-white/5 shadow-2xl transition-all duration-500 hover:border-gold/20">
+                <div className="relative group overflow-hidden rounded-[2.5rem] bg-card text-card-foreground border border-border shadow-xl transition-all duration-500 hover:border-gold/40">
                     <div className="grid grid-cols-1 lg:grid-cols-2">
                         <div className="relative aspect-video lg:aspect-auto overflow-hidden">
                             {featuredImage && (
@@ -89,23 +90,23 @@ export default function BlogPage() {
                             </div>
                         </div>
                         <div className="p-10 lg:p-16 flex flex-col justify-center space-y-6">
-                            <h2 className="text-3xl lg:text-5xl font-black font-headline text-white !leading-tight tracking-tight hover:text-gold transition-colors">
+                            <h2 className="text-3xl lg:text-5xl font-black font-headline text-foreground !leading-tight tracking-tight hover:text-gold-ink transition-colors">
                                 <Link href={`/blog/${featuredPost.slug}`}>{featuredPost.title}</Link>
                             </h2>
-                            <p className="text-white/70 font-medium leading-relaxed">
+                            <p className="text-muted-foreground font-medium leading-relaxed">
                                 {featuredPost.excerpt}
                             </p>
-                            <div className="flex items-center gap-4 pt-4 border-t border-white/10">
+                            <div className="flex items-center gap-4 pt-4 border-t border-border">
                                 <Avatar className="h-12 w-12 border-2 border-gold/30">
                                     {authorAvatar && <AvatarImage src={authorAvatar.imageUrl} />}
                                     <AvatarFallback>{featuredPost.author.name[0]}</AvatarFallback>
                                 </Avatar>
                                 <div>
-                                    <p className="text-white font-bold text-sm">{featuredPost.author.name}</p>
-                                    <ClientSideDate dateString={featuredPost.date} formatType="long" className="text-xs text-white/50" />
+                                    <p className="text-foreground font-bold text-sm">{featuredPost.author.name}</p>
+                                    <ClientSideDate dateString={featuredPost.date} formatType="long" className="text-xs text-muted-foreground" />
                                 </div>
                                 <div className="ml-auto">
-                                    <Button asChild variant="outline" className="rounded-xl border-white/10 hover:bg-white/5 text-white font-bold px-8">
+                                    <Button asChild variant="outline" className="rounded-xl border-border hover:bg-secondary text-foreground font-bold px-8">
                                         <Link href={`/blog/${featuredPost.slug}`}>Read Article</Link>
                                     </Button>
                                 </div>
@@ -127,8 +128,8 @@ export default function BlogPage() {
                             className={cn(
                                 "px-6 py-2 rounded-xl text-sm font-bold transition-all border",
                                 selectedCategory === cat
-                                    ? "bg-gold text-black border-gold shadow-xl scale-105"
-                                    : "bg-white/5 text-muted-foreground border-white/10 hover:bg-white/10"
+                                    ? "bg-primary text-primary-foreground border-primary shadow-lg scale-105"
+                                    : "bg-secondary text-secondary-foreground border-border hover:bg-secondary/80"
                             )}
                         >
                             {cat}
@@ -136,7 +137,7 @@ export default function BlogPage() {
                     ))}
                 </div>
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground bg-secondary/50 px-4 py-2 rounded-lg border border-border/50">
-                    <Lightbulb className="h-3 w-3 text-gold" /> {filteredPosts.length + (selectedCategory === 'All' ? 1 : 0)} Innovation Insights
+                    <Lightbulb className="h-3 w-3 text-gold-ink" /> {filteredPosts.length + (selectedCategory === 'All' ? 1 : 0)} Innovation Insights
                 </div>
             </div>
 
@@ -149,10 +150,10 @@ export default function BlogPage() {
             </div>
 
             {filteredPosts.length === 0 && selectedCategory !== 'All' && (
-                <div className="text-center py-20 bg-secondary/20 rounded-[2rem] border border-dashed border-border/50">
-                    <p className="text-muted-foreground font-bold font-headline text-xl">No articles found in this category.</p>
-                    <Button variant="link" onClick={() => setSelectedCategory('All')} className="mt-2 text-gold">View all insights</Button>
-                </div>
+                <NoResults
+                  message="No articles found in this category."
+                  onReset={() => setSelectedCategory('All')}
+                />
             )}
           </section>
         </div>

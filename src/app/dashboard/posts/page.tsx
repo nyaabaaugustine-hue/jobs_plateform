@@ -14,13 +14,14 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle } from 'lucide-react';
+import { CheckCircle2, Clock3, FileText, MoreHorizontal, PlusCircle, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { NoResults } from '@/components/shared/no-results';
 
 export default function UserPostsPage() {
   const { toast } = useToast();
@@ -29,6 +30,8 @@ export default function UserPostsPage() {
   const [posts, setPosts] = useState<BlogPost[]>(
     DUMMY_BLOG_POSTS.filter(post => post.author.id === currentUser.id)
   );
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const pendingDeletePost = posts.find(post => post.id === pendingDeleteId);
 
   const handleDelete = (postId: string) => {
     setPosts(prev => prev.filter(p => p.id !== postId));
@@ -47,19 +50,11 @@ export default function UserPostsPage() {
     });
   };
 
-  const getStatusBadgeClass = (status: BlogPost['status']) => {
-    switch (status) {
-      case 'Published':
-        return 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20';
-      case 'Pending Review':
-        return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
-      case 'Draft':
-        return 'bg-amber-500/10 text-amber-600 border-amber-500/20';
-      case 'Rejected':
-        return 'bg-destructive/10 text-destructive border-destructive/20';
-      default:
-        return 'bg-secondary text-secondary-foreground';
-    }
+  const statusBadges: Record<BlogPost['status'], { variant: 'success' | 'info' | 'warning' | 'danger'; Icon: typeof CheckCircle2 }> = {
+    Published: { variant: 'success', Icon: CheckCircle2 },
+    'Pending Review': { variant: 'info', Icon: Clock3 },
+    Draft: { variant: 'warning', Icon: FileText },
+    Rejected: { variant: 'danger', Icon: XCircle },
   };
 
   return (
@@ -81,7 +76,7 @@ export default function UserPostsPage() {
         {posts.map((post) => {
           const postImage = PlaceHolderImages.find((img) => img.id === post.image);
           return (
-            <Card key={post.id} className="flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+            <Card key={post.id} className="flex flex-col transition-all duration-300 hover:shadow-elev-3 hover:-translate-y-1">
               {postImage && (
                 <Link href={`/blog/${post.slug}`}>
                   <Image
@@ -107,7 +102,10 @@ export default function UserPostsPage() {
               </CardContent>
               <Separator />
               <CardFooter className="p-4 flex justify-between items-center">
-                  <Badge variant="outline" className={cn("font-medium", getStatusBadgeClass(post.status))}>{post.status}</Badge>
+                  <Badge variant={statusBadges[post.status].variant} className="font-medium">
+                    {(() => { const Icon = statusBadges[post.status].Icon; return <Icon className="mr-1 h-3.5 w-3.5" aria-hidden="true" />; })()}
+                    {post.status}
+                  </Badge>
                    <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" className="h-8 w-8 p-0">
@@ -120,7 +118,7 @@ export default function UserPostsPage() {
                       <DropdownMenuItem onClick={() => toast({ title: "Feature not implemented" })}>Edit Post</DropdownMenuItem>
                        {post.status === 'Draft' && <DropdownMenuItem onClick={() => handleSubmitForReview(post.title)}>Submit for Review</DropdownMenuItem>}
                        <DropdownMenuSeparator />
-                      <DropdownMenuItem className="text-destructive" onClick={() => handleDelete(post.id)}>Delete Post</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive" onClick={() => setPendingDeleteId(post.id)}>Delete Post</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
               </CardFooter>
@@ -129,12 +127,25 @@ export default function UserPostsPage() {
         </div>
 
         {posts.length === 0 && (
-            <Card>
-                <CardContent className="h-48 flex items-center justify-center">
-                    <p className="text-muted-foreground">You haven't created any posts yet.</p>
-                </CardContent>
-            </Card>
+            <NoResults
+              title="No posts yet"
+              message="You haven't created any posts yet."
+              actionLabel="Create a post"
+              actionHref="/dashboard/posts/new"
+            />
         )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDeletePost)}
+        onOpenChange={(open) => { if (!open) setPendingDeleteId(null); }}
+        title={`Delete "${pendingDeletePost?.title ?? 'post'}"?`}
+        description="The post will be permanently removed. This action cannot be undone."
+        confirmLabel="Delete post"
+        onConfirm={() => {
+          if (pendingDeleteId) handleDelete(pendingDeleteId);
+          setPendingDeleteId(null);
+        }}
+      />
     </div>
   );
 }

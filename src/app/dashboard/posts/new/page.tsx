@@ -61,7 +61,7 @@ export default function NewPostPage() {
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
       <div className="flex items-center gap-4">
-        <Button asChild variant="outline" size="icon">
+        <Button asChild variant="outline" size="icon" aria-label="Back to posts">
           <Link href="/dashboard/posts"><ArrowLeft /></Link>
         </Button>
         <div>

@@ -83,7 +83,7 @@ export default function AboutPage() {
         title="About Chapel Hill"
         subtitle="Connecting top talent with the best opportunities in the React ecosystem."
       />
-      <main className="flex-1 py-16 md:py-24 bg-background space-y-20">
+      <main id="main-content" className="flex-1 py-16 md:py-24 bg-background space-y-20">
         
         <div className="container mx-auto max-w-4xl px-4 md:px-6">
             <Card className="relative overflow-hidden shadow-lg animate-in fade-in-up duration-500 bg-card/80 backdrop-blur-sm">

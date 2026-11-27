@@ -4,12 +4,26 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
   enabled: process.env.ANALYZE === 'true',
 });
 
+// Browser -> Neon service endpoints. `connect-src` must allow the cross-origin
+// Neon Auth server (sign-in/session/JWT), otherwise the CSP falls back to
+// default-src 'self' and blocks the identity flow entirely.
+const connectSrcEntries = [
+  "'self'",
+  ...(process.env.NEON_AUTH_BASE_URL
+    ? [new URL(process.env.NEON_AUTH_BASE_URL).origin]
+    : []),
+  ...(process.env.NEON_REALTIME_URL ? [process.env.NEON_REALTIME_URL] : []),
+  ...(process.env.AWS_ENDPOINT_URL_S3 ? [process.env.AWS_ENDPOINT_URL_S3] : []),
+];
+const connectSrc = [...new Set(connectSrcEntries)].join(' ');
+
 const cspHeader = `
     default-src 'self';
     script-src 'self' 'unsafe-eval' 'unsafe-inline';
     style-src 'self' 'unsafe-inline';
     img-src 'self' blob: data: https://res.cloudinary.com https://images.unsplash.com https://picsum.photos;
     font-src 'self';
+    connect-src ${connectSrc};
     object-src 'none';
     base-uri 'self';
     form-action 'self';
@@ -19,6 +33,23 @@ const cspHeader = `
 
 const nextConfig = {
   swcMinify: true,
+  experimental: {
+    // Native/WASM SDKs and socket clients must be loaded from node_modules at
+    // runtime instead of being bundled by webpack.
+    serverComponentsExternalPackages: [
+      '@electric-sql/pglite',
+      'postgres',
+      'jose',
+      'files-sdk',
+      '@aws-sdk/client-s3',
+      '@aws-sdk/s3-presigned-post',
+      '@aws-sdk/s3-request-presigner',
+      '@neon/auth',
+      '@neon/realtime',
+      '@neon/realtime-drizzle',
+      'ws',
+    ],
+  },
   compiler: {
     removeConsole: process.env.NODE_ENV === "production",
   },

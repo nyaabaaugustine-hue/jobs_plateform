@@ -22,7 +22,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
-import { useFirebase } from '@/firebase/provider';
+import { useNeonAuth } from '@/components/neon-auth-provider';
 import { runCareerAssistant } from '@/lib/actions';
 
 type Message = { 
@@ -45,7 +45,7 @@ const QUICK_ACTIONS = [
 
 export default function AISupportWidget() {
     const [mounted, setMounted] = useState(false);
-    const { user } = useFirebase();
+    const { user } = useNeonAuth();
     const pathname = usePathname();
     
     const [isOpen, setIsOpen] = useState(false);
@@ -191,7 +191,7 @@ export default function AISupportWidget() {
                                         <div className={cn(
                                             "max-w-[90%] p-4 rounded-[1.25rem] text-[11px] leading-relaxed",
                                             m.sender === 'user' 
-                                                ? "bg-primary text-black rounded-tr-none font-bold shadow-xl border border-white/10" 
+                                                ? "bg-primary text-primary-foreground rounded-tr-none font-bold shadow-xl border border-white/10" 
                                                 : "bg-white/5 border border-white/10 text-slate-200 rounded-tl-none font-medium"
                                         )}>
                                             {m.text}
@@ -305,8 +305,8 @@ export default function AISupportWidget() {
                     )}
                 </div>
                 {!isOpen && (
-                    <div className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 border-2 border-[#0B0F17] rounded-full flex items-center justify-center animate-bounce shadow-xl">
-                        <span className="text-[8px] font-black text-white">1</span>
+                    <div className="absolute -top-1 -right-1 w-[18px] h-[18px] bg-red-700 border-2 border-background rounded-full flex items-center justify-center animate-bounce shadow-xl">
+                        <span className="text-[9px] leading-none font-black text-white">1</span>
                     </div>
                 )}
             </button>

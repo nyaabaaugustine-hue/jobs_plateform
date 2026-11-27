@@ -86,7 +86,7 @@ export default function HiringSectionEditor() {
                 {benefits.map((benefit, index) => (
                     <div key={index} className="flex items-center gap-2">
                         <Input value={benefit} onChange={(e) => handleBenefitChange(index, e.target.value)} />
-                        <Button variant="ghost" size="icon" onClick={() => removeBenefit(index)}>
+                        <Button variant="ghost" size="icon" aria-label={`Remove benefit ${index + 1}`} onClick={() => removeBenefit(index)}>
                             <Trash2 className="text-destructive h-4 w-4" />
                         </Button>
                     </div>

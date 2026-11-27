@@ -23,7 +23,7 @@ export default function PageHero({ title, subtitle }: PageHeroProps) {
           sizes="100vw"
         />
       )}
-      <div className="absolute inset-0 bg-black/50 z-10" />
+      <div className="absolute inset-0 bg-black/60 z-10" />
       <div className="relative z-20 container mx-auto px-6 max-w-4xl">
         <div className="flex flex-col justify-center space-y-4">
           <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl !leading-tight font-headline">

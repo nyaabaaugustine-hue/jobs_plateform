@@ -17,7 +17,7 @@ export default function Error({
   }, [error]);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-6 text-center bg-background">
+    <main id="main-content" className="flex min-h-screen flex-col items-center justify-center p-6 text-center bg-background">
       <div className="w-20 h-20 bg-destructive/10 rounded-3xl flex items-center justify-center mb-8">
         <AlertCircle className="w-10 h-10 text-destructive" />
       </div>

@@ -129,7 +129,7 @@ export default function FeaturesPage() {
         title="Homepage Feature Showcase"
         subtitle="A strategic breakdown of each component on our homepage, designed to drive user engagement and achieve our business goals."
       />
-      <main className="flex-1 py-16 md:py-24 bg-secondary">
+      <main id="main-content" className="flex-1 py-16 md:py-24 bg-secondary">
         <div className="container mx-auto max-w-7xl px-4 md:px-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {features.map((feature, index) => (

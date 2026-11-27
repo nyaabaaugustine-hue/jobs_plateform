@@ -72,22 +72,22 @@ export default function SocialShareButtons({ title, type = 'post', description, 
         <h4 className="font-semibold">Share this post</h4>
         <div className="flex gap-2">
             <Button variant="outline" size="icon" asChild>
-                <Link href={socialLinks.twitter} target="_blank" rel="noopener noreferrer">
+                <Link href={socialLinks.twitter} target="_blank" rel="noopener noreferrer" aria-label="Share on X">
                     <Twitter className="h-4 w-4" />
                 </Link>
             </Button>
             <Button variant="outline" size="icon" asChild>
-                <Link href={socialLinks.linkedin} target="_blank" rel="noopener noreferrer">
+                <Link href={socialLinks.linkedin} target="_blank" rel="noopener noreferrer" aria-label="Share on LinkedIn">
                     <Linkedin className="h-4 w-4" />
                 </Link>
             </Button>
             <Button variant="outline" size="icon" asChild>
-                <Link href={socialLinks.facebook} target="_blank" rel="noopener noreferrer">
+                <Link href={socialLinks.facebook} target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook">
                     <Facebook className="h-4 w-4" />
                 </Link>
             </Button>
              <Button variant="outline" size="icon" asChild>
-                <Link href={socialLinks.whatsapp} target="_blank" rel="noopener noreferrer">
+                <Link href={socialLinks.whatsapp} target="_blank" rel="noopener noreferrer" aria-label="Share on WhatsApp">
                     <WhatsAppIcon className="h-4 w-4" />
                 </Link>
             </Button>

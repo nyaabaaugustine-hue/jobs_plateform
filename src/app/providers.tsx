@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { ThemeProvider } from '@/components/theme-provider';
-import { FirebaseClientProvider } from '@/firebase';
+import { NeonAuthProvider } from '@/components/neon-auth-provider';
 import { LoadingProvider } from '@/context/loading-provider';
 import { LoadingManager } from '@/components/global-loader/loading-manager';
 import GlobalLoader from '@/components/global-loader';
@@ -20,12 +20,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return (
         <ThemeProvider
           attribute="class"
-          defaultTheme="midnight"
+          defaultTheme="light"
           themes={['light', 'dark', 'midnight']}
           enableSystem={false}
           disableTransitionOnChange
         >
-          <FirebaseClientProvider>
+          <NeonAuthProvider>
             <LoadingProvider>
               <LoadingManager />
               <GlobalLoader />
@@ -35,7 +35,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
               <Toaster />
               <DynamicWidgetsWrapper />
             </LoadingProvider>
-          </FirebaseClientProvider>
+          </NeonAuthProvider>
         </ThemeProvider>
     );
 }

@@ -34,10 +34,10 @@ The application is structured around three primary user roles:
 - **UI Components:** Built with **ShadCN/UI**, providing a beautiful, accessible, and customizable component library.
 - **Styling:** **Tailwind CSS** for a utility-first styling approach.
 - **AI Integration:** **Genkit** (a Google AI toolkit) is used to power features like job recommendations and content moderation.
-- **Backend & Database:** **Firebase** is used for:
-    - **Authentication:** Manages user sign-up, login, and roles.
-    - **Firestore:** A NoSQL database for storing all application data (users, jobs, companies, etc.).
-    - **Security Rules:** Granular, role-based access control is defined in `firestore.rules` to protect data.
+- **Backend & Database:** **Neon** is used for:
+    - **Authentication:** **Neon Auth** (Better Auth) is used for user sign-up, login, and sessions.
+    - **Database:** **Neon Postgres** is used for storing all application data (users, jobs, companies, etc.).
+    - **Realtime / Storage / Functions:** Neon-managed services handle realtime subscriptions, object storage, and compute functions.
 - **Data Visualization:** **Recharts** is used for creating the analytical charts in the dashboards.
 
 ## AI-Powered Features

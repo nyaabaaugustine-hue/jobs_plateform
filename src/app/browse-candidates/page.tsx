@@ -68,8 +68,8 @@ const CandidateCard = ({ user }: { user: User }) => {
     };
     
     const getMatchScoreBadgeClass = (score: number) => {
-        if (score > 90) return 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20';
-        if (score > 80) return 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20';
+        if (score > 90) return 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20';
+        if (score > 80) return 'bg-yellow-500/10 text-amber-700 border-yellow-500/20';
         return 'bg-secondary text-secondary-foreground';
     };
 
@@ -102,8 +102,8 @@ const CandidateCard = ({ user }: { user: User }) => {
                         )}
                     </div>
                      <div className="flex flex-col items-center gap-1">
-                        <Calendar className="h-4 w-4 text-emerald-500" />
-                        <span className="text-emerald-500 font-semibold">Available</span>
+                        <Calendar className="h-4 w-4 text-emerald-700" />
+                        <span className="text-emerald-700 font-semibold">Available</span>
                     </div>
                 </div>
 
@@ -182,7 +182,7 @@ export default function BrowseCandidatesPage() {
         title="Browse Top Candidates"
         subtitle="Discover the best talent for your team from our community of skilled professionals."
       />
-      <main className="relative flex-1 py-16 md:py-24">
+      <main id="main-content" className="relative flex-1 py-16 md:py-24">
         {bgImage && (
             <Image
                 src={bgImage.imageUrl}

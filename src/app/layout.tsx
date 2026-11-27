@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { Providers } from './providers';
+import { SkipLink } from '@/components/shared/skip-link';
 
 const inter = Inter({ 
   subsets: ['latin'], 
@@ -15,7 +16,9 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const viewport: Viewport = {
-  themeColor: '#0B0F17',
+  // Matches the light `--background` token so the mobile browser chrome
+  // and the page start light together (no dark flash on first paint).
+  themeColor: '#f5f8fc',
   width: 'device-width',
   initialScale: 1,
 };
@@ -48,9 +51,9 @@ export const metadata: Metadata = {
     images: ['https://res.cloudinary.com/dwsl2ktt2/image/upload/v1771097592/lllogo_zqlrsm.png'],
   },
   icons: {
-    icon: 'https://res.cloudinary.com/dwsl2ktt2/image/upload/v1771358781/favicon.png',
-    shortcut: 'https://res.cloudinary.com/dwsl2ktt2/image/upload/v1771358781/favicon.png',
-    apple: 'https://res.cloudinary.com/dwsl2ktt2/image/upload/v1771358781/favicon.png',
+    icon: '/icon.svg',
+    shortcut: '/icon.svg',
+    apple: '/icon.svg',
   },
 };
 
@@ -60,8 +63,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="light" suppressHydrationWarning>
       <body className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased`}>
+        <SkipLink />
         <Providers>{children}</Providers>
       </body>
     </html>

@@ -14,9 +14,9 @@ const moderationItems = [
 ];
 
 const colorClasses = {
-    yellow: { text: 'text-yellow-500' },
-    blue: { text: 'text-blue-500' },
-    red: { text: 'text-red-500' },
+    yellow: { text: 'text-amber-700' },
+    blue: { text: 'text-blue-800' },
+    red: { text: 'text-red-700' },
 }
 
 export default function ModerationCenter() {

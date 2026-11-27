@@ -21,7 +21,7 @@ const routes = [
     description: 'Build confidence and get instant feedback with AI-powered mock interviews tailored to your target roles.',
     href: '#',
     bgColor: 'bg-emerald-500/10',
-    iconColor: 'text-emerald-500',
+    iconColor: 'text-emerald-700',
   },
   {
     icon: Send,
@@ -29,7 +29,7 @@ const routes = [
     description: 'Skip the line. Apply directly to verified companies and get seen by hiring managers faster.',
     href: '/jobs',
     bgColor: 'bg-purple-500/10',
-    iconColor: 'text-purple-500',
+    iconColor: 'text-purple-800',
   },
   {
     icon: Users,
