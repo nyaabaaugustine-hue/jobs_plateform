@@ -8,7 +8,9 @@
     "url": "https://github.com/nyaabaaugustine-hue/jobs_plateform.git"
   },
   "scripts": {
+    "predev": "node -e \"const f=require('fs');if(f.existsSync('.next/BUILD_ID'))f.rmSync('.next',{recursive:true,force:true})\"",
     "dev": "next dev --port 9002 --hostname 0.0.0.0",
+    "clean": "node -e \"require('fs').rmSync('.next',{recursive:true,force:true})\"",
     "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
     "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
     "build": "next build",
