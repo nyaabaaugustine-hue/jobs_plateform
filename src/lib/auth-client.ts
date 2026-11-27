@@ -12,10 +12,15 @@
  * `NEXT_PUBLIC_NEON_AUTH_URL` (see `neon env pull` / `neon dev`).
  */
 
-export const neonAuthBaseUrl =
-  process.env.NEXT_PUBLIC_NEON_AUTH_URL ||
-  process.env.NEXT_PUBLIC_APP_URL ||
-  'http://localhost:9002';
+const configuredAuthUrl = process.env.NEXT_PUBLIC_NEON_AUTH_URL?.trim();
+
+/**
+ * Never fall back to localhost in a deployed browser build: that sends the
+ * sign-in request to the visitor's own machine and surfaces as "Failed to fetch".
+ */
+export const neonAuthBaseUrl = configuredAuthUrl
+  ? configuredAuthUrl.replace(/\/+$/, '')
+  : '';
 
 let authClientPromise: Promise<{
   getSession: (...args: any[]) => Promise<unknown>;
@@ -25,6 +30,11 @@ let authClientPromise: Promise<{
 }> | undefined;
 
 export function getAuthClient(): Promise<unknown> {
+  if (!neonAuthBaseUrl) {
+    return Promise.reject(
+      new Error('NEXT_PUBLIC_NEON_AUTH_URL is not configured for this deployment.'),
+    );
+  }
   if (!authClientPromise) {
     authClientPromise = (async () => {
       const [{ createAuthClient }, { BetterAuthReactAdapter }] = await Promise.all([
