@@ -64,6 +64,9 @@
     --burgundy: 349 89% 36%;
     /* LinkedIn brand blue, tokenised so the floating button stays themed. */
     --linkedin: 205 90% 40%;
+    /* WhatsApp green, darkened from the brand #25D366 so white labels keep
+       AA contrast (the raw brand green is ~2.3:1 with white). */
+    --whatsapp: 142 68% 30%;
 
     /* Motion tokens: one shared duration/easing scale so components stop
        inventing ad-hoc `duration-300` / `duration-1000` values. Consume via

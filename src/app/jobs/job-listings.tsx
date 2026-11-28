@@ -26,6 +26,12 @@ const SORT_OPTIONS = [
   { key: 'title', label: 'Title' },
 ];
 
+const DATE_POSTED_LABELS: Record<string, string> = {
+  day: 'Last 24 hours',
+  week: 'Last 7 days',
+  month: 'Last 30 days',
+};
+
 function salaryMax(range: string): number {
   const values = range.match(/\d+(?:\.\d+)?/g)?.map(Number) ?? [];
   return values.length > 0 ? Math.max(...values) : 0;
@@ -132,7 +138,7 @@ export default function JobListings({ initialJobs }: { initialJobs: Job[] }) {
   }
   if (Number(values.salary) > 0) {
     chips.push({
-      label: `GH₵${values.salary}k+`,
+      label: `Min salary: GH₵${values.salary}k`,
       onRemove: () => update({ salary: '0', page: '1' }),
     });
   }
@@ -144,7 +150,7 @@ export default function JobListings({ initialJobs }: { initialJobs: Job[] }) {
   }
   if (values.datePosted) {
     chips.push({
-      label: `Posted: ${values.datePosted}`,
+      label: `Posted: ${DATE_POSTED_LABELS[values.datePosted] ?? values.datePosted}`,
       onRemove: () => update({ datePosted: '', page: '1' }),
     });
   }
@@ -156,8 +162,13 @@ export default function JobListings({ initialJobs }: { initialJobs: Job[] }) {
 
   return (
     <>
-      <aside className="hidden w-80 border-r bg-background p-4 lg:block" aria-label="Job filters">
-        <div className="sticky top-24">
+      <aside
+        className="hidden w-80 shrink-0 border-r bg-background p-4 lg:block"
+        aria-label="Job filters"
+      >
+        {/* The panel is taller than most viewports, so it scrolls on its own
+            instead of pushing the results column out of sync with it. */}
+        <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain pr-1">
           <JobFilters
             values={values}
             onChange={(patch) => update(patch)}
@@ -169,7 +180,7 @@ export default function JobListings({ initialJobs }: { initialJobs: Job[] }) {
       <div className="flex-1 p-4 lg:p-6">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="font-headline text-2xl font-bold">All Jobs</h1>
+            <h2 className="font-headline text-2xl font-bold">All Jobs</h2>
             <p className="text-muted-foreground" aria-live="polite">
               {filteredJobs.length} job{filteredJobs.length === 1 ? '' : 's'} found
             </p>
@@ -219,7 +230,7 @@ export default function JobListings({ initialJobs }: { initialJobs: Job[] }) {
                       Refine your search to find the perfect job.
                     </SheetDescription>
                   </SheetHeader>
-                  <div className="py-4">
+                  <div className="overflow-y-auto py-4">
                     <JobFilters
                       values={values}
                       onChange={(patch) => update(patch)}

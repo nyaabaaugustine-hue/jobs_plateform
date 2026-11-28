@@ -27,6 +27,7 @@ export default {
         foreground: 'hsl(var(--foreground))',
         burgundy: 'hsl(var(--burgundy))',
         linkedin: 'hsl(var(--linkedin))',
+        whatsapp: 'hsl(var(--whatsapp))',
         gold: {
           DEFAULT: 'hsl(var(--gold))',
           // Readable gold for text/icons on light surfaces (AA in light theme).

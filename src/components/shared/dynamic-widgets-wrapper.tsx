@@ -5,6 +5,7 @@ import ClientWidgets from '@/components/shared/client-widgets';
 import ScrollToTopButton from './scroll-to-top-button';
 import AdSlider from './ad-slider';
 import LinkedInFloatingButton from './linkedin-floating-button';
+import WhatsAppFloatingButton from './whatsapp-floating-button';
 
 type InteractionEvent = 'pointerdown' | 'keydown' | 'scroll' | 'touchstart';
 const INTERACTIONS: InteractionEvent[] = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
@@ -35,6 +36,7 @@ export default function DynamicWidgetsWrapper() {
     <>
       <ScrollToTopButton />
       <LinkedInFloatingButton />
+      <WhatsAppFloatingButton />
       {shouldLoad && (
         <>
           <ClientWidgets />

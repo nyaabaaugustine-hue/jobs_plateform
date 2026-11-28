@@ -1,9 +1,16 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getServerAuth } from '@/lib/auth-session';
 import type { UserRole } from '@/lib/types';
 import EmployerShell from './employer-shell';
 
 export const dynamic = 'force-dynamic';
+
+// Hiring tools are for signed-in employers only: keep them unindexed.
+export const metadata: Metadata = {
+  title: 'Employer',
+  robots: { index: false, follow: false },
+};
 
 /**
  * Employer area auth rule: the profile role must be able to publish jobs.

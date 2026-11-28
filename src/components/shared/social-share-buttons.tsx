@@ -5,7 +5,8 @@ import { Facebook, Linkedin, Twitter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { SITE_URL } from '@/lib/site';
 
 const WhatsAppIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {...props}>
@@ -28,7 +29,15 @@ type SocialShareButtonsProps = {
 
 export default function SocialShareButtons({ title, type = 'post', description, location, salary, deadline, companyName }: SocialShareButtonsProps) {
   const pathname = usePathname();
-  const url = `https://chapel-hill-ltd.com${pathname}`;
+  // Share the origin the visitor is actually on. The previously hardcoded
+  // domain does not resolve, so shared links previewed as blank cards.
+  const [origin, setOrigin] = useState(SITE_URL);
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  const url = `${origin}${pathname}`;
   const encodedUrl = encodeURIComponent(url);
   const encodedTitle = encodeURIComponent(title);
 

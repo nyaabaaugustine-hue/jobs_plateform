@@ -1,9 +1,16 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getServerAuth } from '@/lib/auth-session';
 import type { UserRole } from '@/lib/types';
 import AdminShell from './admin-shell';
 
 export const dynamic = 'force-dynamic';
+
+// Staff-only surface: keep it out of search results and give the tab a name.
+export const metadata: Metadata = {
+  title: 'Admin',
+  robots: { index: false, follow: false },
+};
 
 /**
  * Admin area auth rule.

@@ -33,7 +33,7 @@ export default function OurPartners() {
               {[...firstRow, ...firstRow].map((company, index) => {
                 const logo = PlaceHolderImages.find((p) => p.id === company.logo);
                 return (
-                    <Link key={`${company.id}-1-${index}`} href={`/companies/${company.id}`} className="flex-shrink-0" aria-label={company.name}>
+                    <Link key={`${company.id}-1-${index}`} href="/companies" className="flex-shrink-0" aria-label={`${company.name} - browse companies`}>
                         {logo && (
                             <Image
                                 src={logo.imageUrl}
@@ -51,7 +51,7 @@ export default function OurPartners() {
               {[...secondRow, ...secondRow].map((company, index) => {
                 const logo = PlaceHolderImages.find((p) => p.id === company.logo);
                 return (
-                    <Link key={`${company.id}-2-${index}`} href={`/companies/${company.id}`} className="flex-shrink-0" aria-label={company.name}>
+                    <Link key={`${company.id}-2-${index}`} href="/companies" className="flex-shrink-0" aria-label={`${company.name} - browse companies`}>
                         {logo && (
                             <Image
                                 src={logo.imageUrl}

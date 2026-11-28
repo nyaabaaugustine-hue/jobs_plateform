@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { notFound } from 'next/navigation';
@@ -17,6 +18,46 @@ import { deriveTags, estimateReadTime } from '@/lib/blog-meta';
 
 interface BlogPostPageProps {
   params: { slug: string };
+}
+
+/** Posts carry their own title/excerpt so shared links describe the article. */
+export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
+  try {
+    await ensureDb();
+    const [row] = await db
+      .select({ title: blogPosts.title, excerpt: blogPosts.excerpt, image: blogPosts.image })
+      .from(blogPosts)
+      .where(and(eq(blogPosts.slug, params.slug), eq(blogPosts.status, 'Published')))
+      .limit(1);
+
+    if (!row) return { title: 'Blog post' };
+
+    return {
+      title: row.title,
+      description: row.excerpt ?? undefined,
+      openGraph: {
+        type: 'article',
+        siteName: 'Chapel Hill',
+        title: row.title,
+        description: row.excerpt ?? undefined,
+        // Posts without artwork still share the branded card instead of a
+        // bare link, because this object replaces the layout's openGraph.
+        images: [
+          row.image
+            ? { url: row.image, alt: row.title }
+            : {
+                url: '/og-image.png',
+                width: 1200,
+                height: 630,
+                type: 'image/png',
+                alt: 'Chapel Hill - Managers & Consulting',
+              },
+        ],
+      },
+    };
+  } catch {
+    return { title: 'Blog post' };
+  }
 }
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {

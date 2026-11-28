@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -12,7 +13,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { Filter } from 'lucide-react';
+import { RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { SearchInput } from '@/components/shared/search-input';
 
 export const JOB_TYPES = [
@@ -51,6 +52,12 @@ export const JOB_BOARD_DEFAULTS: JobBoardParams = {
   pageSize: '10',
 };
 
+/**
+ * Radix Select reserves the empty string, so "no filter" needs a sentinel that
+ * is mapped back to '' before it reaches the URL.
+ */
+const ANY_VALUE = 'any';
+
 type JobFiltersProps = {
   values: JobBoardParams;
   onChange: (patch: Partial<JobBoardParams>) => void;
@@ -67,6 +74,14 @@ export default function JobFilters({
   const selectedTypes = values.types ? values.types.split(',') : [];
   const salary = Number(values.salary) || 0;
 
+  const activeCount =
+    (values.keyword ? 1 : 0) +
+    (values.location ? 1 : 0) +
+    selectedTypes.length +
+    (salary > 0 ? 1 : 0) +
+    (values.experience ? 1 : 0) +
+    (values.datePosted ? 1 : 0);
+
   const toggleType = (type: string, checked: boolean) => {
     const next = checked
       ? [...selectedTypes, type]
@@ -75,12 +90,29 @@ export default function JobFilters({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2"><Filter aria-hidden="true" /> Filters</CardTitle>
-        <CardDescription>Changes apply as you type and are saved in the URL.</CardDescription>
+    <Card className="shadow-elev-1">
+      <CardHeader className="gap-1 border-b p-4 pb-3">
+        <CardTitle className="flex items-center justify-between gap-2 text-base font-semibold">
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            Filters
+          </span>
+          {activeCount > 0 && (
+            <Badge
+              variant="secondary"
+              className="border border-border px-2 py-0.5 text-[11px] font-semibold"
+              aria-label={`${activeCount} active filter${activeCount === 1 ? '' : 's'}`}
+            >
+              {activeCount}
+            </Badge>
+          )}
+        </CardTitle>
+        <CardDescription className="text-xs">
+          Changes apply as you type and are saved in the URL.
+        </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+
+      <CardContent className="space-y-5 p-4">
         <div className="space-y-2">
           <Label htmlFor={`${idPrefix}-keyword`}>Keyword</Label>
           <SearchInput
@@ -91,6 +123,7 @@ export default function JobFilters({
             onValueChange={(keyword) => onChange({ keyword, page: '1' })}
           />
         </div>
+
         <div className="space-y-2">
           <Label htmlFor={`${idPrefix}-location`}>Location</Label>
           <SearchInput
@@ -101,64 +134,85 @@ export default function JobFilters({
             onValueChange={(location) => onChange({ location, page: '1' })}
           />
         </div>
-        <fieldset className="space-y-4">
-          <legend className="text-sm font-medium">Job Type</legend>
-          <div className="space-y-2">
+
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm font-medium">Job Type</legend>
+          <div className="grid grid-cols-2 gap-x-2">
             {JOB_TYPES.map((type) => {
               const id = `${idPrefix}-${type.toLowerCase()}`;
               return (
-                <div key={type} className="flex items-center space-x-2">
+                <div key={type} className="flex items-center gap-2">
                   <Checkbox
                     id={id}
                     checked={selectedTypes.includes(type)}
                     onCheckedChange={(checked) => toggleType(type, checked === true)}
                   />
-                  <Label htmlFor={id} className="min-h-11 flex items-center">{type}</Label>
+                  <Label
+                    htmlFor={id}
+                    className="flex min-h-10 flex-1 cursor-pointer items-center text-sm font-normal"
+                  >
+                    {type}
+                  </Label>
                 </div>
               );
             })}
           </div>
         </fieldset>
+
         <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-salary`}>Minimum salary</Label>
+          <div className="flex items-baseline justify-between gap-2">
+            <Label htmlFor={`${idPrefix}-salary`}>Minimum salary</Label>
+            <span className="text-xs font-semibold tabular-nums text-foreground">
+              {salary > 0 ? `GH₵${salary}k+` : 'Any'}
+            </span>
+          </div>
           <Slider
             id={`${idPrefix}-salary`}
+            aria-label="Minimum salary in thousands of Ghana cedis"
             value={[salary]}
             max={200}
             step={1}
             onValueChange={([next]) => onChange({ salary: String(next), page: '1' })}
           />
-          <div className="flex justify-between text-sm text-muted-foreground">
+          <div className="flex justify-between text-[11px] text-muted-foreground">
             <span>Any salary</span>
-            <span>{salary === 0 ? 'GH₵200k+' : `GH₵${salary}k+`}</span>
+            <span>GH₵200k+</span>
           </div>
         </div>
+
         <div className="space-y-2">
           <Label htmlFor={`${idPrefix}-experience`}>Experience Level</Label>
           <Select
-            value={values.experience}
-            onValueChange={(experience) => onChange({ experience, page: '1' })}
+            value={values.experience || ANY_VALUE}
+            onValueChange={(experience) =>
+              onChange({ experience: experience === ANY_VALUE ? '' : experience, page: '1' })
+            }
           >
             <SelectTrigger id={`${idPrefix}-experience`}>
               <SelectValue placeholder="All levels" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value={ANY_VALUE}>All levels</SelectItem>
               <SelectItem value="entry">Entry-level</SelectItem>
               <SelectItem value="mid">Mid-level</SelectItem>
               <SelectItem value="senior">Senior-level</SelectItem>
             </SelectContent>
           </Select>
         </div>
+
         <div className="space-y-2">
           <Label htmlFor={`${idPrefix}-date-posted`}>Date Posted</Label>
           <Select
-            value={values.datePosted}
-            onValueChange={(datePosted) => onChange({ datePosted, page: '1' })}
+            value={values.datePosted || ANY_VALUE}
+            onValueChange={(datePosted) =>
+              onChange({ datePosted: datePosted === ANY_VALUE ? '' : datePosted, page: '1' })
+            }
           >
             <SelectTrigger id={`${idPrefix}-date-posted`}>
               <SelectValue placeholder="Any time" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value={ANY_VALUE}>Any time</SelectItem>
               <SelectItem value="day">Last 24 hours</SelectItem>
               <SelectItem value="week">Last 7 days</SelectItem>
               <SelectItem value="month">Last 30 days</SelectItem>
@@ -166,8 +220,15 @@ export default function JobFilters({
           </Select>
         </div>
       </CardContent>
-      <CardFooter>
-        <Button className="w-full min-h-11" variant="outline" onClick={onReset}>
+
+      <CardFooter className="border-t p-4">
+        <Button
+          className="w-full min-h-11"
+          variant="outline"
+          onClick={onReset}
+          disabled={activeCount === 0}
+        >
+          <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
           Reset all filters
         </Button>
       </CardFooter>
