@@ -1,208 +1,204 @@
-
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import dynamic from 'next/dynamic';
-import { DUMMY_JOBS, DUMMY_APPLICANTS } from '@/lib/data';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { AlertCircle, ArrowRight, BriefcaseBusiness, Plus, RefreshCw, Users, UserRoundCheck, UserRoundPlus } from 'lucide-react';
+import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ArrowRight, Briefcase, CheckCircle2, Clock3, FileText, UserCheck, Users, PlusCircle, RefreshCw, XCircle } from 'lucide-react';
-import KpiCard, { KpiCardSkeleton } from './components/kpi-card';
-import ActivityFeed from './components/activity-feed';
-import ExpiringJobs from './components/expiring-jobs';
-import { Skeleton } from '@/components/ui/skeleton';
-import { WidgetErrorBoundary } from '@/components/shared/widget-error-boundary';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-const HiringFunnelChart = dynamic(() => import('@/app/employer/components/hiring-funnel-chart'), {
-    ssr: false,
-    loading: () => <Skeleton className="h-[400px] w-full" />,
-});
+type EmployerJob = {
+  id: string;
+  title: string;
+  slug: string;
+  status: string;
+  applicantCount: number;
+};
 
-/** Semantic status badge: colour plus icon and text, never colour alone. */
-function statusBadge(status: string) {
-  if (['Hired', 'Offer', 'Shortlisted'].includes(status)) {
-    return { variant: 'success' as const, Icon: CheckCircle2 };
-  }
-  if (status === 'Rejected') {
-    return { variant: 'danger' as const, Icon: XCircle };
-  }
-  return { variant: 'info' as const, Icon: Clock3 };
+type Applicant = {
+  id: string;
+  status: string;
+  appliedDate: string;
+  applicant: { id: string; name: string; email: string; avatar: string | null } | null;
+  job: { title: string };
+};
+
+function displayStatus(status: string) {
+  return status.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-
 export default function EmployerDashboard() {
-  const router = useRouter();
-  const [isClient, setIsClient] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState('');
+  const [jobs, setJobs] = useState<EmployerJob[]>([]);
+  const [applicants, setApplicants] = useState<Applicant[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setIsClient(true);
-    setLastUpdated(new Date().toLocaleTimeString());
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const client = await getAuthClient() as { getSession: (...args: unknown[]) => Promise<unknown> };
+      const token = await resolveNeonJwt(client);
+      if (!token) throw new Error('Your session could not be verified. Please sign in again.');
+
+      const headers = { Authorization: `Bearer ${token}` };
+      const [jobsResponse, applicantsResponse] = await Promise.all([
+        fetch('/api/employer/jobs', { headers, cache: 'no-store' }),
+        fetch('/api/applications?scope=company', { headers, cache: 'no-store' }),
+      ]);
+      if (!jobsResponse.ok || !applicantsResponse.ok) {
+        const response = !jobsResponse.ok ? jobsResponse : applicantsResponse;
+        if (response.status === 401 || response.status === 403) {
+          throw new Error('Your session has expired or does not have employer access.');
+        }
+        throw new Error('Some hiring information could not be loaded. Please try again.');
+      }
+
+      const [jobData, applicantData] = await Promise.all([jobsResponse.json(), applicantsResponse.json()]);
+      setJobs(jobData.items ?? []);
+      setApplicants(applicantData.items ?? []);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Could not load your employer dashboard.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const handleRefresh = () => {
-    setIsRefreshing(true);
-    router.refresh();
-    setLastUpdated(new Date().toLocaleTimeString());
-    window.setTimeout(() => setIsRefreshing(false), 700);
-  };
+  useEffect(() => {
+    void loadDashboard();
+  }, [loadDashboard]);
 
-  // Assuming this employer is Innovate Inc. for demo purposes
-  const employerJobs = DUMMY_JOBS.filter(job => job.company.id === '1');
-  const employerJobIds = employerJobs.map(j => j.id);
-  const employerApplicants = DUMMY_APPLICANTS.filter(a => employerJobIds.includes(a.jobId));
-  
-  const recentApplicants = employerApplicants.slice(0, 5);
-  const interviewsScheduled = employerApplicants.filter(a => a.status === 'Interview').length;
-  const hiredCount = employerApplicants.filter(a => a.status === 'Hired').length;
+  const activeJobs = useMemo(() => jobs.filter((job) => job.status === 'active').length, [jobs]);
+  const interviews = useMemo(
+    () => applicants.filter((application) => application.status === 'INTERVIEW').length,
+    [applicants],
+  );
+  const hired = useMemo(
+    () => applicants.filter((application) => application.status === 'HIRED').length,
+    [applicants],
+  );
+  const recentApplicants = applicants.slice(0, 6);
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 className="font-headline text-3xl font-bold">Employer Dashboard</h1>
-            <p className="text-muted-foreground">Welcome back, Innovate Inc. Here's your hiring overview.</p>
-            {lastUpdated && (
-              <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">Last updated: {lastUpdated}</p>
-            )}
+          <p className="text-sm font-medium text-muted-foreground">Employer workspace</p>
+          <h1 className="mt-1 font-headline text-3xl font-bold">Hiring overview</h1>
+          <p className="mt-2 text-muted-foreground">Manage your job listings and review candidates.</p>
         </div>
-        <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
-              <RefreshCw className={isRefreshing ? 'mr-2 animate-spin' : 'mr-2'} />
-              Refresh
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => void loadDashboard()} disabled={loading}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </Button>
+          <Button asChild variant="outline"><Link href="/employer/applicants">View applicants</Link></Button>
+          <Button asChild><Link href="/employer/jobs/new"><Plus className="mr-2 h-4 w-4" /> Post a job</Link></Button>
+        </div>
+      </header>
+
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Hiring data unavailable</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>{error}</span>
+            <Button size="sm" variant="outline" onClick={() => void loadDashboard()}>Try again</Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <section aria-label="Hiring totals" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: 'Active jobs', value: activeJobs, icon: BriefcaseBusiness, href: '/employer/jobs' },
+          { label: 'Applicants', value: applicants.length, icon: Users, href: '/employer/applicants' },
+          { label: 'Interviews', value: interviews, icon: UserRoundCheck, href: '/employer/applicants' },
+          { label: 'Hired', value: hired, icon: UserRoundPlus, href: '/employer/applicants' },
+        ].map(({ label, value, icon: Icon, href }) => (
+          <Card key={label}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
+              <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-semibold">
+                {loading ? <span className="inline-block h-9 w-20 animate-pulse rounded bg-muted" /> : value}
+              </p>
+              <Link href={href} className="mt-3 inline-flex items-center gap-1 text-sm text-primary hover:underline">
+                View details <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <div>
+              <CardTitle>Your job listings</CardTitle>
+              <CardDescription>Current status and candidate activity.</CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/employer/jobs">Manage jobs <ArrowRight className="ml-1 h-4 w-4" /></Link>
             </Button>
-            <Button asChild variant="outline"><Link href="/employer/applicants"><Users /> View Applicants</Link></Button>
-            <Button asChild><Link href="/employer/jobs/new"><PlusCircle /> Post a New Job</Link></Button>
-        </div>
-      </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!loading && jobs.length === 0 ? (
+              <div className="rounded-lg border border-dashed p-6 text-center">
+                <p className="font-medium">No job listings yet</p>
+                <p className="mt-1 text-sm text-muted-foreground">Create a listing to start receiving applications.</p>
+                <Button asChild size="sm" className="mt-4"><Link href="/employer/jobs/new">Post your first job</Link></Button>
+              </div>
+            ) : jobs.slice(0, 6).map((job) => (
+              <div key={job.id} className="flex flex-wrap items-center justify-between gap-3 border-b pb-3 last:border-0 last:pb-0">
+                <div className="min-w-0">
+                  <Link href={`/employer/jobs/${job.id}/edit`} className="font-medium hover:text-primary hover:underline">{job.title}</Link>
+                  <p className="text-sm text-muted-foreground">{job.applicantCount} applicant{job.applicantCount === 1 ? '' : 's'}</p>
+                </div>
+                <Badge variant={job.status === 'active' ? 'success' : 'outline'}>{displayStatus(job.status)}</Badge>
+              </div>
+            ))}
+            {loading && <div className="h-40 animate-pulse rounded bg-muted" />}
+          </CardContent>
+        </Card>
 
-      {/* KPI Cards */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        {!isClient ? (
-            <>
-                <KpiCardSkeleton />
-                <KpiCardSkeleton />
-                <KpiCardSkeleton />
-                <KpiCardSkeleton />
-            </>
-        ) : (
-            <>
-                <KpiCard
-                  title="Active Jobs"
-                  value={employerJobs.length.toString()}
-                  trend="+2 this month"
-                  icon={<Briefcase />}
-                />
-                <KpiCard
-                  title="Total Applicants"
-                  value={employerApplicants.length.toString()}
-                  trend="+12 this week"
-                  icon={<Users />}
-                />
-                <KpiCard
-                  title="Interviews"
-                  value={interviewsScheduled.toString()}
-                  trend="2 new today"
-                  icon={<UserCheck />}
-                />
-                <KpiCard
-                  title="Hired"
-                  value={hiredCount.toString()}
-                  trend="+1 this month"
-                  icon={<FileText />}
-                />
-            </>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Main Content */}
-        <div className="lg:col-span-8 space-y-6">
-            <WidgetErrorBoundary title="Hiring funnel unavailable">
-              <HiringFunnelChart />
-            </WidgetErrorBoundary>
-            <WidgetErrorBoundary title="Recent applicants unavailable">
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
-                    <div>
-                        <CardTitle>Recent Applicants</CardTitle>
-                        <CardDescription>New candidates for your review.</CardDescription>
-                    </div>
-                    <Button asChild variant="outline">
-                        <Link href="/employer/applicants">View All <ArrowRight className="ml-2 h-4 w-4"/></Link>
-                    </Button>
-                </CardHeader>
-                <CardContent>
-                <Table>
-                    <TableHeader>
-                    <TableRow>
-                        <TableHead>Candidate</TableHead>
-                        <TableHead>Applied For</TableHead>
-                        <TableHead>Skill Match</TableHead>
-                        <TableHead>Status</TableHead>
-                    </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                    {recentApplicants.map((applicant) => {
-                        const job = DUMMY_JOBS.find(j => j.id === applicant.jobId);
-                        const avatar = PlaceHolderImages.find(p => p.id === applicant.avatar);
-                        return (
-                        <TableRow key={applicant.id}>
-                            <TableCell>
-                            <div className="flex items-center gap-3">
-                                <Avatar>
-                                {avatar && <AvatarImage src={avatar.imageUrl} />}
-                                <AvatarFallback>{applicant.name.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                                <div>
-                                <p className="font-medium">{applicant.name}</p>
-                                <p className="text-sm text-muted-foreground">{applicant.email}</p>
-                                </div>
-                            </div>
-                            </TableCell>
-                            <TableCell>{job?.title}</TableCell>
-                            <TableCell>
-                            <Badge variant={applicant.skillMatch > 85 ? 'success' : 'secondary'}>
-                                {applicant.skillMatch}%
-                            </Badge>
-                            </TableCell>
-                            <TableCell>
-                            {(() => {
-                              const { variant, Icon } = statusBadge(applicant.status);
-                              return (
-                                <Badge variant={variant}>
-                                  <Icon className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                                  {applicant.status}
-                                </Badge>
-                              );
-                            })()}
-                            </TableCell>
-                        </TableRow>
-                        );
-                    })}
-                    </TableBody>
-                </Table>
-                </CardContent>
-            </Card>
-            </WidgetErrorBoundary>
-        </div>
-
-        {/* Sidebar Content */}
-        <div className="lg:col-span-4 space-y-6">
-            <WidgetErrorBoundary title="Activity feed unavailable">
-              <ActivityFeed />
-            </WidgetErrorBoundary>
-            <WidgetErrorBoundary title="Expiring jobs unavailable">
-              <ExpiringJobs />
-            </WidgetErrorBoundary>
-        </div>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <div>
+              <CardTitle>Recent applicants</CardTitle>
+              <CardDescription>Latest applications across your job listings.</CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/employer/applicants">Review all <ArrowRight className="ml-1 h-4 w-4" /></Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!loading && applicants.length === 0 ? (
+              <div className="rounded-lg border border-dashed p-6 text-center">
+                <p className="font-medium">No applicants yet</p>
+                <p className="mt-1 text-sm text-muted-foreground">Applications will appear here when candidates apply.</p>
+              </div>
+            ) : recentApplicants.map((application) => (
+              <div key={application.id} className="flex items-center justify-between gap-3 border-b pb-3 last:border-0 last:pb-0">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar>
+                    <AvatarImage src={application.applicant?.avatar ?? undefined} alt="" />
+                    <AvatarFallback>{application.applicant?.name?.slice(0, 1) ?? 'C'}</AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{application.applicant?.name ?? 'Candidate'}</p>
+                    <p className="truncate text-sm text-muted-foreground">{application.job.title}</p>
+                  </div>
+                </div>
+                <Badge variant="outline">{displayStatus(application.status)}</Badge>
+              </div>
+            ))}
+            {loading && <div className="h-40 animate-pulse rounded bg-muted" />}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

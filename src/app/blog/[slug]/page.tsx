@@ -1,4 +1,3 @@
-import { DUMMY_BLOG_POSTS } from '@/lib/data';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { notFound } from 'next/navigation';
@@ -11,6 +10,9 @@ import SocialShareButtons from '@/components/shared/social-share-buttons';
 import ClientSideDate from '@/components/shared/client-side-date';
 import DOMPurify from 'isomorphic-dompurify';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
+import { and, desc, eq, ne } from 'drizzle-orm';
+import { blogPosts, db, ensureDb, users } from '@/db';
+import type { BlogPost } from '@/lib/types';
 
 interface BlogPostPageProps {
   params: { slug: string };
@@ -18,17 +20,62 @@ interface BlogPostPageProps {
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = params;
-  const postData = DUMMY_BLOG_POSTS.find((p) => p.slug === slug);
+  await ensureDb();
+  const [postRow] = await db
+    .select({ post: blogPosts, author: users })
+    .from(blogPosts)
+    .innerJoin(users, eq(blogPosts.authorId, users.id))
+    .where(and(eq(blogPosts.slug, slug), eq(blogPosts.status, 'Published')))
+    .limit(1);
 
-  if (!postData) {
+  if (!postRow) {
     notFound();
   }
+
+  const postData: BlogPost = {
+    id: postRow.post.id,
+    slug: postRow.post.slug,
+    title: postRow.post.title,
+    content: postRow.post.content,
+    excerpt: postRow.post.excerpt ?? '',
+    image: postRow.post.image ?? 'latest-news-bg',
+    date: (postRow.post.publishedAt ?? postRow.post.createdAt).toISOString(),
+    author: {
+      id: postRow.author.id,
+      name: postRow.author.name,
+      email: postRow.author.email,
+      avatar: postRow.author.avatar ?? '',
+      role: postRow.author.role,
+    },
+    status: 'Published',
+  };
   
   const postImage = PlaceHolderImages.find((img) => img.id === postData.image);
   const authorAvatar = PlaceHolderImages.find((img) => img.id === postData.author.avatar);
 
   const post = postData;
   const sanitizedContent = DOMPurify.sanitize(post.content);
+
+  // Related posts must be real, published rows: the old hardcoded demo slugs
+  // linked to articles that do not exist and landed on the 404 page.
+  const relatedRows = await db
+    .select()
+    .from(blogPosts)
+    .where(and(eq(blogPosts.status, 'Published'), ne(blogPosts.id, postRow.post.id)))
+    .orderBy(desc(blogPosts.publishedAt))
+    .limit(3);
+
+  const relatedPosts: BlogPost[] = relatedRows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    content: row.content,
+    excerpt: row.excerpt ?? '',
+    image: row.image ?? 'latest-news-bg',
+    date: (row.publishedAt ?? row.createdAt).toISOString(),
+    author: post.author,
+    status: 'Published',
+  }));
   
   const tags = ['React', 'Web Development', 'Career', 'Interview Tips'];
 
@@ -97,7 +144,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 </Card>
                 <Card>
                      <CardContent className="p-6">
-                        <RelatedPosts currentPostId={post.id} />
+                        <RelatedPosts posts={relatedPosts} />
                     </CardContent>
                 </Card>
             </aside>

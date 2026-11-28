@@ -147,17 +147,18 @@ export async function syncUser(
   const updates: Partial<typeof users.$inferInsert> = {};
   const name = asText(input.name);
   const firstName = asText(input.firstName);
-  const lastName = asText(input.lastName);
+  const lastName = typeof input.lastName === 'string' ? input.lastName.trim() : undefined;
   const avatar = asText(input.avatar);
-  const professionalTitle = asText(input.professionalTitle);
+  const professionalTitle =
+    typeof input.professionalTitle === 'string' ? input.professionalTitle.trim() : undefined;
   const profileData = asProfileData(input.profileData);
   const role = asSelfServiceRole(input.role);
 
   if (name) updates.name = name;
   if (firstName) updates.firstName = firstName;
-  if (lastName) updates.lastName = lastName;
+  if (lastName !== undefined) updates.lastName = lastName || null;
   if (avatar) updates.avatar = avatar;
-  if (professionalTitle) updates.professionalTitle = professionalTitle;
+  if (professionalTitle !== undefined) updates.professionalTitle = professionalTitle || null;
   if (profileData) updates.profileData = profileData;
   // Never let a user demote themselves through the profile form.
   if (role && user.role !== 'admin') updates.role = role;

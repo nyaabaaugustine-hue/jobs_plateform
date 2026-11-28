@@ -8,8 +8,8 @@ import { Button } from './ui/button';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
-export default function LatestNews({ posts }: { posts: BlogPost[] }) {
-  const displayPosts = posts.slice(0, 3);
+export default function LatestNews({ posts }: { posts: BlogPost[] | null }) {
+  const displayPosts = posts?.slice(0, 3) ?? [];
   const bgImage = PlaceHolderImages.find((p) => p.id === 'latest-news-bg');
 
   return (
@@ -28,6 +28,15 @@ export default function LatestNews({ posts }: { posts: BlogPost[] }) {
           <h2 className="font-headline text-[48px] font-black text-foreground leading-tight">Our News and Stories</h2>
         </div>
         
+        {posts === null ? (
+          <p role="status" className="rounded-xl border border-border bg-card/80 p-6 text-center text-muted-foreground">
+            Articles are temporarily unavailable. Please try again shortly.
+          </p>
+        ) : displayPosts.length === 0 ? (
+          <p className="rounded-xl border border-border bg-card/80 p-6 text-center text-muted-foreground">
+            No articles have been published yet.
+          </p>
+        ) : (
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-3">
           {displayPosts.map((post, index) => (
               <div key={post.id} className="animate-in fade-in slide-in-from-bottom-4 duration-500" style={{ animationDelay: `${index * 100}ms` }}>
@@ -35,6 +44,7 @@ export default function LatestNews({ posts }: { posts: BlogPost[] }) {
               </div>
             ))}
         </div>
+        )}
         
         <div className="mt-12 text-center">
             <Button asChild size="lg" variant="outline" className="rounded-xl border-border text-foreground bg-background/50 backdrop-blur-sm hover:bg-secondary transition-all px-12 h-14 font-bold">

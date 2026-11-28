@@ -6,13 +6,13 @@
  */
 import 'dotenv/config';
 import { sql } from 'drizzle-orm';
-import { db, ensureDb } from './index';
-import { seed } from './seed';
+import { db, migrateDatabase } from './index';
+import { seed, seedIfEmpty } from './seed';
 
 const force = process.argv.includes('--force');
 
 async function main(): Promise<void> {
-  await ensureDb();
+  await migrateDatabase();
 
   if (force) {
     await db.execute(sql`
@@ -32,6 +32,8 @@ async function main(): Promise<void> {
       restart identity cascade
     `);
     await seed();
+  } else {
+    await seedIfEmpty();
   }
 
   const [{ count }] = await db

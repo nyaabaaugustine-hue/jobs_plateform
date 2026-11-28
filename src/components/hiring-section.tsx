@@ -11,9 +11,9 @@ export default function HiringSection() {
   const hiringImage = PlaceHolderImages.find((p) => p.id === 'hiring-main');
   
   const benefits = [
-    'Explore a vast pool of qualified candidates.',
-    'Post job openings quickly and easily.',
-    'Utilize AI to match with the perfect hire.',
+    'Explore company profiles and current job listings.',
+    'Compare employer plans before you get started.',
+    'Review applications from the employer workspace.',
   ];
 
   return (
@@ -28,10 +28,10 @@ export default function HiringSection() {
               className="flex flex-col space-y-8"
             >
                 <h2 className="text-4xl font-extrabold tracking-tight !leading-tight text-foreground sm:text-5xl lg:text-6xl">
-                  Corporate Training & Development Market Research Strategy
+                  Build your team with confidence
                 </h2>
                 <p className="text-lg font-medium text-muted-foreground max-w-xl">
-                  Discover qualified professionals ready to bring your projects to life. Over 4,500+ employers trust our platform to find the best developers in the ecosystem.
+                  Explore employer tools, company profiles, and current opportunities in one place.
                 </p>
                 <ul className="space-y-4">
                     {benefits.map((benefit, index) => (
@@ -54,7 +54,7 @@ export default function HiringSection() {
                       size="lg" 
                       className="bg-primary text-primary-foreground font-black hover:brightness-110 transition-all active:scale-95 rounded-xl px-8"
                     >
-                      <Link href="/employer/jobs/new">Post a Job</Link>
+                      <Link href="/companies">Browse Companies</Link>
                     </Button>
                     <Button 
                       asChild 

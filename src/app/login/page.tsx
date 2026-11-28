@@ -175,7 +175,10 @@ export default function LoginPage() {
       footer={
         <>
           Don&apos;t have an account?{' '}
-          <Link href="/register" className="font-semibold text-primary hover:underline">
+          <Link
+            href={returnTo ? `/register?next=${encodeURIComponent(returnTo)}` : '/register'}
+            className="font-semibold text-primary hover:underline"
+          >
             Create one
           </Link>
         </>

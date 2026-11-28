@@ -1,6 +1,8 @@
 import { and, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { companies, db, ensureDb, jobs, users } from '@/db';
+import { authErrorResponse, requireCapability } from '@/lib/authz';
+import { canManageJob, jobMutationSchema, jobSlug, resolveJobCompany, shapeManagedJob } from '@/lib/job-management';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,7 +14,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * Everything returned here comes from Neon Postgres.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: { id: string } },
 ) {
   const key = decodeURIComponent(params.id ?? '').trim();
@@ -21,6 +23,11 @@ export async function GET(
   }
 
   try {
+    const manage = new URL(request.url).searchParams.get('manage') === 'true';
+    if (manage && !UUID_RE.test(key)) {
+      return NextResponse.json({ error: 'A valid job id is required for management.' }, { status: 400 });
+    }
+    const context = manage ? await requireCapability(request, 'jobs:write') : null;
     await ensureDb();
 
     const [row] = await db
@@ -32,12 +39,10 @@ export async function GET(
       .from(jobs)
       .innerJoin(companies, eq(jobs.companyId, companies.id))
       .leftJoin(users, eq(jobs.employerId, users.id))
-      .where(
-        and(
-          UUID_RE.test(key) ? eq(jobs.id, key) : eq(jobs.slug, key),
-          eq(jobs.status, 'active'),
-        ),
-      )
+      .where(and(
+        UUID_RE.test(key) ? eq(jobs.id, key) : eq(jobs.slug, key),
+        ...(manage ? [] : [eq(jobs.status, 'active')]),
+      ))
       .limit(1);
 
     if (!row) {
@@ -45,6 +50,12 @@ export async function GET(
     }
 
     const { job, company } = row;
+    if (context && !canManageJob(context, job, company)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    if (manage) {
+      return NextResponse.json({ item: shapeManagedJob(job, company) });
+    }
 
     return NextResponse.json({
       item: {
@@ -77,7 +88,119 @@ export async function GET(
       },
     });
   } catch (error) {
+    const { status, body } = authErrorResponse(error);
+    if (status !== 500) return NextResponse.json(body, { status });
     console.error('[api/jobs/[id]] failed:', error);
     return NextResponse.json({ error: 'Could not load the job.' }, { status: 500 });
+  }
+}
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: { id: string } },
+) {
+  try {
+    const context = await requireCapability(request, 'jobs:write');
+    if (!UUID_RE.test(params.id)) {
+      return NextResponse.json({ error: 'A valid job id is required.' }, { status: 400 });
+    }
+    await ensureDb();
+    const body = await request.json().catch(() => null);
+    const parsed = jobMutationSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Check the job details and try again.', issues: parsed.error.issues },
+        { status: 400 },
+      );
+    }
+
+    const [existing] = await db
+      .select({ job: jobs, company: companies })
+      .from(jobs)
+      .innerJoin(companies, eq(jobs.companyId, companies.id))
+      .where(eq(jobs.id, params.id))
+      .limit(1);
+    if (!existing) return NextResponse.json({ error: 'Job not found.' }, { status: 404 });
+    if (!canManageJob(context, existing.job, existing.company)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const company = parsed.data.companyId
+      ? await resolveJobCompany(context, parsed.data.companyId)
+      : existing.company;
+    if (!company) {
+      return NextResponse.json({ error: 'Select a valid company for this listing.' }, { status: 400 });
+    }
+    if (
+      parsed.data.status === 'active' &&
+      parsed.data.expiresAt &&
+      new Date(parsed.data.expiresAt) <= new Date()
+    ) {
+      return NextResponse.json({ error: 'An active listing must have a future closing date.' }, { status: 400 });
+    }
+
+    const [job] = await db
+      .update(jobs)
+      .set({
+        title: parsed.data.title,
+        slug: parsed.data.title === existing.job.title && company.id === existing.company.id
+          ? existing.job.slug
+          : jobSlug(parsed.data.title, company.slug),
+        description: parsed.data.description,
+        requirements: parsed.data.requirements || null,
+        companyId: company.id,
+        employerId: context.isAdmin ? company.employerId ?? context.user.id : context.user.id,
+        location: parsed.data.location,
+        type: parsed.data.type,
+        experienceLevel: parsed.data.experienceLevel,
+        salaryRange: parsed.data.salaryRange || null,
+        skills: parsed.data.skills,
+        isUrgent: parsed.data.isUrgent,
+        status: parsed.data.status,
+        category: parsed.data.category || null,
+        expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
+        updatedAt: new Date(),
+      })
+      .where(eq(jobs.id, params.id))
+      .returning();
+
+    return NextResponse.json({ item: shapeManagedJob(job, company) });
+  } catch (error) {
+    const { status, body } = authErrorResponse(error);
+    if (status === 500) console.error('[api/jobs/[id]] PATCH failed:', error);
+    return NextResponse.json(body, { status });
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: { id: string } },
+) {
+  try {
+    const context = await requireCapability(request, 'jobs:write');
+    if (!UUID_RE.test(params.id)) {
+      return NextResponse.json({ error: 'A valid job id is required.' }, { status: 400 });
+    }
+    await ensureDb();
+    const [existing] = await db
+      .select({ job: jobs, company: companies })
+      .from(jobs)
+      .innerJoin(companies, eq(jobs.companyId, companies.id))
+      .where(eq(jobs.id, params.id))
+      .limit(1);
+    if (!existing) return NextResponse.json({ error: 'Job not found.' }, { status: 404 });
+    if (!canManageJob(context, existing.job, existing.company)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    await db
+      .update(jobs)
+      .set({ status: 'archived', updatedAt: new Date() })
+      .where(eq(jobs.id, params.id));
+    return NextResponse.json({ ok: true, archived: true });
+  } catch (error) {
+    const { status, body } = authErrorResponse(error);
+    if (status === 500) console.error('[api/jobs/[id]] DELETE failed:', error);
+    return NextResponse.json(body, { status });
   }
 }

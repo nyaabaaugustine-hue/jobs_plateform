@@ -21,9 +21,6 @@ function companyInitials(name: string) {
 
 export default function JobCard({ job }: JobCardProps) {
   const companyLogo = PlaceHolderImages.find((img) => img.id === job.company.logo);
-  // Only surface a match score when the backend actually supplies one. The
-  // previous `|| 85` fallback stamped a fabricated score on every card.
-  const matchScore = typeof job.aiPriorityScore === 'number' ? job.aiPriorityScore : null;
   const postedAt = new Date(job.postedDate).getTime();
   const isNew = Number.isFinite(postedAt) && Date.now() - postedAt <= 48 * 60 * 60 * 1000;
 
@@ -89,11 +86,6 @@ export default function JobCard({ job }: JobCardProps) {
               New
             </Badge>
           )}
-          {matchScore !== null && (
-            <Badge variant="secondary" className="bg-gold-ink/10 text-gold-ink border-none font-bold px-2 py-0.5">
-              {matchScore}% Match
-            </Badge>
-          )}
           <Badge variant="outline" className="border-border text-muted-foreground font-bold px-2 py-0.5 bg-secondary">
             {job.type}
           </Badge>
@@ -110,11 +102,16 @@ export default function JobCard({ job }: JobCardProps) {
           <div className="space-y-2 pt-2">
             <h4 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Top Skills</h4>
             <div className="flex flex-wrap gap-1.5">
-              {job.skills.map(skill => (
+              {job.skills.slice(0, 5).map(skill => (
                 <Badge key={skill} variant="secondary" className="bg-secondary border border-border text-secondary-foreground text-[11px] font-bold px-3 py-1 rounded-md">
                   {skill}
                 </Badge>
               ))}
+              {job.skills.length > 5 && (
+                <span className="self-center text-xs text-muted-foreground">
+                  +{job.skills.length - 5} more
+                </span>
+              )}
             </div>
           </div>
         )}
@@ -125,7 +122,9 @@ export default function JobCard({ job }: JobCardProps) {
           <div className="flex items-baseline gap-1">
             {/* Render the salary string verbatim: it may be a range, a single
                 figure, or already carry its cadence, so splitting it was lossy. */}
-            <span className="text-[15px] font-black text-foreground">{job.salaryRange}</span>
+            <span className="text-[15px] font-black text-foreground">
+              {job.salaryRange || 'Salary not listed'}
+            </span>
           </div>
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground mt-1">
             <Clock className="h-3.5 w-3.5" />
@@ -135,7 +134,7 @@ export default function JobCard({ job }: JobCardProps) {
         {/* Kept above the stretched title link so "Apply Now" stays a distinct target. */}
         <Button asChild variant="default" size="sm" className="relative z-10 bg-primary text-primary-foreground hover:bg-primary/90 transition-all font-bold rounded-xl px-5 h-10">
           <Link href={`/jobs/${job.id}`}>
-            Apply Now
+            View details
           </Link>
         </Button>
       </CardFooter>

@@ -15,11 +15,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
+  AlertCircle,
   MoreHorizontal,
   User,
-  Download,
-  Send,
 } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
@@ -51,7 +51,6 @@ type ApplicantRow = {
   jobId: string;
   jobTitle: string;
   companyName: string;
-  experience: number;
   skillMatch: number | null;
   status: ApplicantStatus;
 };
@@ -72,7 +71,6 @@ const APPLICANT_COLUMNS = [
 const APPLICANT_SORT_ACCESSORS: SortAccessors<ApplicantRow> = {
   candidate: (applicant) => applicant.name,
   jobTitle: (applicant) => applicant.jobTitle,
-  experience: (applicant) => applicant.experience,
   skillMatch: (applicant) => applicant.skillMatch,
   status: (applicant) => applicant.status,
 };
@@ -125,6 +123,10 @@ export default function ApplicantsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [updatingIds, setUpdatingIds] = useState<string[]>([]);
+  const [reloadCount, setReloadCount] = useState(0);
   const debouncedSearchTerm = useDebouncedValue(searchTerm);
 
   // Applicants come from Neon Postgres (`GET /api/applications?scope=company`),
@@ -133,18 +135,25 @@ export default function ApplicantsPage() {
     let cancelled = false;
 
     async function load() {
+      setLoading(true);
+      setLoadError(null);
       try {
         const client = (await getAuthClient()) as {
           getSession: (...args: unknown[]) => Promise<unknown>;
         };
         const token = await resolveNeonJwt(client);
-        if (!token) return;
+        if (!token) throw new Error('Your session could not be verified. Please sign in again.');
 
         const response = await fetch('/api/applications?scope=company', {
           headers: { Authorization: `Bearer ${token}` },
           cache: 'no-store',
         });
-        if (!response.ok) return;
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            throw new Error('Your session has expired or does not have employer access.');
+          }
+          throw new Error('Could not load applicants. Please try again.');
+        }
 
         const data = (await response.json()) as {
           items?: Array<{
@@ -166,14 +175,17 @@ export default function ApplicantsPage() {
           jobId: item.jobId,
           jobTitle: item.job?.title ?? 'Role removed',
           companyName: item.job?.company?.name ?? '',
-          experience: 0,
           skillMatch: item.skillMatch ?? null,
           status: UI_STATUS_BY_DB[item.status] ?? 'New',
         }));
 
         if (!cancelled) setAllApplicants(rows);
       } catch (error) {
-        console.error('Failed to load applicants from the database', error);
+        if (!cancelled) {
+          setLoadError(error instanceof Error ? error.message : 'Could not load applicants.');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -181,48 +193,41 @@ export default function ApplicantsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadCount]);
 
-  const handleStatusChange = async (applicantId: string, newStatus: ApplicantStatus) => {
-    const previous = allApplicants;
-    setAllApplicants(allApplicants.map(app =>
-      app.id === applicantId ? { ...app, status: newStatus } : app
-    ));
-
+  const handleStatusChange = async (applicantId: string, newStatus: ApplicantStatus): Promise<boolean> => {
+    setUpdatingIds((current) => [...new Set([...current, applicantId])]);
     try {
       const client = (await getAuthClient()) as {
         getSession: (...args: unknown[]) => Promise<unknown>;
       };
       const token = await resolveNeonJwt(client);
+      if (!token) throw new Error('Your session could not be verified.');
 
       const response = await fetch(`/api/applications/${applicantId}`, {
         method: 'PATCH',
         headers: {
-          Authorization: `Bearer ${token ?? ''}`,
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ status: DB_STATUS_BY_UI[newStatus] }),
       });
 
-      if (!response.ok) throw new Error('Update rejected');
-
-      toast({
-          title: "Status Updated",
-          description: `Applicant status changed to "${newStatus}".`,
-          variant: 'vibrant'
-      });
-    } catch {
-      setAllApplicants(previous);
+      if (!response.ok) throw new Error('The server did not save this status change.');
+      setAllApplicants((current) =>
+        current.map((app) => app.id === applicantId ? { ...app, status: newStatus } : app),
+      );
+      return true;
+    } catch (error) {
       toast({
         title: 'Could not update status',
-        description: 'The change was not saved. Please try again.',
+        description: error instanceof Error ? error.message : 'The change was not saved. Please try again.',
         variant: 'destructive',
       });
+      return false;
+    } finally {
+      setUpdatingIds((current) => current.filter((id) => id !== applicantId));
     }
-  };
-
-  const handleAction = (title: string, description: string) => {
-    toast({ title, description, variant: 'vibrant' });
   };
 
   const resetFilters = () => {
@@ -252,7 +257,6 @@ export default function ApplicantsPage() {
       Email: applicant.email,
       'Applied For': applicant.jobTitle,
       Company: applicant.companyName,
-      Experience: applicant.experience > 0 ? `${applicant.experience} years` : '',
       'Skill Match': applicant.skillMatch === null ? '' : `${applicant.skillMatch}%`,
       Status: applicant.status,
     })));
@@ -302,12 +306,13 @@ export default function ApplicantsPage() {
     });
   };
 
-  const rejectSelected = () => {
-    selectedIds.forEach((id) => void handleStatusChange(id, 'Rejected'));
+  const rejectSelected = async () => {
+    const results = await Promise.all(selectedIds.map((id) => handleStatusChange(id, 'Rejected')));
+    const succeeded = results.filter(Boolean).length;
     toast({
-      title: 'Applicants rejected',
-      description: `${selectedIds.length} applicant(s) moved to Rejected.`,
-      variant: 'vibrant',
+      title: succeeded === selectedIds.length ? 'Applicants rejected' : 'Some updates failed',
+      description: `${succeeded} of ${selectedIds.length} applicant(s) moved to Rejected.`,
+      variant: succeeded === selectedIds.length ? 'vibrant' : 'destructive',
     });
     setSelectedIds([]);
     setIsRejectDialogOpen(false);
@@ -323,6 +328,17 @@ export default function ApplicantsPage() {
         <h1 className="font-headline text-3xl font-bold">All Applicants</h1>
         <p className="text-muted-foreground">Manage all candidates for your job listings.</p>
       </div>
+
+      {loadError && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Applicants could not be loaded</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>{loadError}</span>
+            <Button size="sm" variant="outline" onClick={() => setReloadCount((count) => count + 1)}>Try again</Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <Card>
         <CardHeader>
@@ -407,16 +423,6 @@ export default function ApplicantsPage() {
                      onSort={table.toggleSort}
                    />
                  )}
-                 {table.isColumnVisible('experience') && (
-                   <SortableHead
-                     label="Experience"
-                     columnKey="experience"
-                     className="text-center"
-                     sortKey={table.sortKey}
-                     sortDirection={table.sortDirection}
-                     onSort={table.toggleSort}
-                   />
-                 )}
                  {table.isColumnVisible('skillMatch') && (
                    <SortableHead
                      label="Skill Match"
@@ -471,11 +477,6 @@ export default function ApplicantsPage() {
                          <p className="text-xs text-muted-foreground">{applicant.companyName}</p>
                        </TableCell>
                      )}
-                     {table.isColumnVisible('experience') && (
-                       <TableCell className="text-center font-medium">
-                         {applicant.experience > 0 ? `${applicant.experience} yrs` : '—'}
-                       </TableCell>
-                     )}
                      {table.isColumnVisible('skillMatch') && (
                        <TableCell className="text-center">
                          <Badge variant="outline" className={cn('font-semibold', getSkillMatchBadgeClass(applicant.skillMatch ?? 0))}>
@@ -487,9 +488,9 @@ export default function ApplicantsPage() {
                        <TableCell>
                          <Select
                            value={applicant.status}
-                           onValueChange={(newStatus) => handleStatusChange(applicant.id, newStatus as ApplicantStatus)}
+                           onValueChange={(newStatus) => void handleStatusChange(applicant.id, newStatus as ApplicantStatus)}
                          >
-                         <SelectTrigger className={cn("text-xs h-8 font-medium min-w-[120px]", getStatusBadgeClass(applicant.status))}>
+                           <SelectTrigger disabled={updatingIds.includes(applicant.id)} className={cn("text-xs h-8 font-medium min-w-[120px]", getStatusBadgeClass(applicant.status))}>
                              <SelectValue />
                          </SelectTrigger>
                          <SelectContent>
@@ -512,19 +513,20 @@ export default function ApplicantsPage() {
                            <DropdownMenuItem asChild>
                              <Link href={`/candidate-profile/${applicant.userId}`}><User className="mr-2" /> View Profile</Link>
                            </DropdownMenuItem>
-                           <DropdownMenuItem onClick={() => handleAction("Downloading CV...", `Downloading CV for ${applicant.name}`)}>
-                             <Download className="mr-2" /> Download CV
-                           </DropdownMenuItem>
-                            <DropdownMenuItem asChild>
-                             <Link href={`/employer/messages`}><Send className="mr-2" /> Message Candidate</Link>
-                           </DropdownMenuItem>
                          </DropdownMenuContent>
                        </DropdownMenu>
                      </TableCell>
                    </TableRow>
                  );
                })}
-                {table.pageRows.length === 0 && (
+                {loading && (
+                  <TableRow>
+                    <TableCell colSpan={visibleColumnCount} className="py-10 text-center text-muted-foreground">
+                      Loading applicants…
+                    </TableCell>
+                  </TableRow>
+                )}
+                {!loading && !loadError && table.pageRows.length === 0 && (
                  <TableRow>
                    <TableCell colSpan={visibleColumnCount} className="text-center">
                      <NoResults message="No applicants match these filters." onReset={resetFilters} />

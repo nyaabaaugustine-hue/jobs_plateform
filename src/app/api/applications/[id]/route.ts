@@ -7,6 +7,7 @@ import {
   requireCapability,
   type AuthContext,
 } from '@/lib/authz';
+import { isUuid } from '@/lib/ids';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -44,6 +45,10 @@ export async function PATCH(
   } catch (error) {
     const { status, body } = authErrorResponse(error);
     return NextResponse.json(body, { status });
+  }
+
+  if (!isUuid(params.id)) {
+    return NextResponse.json({ error: 'A valid application id is required.' }, { status: 400 });
   }
 
   try {

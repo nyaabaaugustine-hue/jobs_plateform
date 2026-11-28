@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import SectionHeader from './shared/section-header';
+import { NoResults } from './shared/no-results';
 
 export default function FeaturedJobs({ jobs, categories }: { jobs: Job[], categories: string[] }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -25,16 +26,17 @@ export default function FeaturedJobs({ jobs, categories }: { jobs: Job[], catego
           subtitle="Explore the latest roles from top-tier tech companies."
         />
 
-        <div className="mb-12 flex justify-center flex-wrap gap-3 max-w-5xl mx-auto">
+        <div className="mb-12 flex justify-center flex-wrap gap-3 max-w-5xl mx-auto" role="group" aria-label="Filter featured jobs by category">
             {['All', ...categories].map(category => (
                 <button
                     key={category}
+                    type="button"
+                    aria-pressed={selectedCategory === category}
                     onClick={() => setSelectedCategory(category)}
                     className={cn(
-                        "rounded-full px-5 h-10 text-[11px] font-black uppercase tracking-widest transition-all duration-300 border shadow-sm ring-2 ring-gold/40",
-                        "hover:scale-105 hover:shadow-xl hover:ring-gold",
+                        "rounded-full px-5 h-10 text-[11px] font-black uppercase tracking-widest transition-colors duration-200 border shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
                         selectedCategory === category
-                            ? "bg-primary text-primary-foreground border-primary shadow-xl scale-105 ring-gold"
+                            ? "bg-primary text-primary-foreground border-primary shadow-md"
                             : "bg-secondary/80 backdrop-blur-sm text-foreground/70 hover:bg-secondary border-border"
                     )}
                 >
@@ -43,14 +45,36 @@ export default function FeaturedJobs({ jobs, categories }: { jobs: Job[], catego
             ))}
         </div>
 
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {featuredJobs.map((job, index) => (
-            <div key={job.id} className="animate-in fade-in slide-in-from-bottom-4 duration-500" style={{ animationDelay: `${index * 100}ms` }}>
-              <JobCard job={job} />
-            </div>
-          ))}
-        </div>
-        
+        {featuredJobs.length === 0 ? (
+          <NoResults
+            title={
+              selectedCategory === 'All'
+                ? 'No active jobs are featured yet'
+                : `No featured jobs in ${selectedCategory}`
+            }
+            message={
+              selectedCategory === 'All'
+                ? 'Please check back soon for new openings.'
+                : 'Try another category or browse all current openings.'
+            }
+            onReset={selectedCategory === 'All' ? undefined : () => setSelectedCategory('All')}
+            actionLabel={selectedCategory === 'All' ? 'Browse all jobs' : undefined}
+            actionHref={selectedCategory === 'All' ? '/jobs' : undefined}
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {featuredJobs.map((job, index) => (
+              <div
+                key={job.id}
+                className="animate-in fade-in slide-in-from-bottom-4 duration-500"
+                style={{ animationDelay: `${index * 100}ms` }}
+              >
+                <JobCard job={job} />
+              </div>
+            ))}
+          </div>
+        )}
+
         <div className="mt-16 text-center">
           <Button 
             asChild 
