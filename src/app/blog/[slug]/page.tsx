@@ -8,7 +8,7 @@ import { CalendarDays, Clock } from 'lucide-react';
 import RelatedPosts from '@/components/related-posts';
 import SocialShareButtons from '@/components/shared/social-share-buttons';
 import ClientSideDate from '@/components/shared/client-side-date';
-import DOMPurify from 'isomorphic-dompurify';
+import { sanitizePostHtml } from '@/lib/sanitize';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 import { and, desc, eq, ne } from 'drizzle-orm';
 import { blogPosts, db, ensureDb, users } from '@/db';
@@ -55,7 +55,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const authorAvatar = PlaceHolderImages.find((img) => img.id === postData.author.avatar);
 
   const post = postData;
-  const sanitizedContent = DOMPurify.sanitize(post.content);
+  const sanitizedContent = sanitizePostHtml(post.content);
 
   // Related posts must be real, published rows: the old hardcoded demo slugs
   // linked to articles that do not exist and landed on the 404 page.
