@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowUp, Facebook, Linkedin, Loader2, Twitter } from 'lucide-react';
 import { useState } from 'react';
 import Logo from './logo';
+import PostJobButton from './post-job-button';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { cn } from '@/lib/utils';
@@ -113,13 +114,12 @@ export default function Footer() {
             >
               <Link href="/jobs">Browse jobs</Link>
             </Button>
-            <Button
-              asChild
+            <PostJobButton
               variant="outline"
               className="h-12 rounded-xl border-white/25 bg-transparent px-6 text-sm font-semibold text-white hover:bg-white/10 hover:text-white"
             >
-              <Link href="/employer/jobs/new">Post a job</Link>
-            </Button>
+              Post a job
+            </PostJobButton>
           </div>
         </div>
 
