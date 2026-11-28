@@ -55,8 +55,9 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 /**
- * Applies pending migrations and seeds the database on first use.
- * Safe to call from every query; it only does work once per process.
+ * Ensures the database is usable before a query.
+ * Safe to call from every query; it only does work once per process, and with
+ * `DATABASE_URL` set (managed Postgres) it performs no migrations or seeds.
  */
 export function ensureDb(): Promise<void> {
   if (!globalForDb.__chapelDbInit) {
@@ -69,7 +70,15 @@ export function ensureDb(): Promise<void> {
   return globalForDb.__chapelDbInit;
 }
 
-async function bootstrap(): Promise<void> {
+/**
+ * Applies migrations (and seeds an empty PGlite database).
+ *
+ * This is a **deploy step** (`npm run db:migrate`), never request-time work for
+ * a managed Postgres: on Vercel every new instance would otherwise run DDL and
+ * seed concurrently on its first request, which is both slow (measured ~17s
+ * cold start) and unsafe.
+ */
+export async function migrateDatabase(): Promise<void> {
   const migrationsFolder = process.env.DRIZZLE_MIGRATIONS_DIR ?? './drizzle';
 
   if (process.env.DATABASE_URL?.trim()) {
@@ -79,7 +88,15 @@ async function bootstrap(): Promise<void> {
     const { migrate } = await import('drizzle-orm/pglite/migrator');
     await migrate(db as PgliteDatabase<typeof schema>, { migrationsFolder });
   }
+}
 
+async function bootstrap(): Promise<void> {
+  // Managed Postgres: the schema is provisioned by `npm run db:migrate`; a
+  // request must never pay for migrations, so this returns immediately.
+  if (process.env.DATABASE_URL?.trim()) return;
+
+  // Local PGlite is a throwaway file database, so keep it self-provisioning.
+  await migrateDatabase();
   const { seedIfEmpty } = await import('./seed');
   await seedIfEmpty();
 }

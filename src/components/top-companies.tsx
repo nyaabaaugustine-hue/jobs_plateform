@@ -21,8 +21,13 @@ export default function TopCompanies({ companies }: { companies: Company[] }) {
       <div className="relative z-10 container mx-auto max-w-7xl px-6 lg:px-12">
         <SectionHeader 
           title="Top Companies Hiring" 
-          subtitle="Direct partnerships with world-class engineering teams."
+          subtitle="Companies with active opportunities on Chapel Hill."
         />
+        {companies.length === 0 ? (
+          <p className="rounded-xl border border-border bg-card/80 p-6 text-center text-muted-foreground">
+            No companies have active job listings right now.
+          </p>
+        ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
           {companies.map((company) => {
             const companyLogo = PlaceHolderImages.find((img) => img.id === company.logo);
@@ -48,9 +53,13 @@ export default function TopCompanies({ companies }: { companies: Company[] }) {
                     </div>
                   )}
                   <h3 className="font-bold text-sm text-foreground mb-1 group-hover:text-primary transition-colors">{company.name}</h3>
-                  <div className="mb-2">
-                    <StarRating rating={company.rating || 5} />
-                  </div>
+                  {company.rating != null ? (
+                    <div className="mb-2">
+                      <StarRating rating={company.rating} />
+                    </div>
+                  ) : (
+                    <span className="mb-2 text-xs text-muted-foreground">New employer</span>
+                  )}
                   <div className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
                     <MapPin className="h-3 w-3 shrink-0" />
                     <span>{company.location}</span>
@@ -65,6 +74,7 @@ export default function TopCompanies({ companies }: { companies: Company[] }) {
             );
           })}
         </div>
+        )}
       </div>
     </section>
   );

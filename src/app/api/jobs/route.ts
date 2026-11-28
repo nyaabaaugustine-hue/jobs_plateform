@@ -1,6 +1,8 @@
 import { and, desc, eq, ilike, ne, or } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { db, ensureDb, jobs, companies } from '@/db';
+import { authErrorResponse, requireCapability } from '@/lib/authz';
+import { jobMutationSchema, jobSlug, resolveJobCompany, shapeManagedJob } from '@/lib/job-management';
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
@@ -27,7 +29,6 @@ export async function GET(request: Request) {
     const location = searchParams.get('location')?.trim();
     const type = searchParams.get('type')?.trim();
     const experience = searchParams.get('experience')?.trim();
-    // Used by the "More from this company" rail on the job detail page.
     const companyId = searchParams.get('company')?.trim();
     const limit = Math.min(
       Math.max(Number(searchParams.get('limit') ?? 20) || 20, 1),
@@ -52,7 +53,6 @@ export async function GET(request: Request) {
       );
     }
     if (companyId) conditions.push(eq(jobs.companyId, companyId));
-    // Lets a rail exclude the listing you are already on.
     const excludeId = searchParams.get('exclude')?.trim();
     if (excludeId) conditions.push(ne(jobs.id, excludeId));
 
@@ -91,6 +91,7 @@ export async function GET(request: Request) {
       skills: job.skills,
       isUrgent: job.isUrgent,
       postedDate: job.postedAt.toISOString(),
+      expiresAt: job.expiresAt?.toISOString() ?? undefined,
       employerId: job.employerId ?? undefined,
       category: job.category ?? undefined,
       aiPriorityScore: job.aiPriorityScore ?? undefined,
@@ -98,10 +99,71 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ items, count: items.length, limit, offset });
   } catch (error) {
-    console.error('[api/jobs] failed:', error);
-    return NextResponse.json(
-      { error: 'Could not load jobs.' },
-      { status: 500 },
-    );
+    console.error('[api/jobs] GET failed:', error);
+    return NextResponse.json({ error: 'Could not load jobs.' }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const context = await requireCapability(request, 'jobs:write');
+    const limitResult = await rateLimit({
+      key: `jobs:create:${context.user.id}`,
+      limit: 20,
+      windowMs: 60_000,
+    });
+    if (!limitResult.success) return tooManyRequests(limitResult);
+
+    await ensureDb();
+    const body = await request.json().catch(() => null);
+    const parsed = jobMutationSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Check the job details and try again.', issues: parsed.error.issues },
+        { status: 400 },
+      );
+    }
+
+    const company = await resolveJobCompany(context, parsed.data.companyId);
+    if (!company) {
+      return NextResponse.json(
+        { error: context.isAdmin ? 'Select a valid company for this listing.' : 'Your account is not linked to a company that can post jobs.' },
+        { status: context.isAdmin ? 400 : 403 },
+      );
+    }
+    if (
+      parsed.data.status === 'active' &&
+      parsed.data.expiresAt &&
+      new Date(parsed.data.expiresAt) <= new Date()
+    ) {
+      return NextResponse.json({ error: 'An active listing must have a future closing date.' }, { status: 400 });
+    }
+
+    const [job] = await db
+      .insert(jobs)
+      .values({
+        title: parsed.data.title,
+        slug: jobSlug(parsed.data.title, company.slug),
+        description: parsed.data.description,
+        requirements: parsed.data.requirements || null,
+        companyId: company.id,
+        employerId: context.isAdmin ? company.employerId ?? context.user.id : context.user.id,
+        location: parsed.data.location,
+        type: parsed.data.type,
+        experienceLevel: parsed.data.experienceLevel,
+        salaryRange: parsed.data.salaryRange || null,
+        skills: parsed.data.skills,
+        isUrgent: parsed.data.isUrgent,
+        status: parsed.data.status,
+        category: parsed.data.category || null,
+        expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
+      })
+      .returning();
+
+    return NextResponse.json({ item: shapeManagedJob(job, company) }, { status: 201 });
+  } catch (error) {
+    const { status, body } = authErrorResponse(error);
+    if (status === 500) console.error('[api/jobs] POST failed:', error);
+    return NextResponse.json(body, { status });
   }
 }

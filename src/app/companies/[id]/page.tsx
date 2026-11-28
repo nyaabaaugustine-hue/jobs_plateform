@@ -1,5 +1,7 @@
 
-import { DUMMY_COMPANIES, DUMMY_JOBS } from '@/lib/data';
+import { and, eq } from 'drizzle-orm';
+import { companies, db, ensureDb, jobs } from '@/db';
+import type { Company, Job } from '@/lib/types';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Building, Globe, MapPin, BadgeCheck } from 'lucide-react';
@@ -10,6 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import CompanyJobsList from './company-jobs-list';
 import CompanyHires from './company-hires';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
+import { isUuid } from '@/lib/ids';
 
 interface CompanyDetailPageProps {
   params: { id: string };
@@ -17,14 +20,59 @@ interface CompanyDetailPageProps {
 
 export default async function CompanyDetailPage({ params }: CompanyDetailPageProps) {
   const { id } = params;
-  const company = DUMMY_COMPANIES.find((c) => c.id === id);
+  // `companies.id` is a uuid column: a non-uuid segment would make Postgres
+  // raise 22P02 and surface as a 500 error boundary instead of a 404.
+  if (!isUuid(id)) {
+    notFound();
+  }
+  await ensureDb();
+  const [companyRow] = await db
+    .select()
+    .from(companies)
+    .where(eq(companies.id, id))
+    .limit(1);
 
-  if (!company) {
+  if (!companyRow) {
     notFound();
   }
 
-  const companyJobs = DUMMY_JOBS.filter((job) => job.company.id === company.id);
-  const companyJobIds = companyJobs.map(job => job.id);
+  const jobRows = await db
+    .select()
+    .from(jobs)
+    .where(and(eq(jobs.companyId, companyRow.id), eq(jobs.status, 'active')));
+
+  const company: Company = {
+    id: companyRow.id,
+    name: companyRow.name,
+    logo: companyRow.logo ?? '',
+    industry: companyRow.industry,
+    location: companyRow.location,
+    description: companyRow.description ?? '',
+    website: companyRow.website ?? '',
+    employerId: companyRow.employerId ?? '',
+    size: companyRow.size ?? undefined,
+    subscriptionTier: companyRow.subscriptionTier ?? undefined,
+    rating: companyRow.rating ?? undefined,
+    activeJobs: jobRows.length,
+  };
+
+  const companyJobs: Job[] = jobRows.map((job) => ({
+    id: job.id,
+    title: job.title,
+    description: job.description,
+    requirements: job.requirements ?? undefined,
+    company,
+    location: job.location,
+    type: job.type,
+    experienceLevel: job.experienceLevel,
+    salaryRange: job.salaryRange ?? '',
+    skills: job.skills,
+    isUrgent: job.isUrgent,
+    postedDate: job.postedAt.toISOString(),
+    employerId: job.employerId ?? undefined,
+    category: job.category ?? undefined,
+  }));
+  const companyJobIds = companyJobs.map((job) => job.id);
 
   const companyLogo = PlaceHolderImages.find((img) => img.id === company.logo);
   const companyBanner = PlaceHolderImages.find((img) => img.id === 'hiring-main');

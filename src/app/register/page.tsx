@@ -4,13 +4,24 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useNeonAuth } from '@/components/neon-auth-provider';
 import { PasswordInput } from '@/components/shared/password-input';
 import { Loader2 } from 'lucide-react';
 import { FormError } from '@/components/shared/form-error';
 import { AuthShell } from '@/components/shared/auth-shell';
+
+function safeNextPath(value: string | null): string | null {
+    if (!value || !value.startsWith('/') || value.startsWith('//')) return null;
+    try {
+        const url = new URL(value, window.location.origin);
+        if (url.origin !== window.location.origin) return null;
+        return `${url.pathname}${url.search}${url.hash}`;
+    } catch {
+        return null;
+    }
+}
 
 export default function RegisterPage() {
     const [email, setEmail] = useState('');
@@ -21,9 +32,14 @@ export default function RegisterPage() {
     const [formError, setFormError] = useState('');
     const [emailError, setEmailError] = useState('');
     const [passwordError, setPasswordError] = useState('');
+    const [returnTo, setReturnTo] = useState<string | null>(null);
     
     const { toast } = useToast();
     const { signUp } = useNeonAuth();
+
+    useEffect(() => {
+        setReturnTo(safeNextPath(new URLSearchParams(window.location.search).get('next')));
+    }, []);
 
     const validateEmail = (value: string) => {
         if (!value.trim()) return 'Email is required.';
@@ -40,6 +56,7 @@ export default function RegisterPage() {
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
         setFormError('');
+        const nextPath = safeNextPath(new URLSearchParams(window.location.search).get('next'));
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             setFormError('Enter a valid email address.');
             return;
@@ -100,7 +117,8 @@ export default function RegisterPage() {
 
         // Full navigation so the first-party session cookie is visible to
         // middleware and server layouts on the very next request.
-        window.location.assign(token ? '/dashboard' : '/login');
+        const loginHref = nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : '/login';
+        window.location.assign(token ? (nextPath ?? '/dashboard') : loginHref);
     };
 
   return (
@@ -111,7 +129,10 @@ export default function RegisterPage() {
       footer={
         <>
           Already have an account?{' '}
-          <Link href="/login" className="font-semibold text-primary hover:underline">
+          <Link
+            href={returnTo ? `/login?next=${encodeURIComponent(returnTo)}` : '/login'}
+            className="font-semibold text-primary hover:underline"
+          >
             Sign in
           </Link>
         </>
@@ -119,7 +140,7 @@ export default function RegisterPage() {
     >
       <form onSubmit={handleRegister}>
         <div className="grid gap-5">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="first-name">First name</Label>
               <Input

@@ -10,22 +10,22 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 const features = [
   {
     icon: Zap,
-    title: '2x Faster to Hire',
-    description: 'Our AI-driven platform connects you with qualified candidates in under 48 hours, reducing your time-to-hire by half.',
+    title: 'Search with focus',
+    description: 'Narrow current openings by role, location, employment type, and experience level.',
     iconColor: 'text-accent',
     iconBg: 'bg-accent/10'
   },
   {
     icon: Shield,
-    title: '98% Employer Verification',
-    description: 'We manually verify every employer, ensuring you only apply to legitimate, high-quality opportunities.',
+    title: 'Explore company profiles',
+    description: 'Review employer details and open roles before deciding where to apply.',
     iconColor: 'text-primary',
     iconBg: 'bg-primary/10'
   },
   {
     icon: BrainCircuit,
-    title: '89% Match Accuracy',
-    description: 'Our AI analyzes your profile to provide job recommendations with an 89% accuracy score, so you find the right fit, faster.',
+    title: 'Keep applications organized',
+    description: 'Save interesting roles and follow your submitted applications from your dashboard.',
     iconColor: 'text-emerald-700',
     iconBg: 'bg-emerald-600/10'
   }

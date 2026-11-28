@@ -117,6 +117,7 @@ export const users = pgTable(
       education?: unknown[];
       experience?: unknown[];
       resumeUrl?: string;
+      resumeKey?: string;
       profileStrength?: number;
       bio?: string;
       location?: string;

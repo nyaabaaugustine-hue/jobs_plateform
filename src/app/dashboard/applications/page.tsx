@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import type { ApplicationStatus } from '@/lib/types';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,13 +62,16 @@ const getStatusColumnLabel = (appStatus: ApplicationStatus): StatusColumnLabel =
 export default function ApplicationsPage() {
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [mobileStatus, setMobileStatus] = useState<StatusColumnLabel | 'ALL'>('ALL');
 
-  // Applications are read from Neon Postgres through `/api/applications`; the
-  // browser never holds the source of truth.
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
+      setIsLoading(true);
+      setLoadError('');
       try {
         const client = (await getAuthClient()) as {
           getSession: (...args: unknown[]) => Promise<unknown>;
@@ -76,7 +79,7 @@ export default function ApplicationsPage() {
         const token = await resolveNeonJwt(client);
 
         if (!token) {
-          if (!cancelled) setApplications([]);
+          if (!cancelled) setLoadError('Your sign-in session could not be verified. Sign in again or retry.');
           return;
         }
 
@@ -86,7 +89,10 @@ export default function ApplicationsPage() {
         });
 
         if (!response.ok) {
-          if (!cancelled) setApplications([]);
+          const data = (await response.json().catch(() => null)) as { error?: string } | null;
+          if (!cancelled) {
+            setLoadError(data?.error ?? 'We could not load your applications. Please try again.');
+          }
           return;
         }
 
@@ -94,7 +100,7 @@ export default function ApplicationsPage() {
         if (!cancelled) setApplications(data.items ?? []);
       } catch (error) {
         console.error('Failed to load applications from the database', error);
-        if (!cancelled) setApplications([]);
+        if (!cancelled) setLoadError('We could not load your applications. Check your connection and try again.');
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -104,9 +110,8 @@ export default function ApplicationsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadAttempt]);
 
-  // Group applications into the correct UI columns
   const applicationsByStatus = applications.reduce((acc, app) => {
       const columnLabel = getStatusColumnLabel(app.status);
       if (!acc[columnLabel]) {
@@ -115,6 +120,8 @@ export default function ApplicationsPage() {
       acc[columnLabel].push(app);
       return acc;
   }, {} as Record<StatusColumnLabel, ApplicationRow[]>);
+
+  const retryLoading = useCallback(() => setLoadAttempt((attempt) => attempt + 1), []);
 
   if (isLoading) {
     return (
@@ -133,6 +140,25 @@ export default function ApplicationsPage() {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="space-y-8">
+        <div>
+          <h1 className="font-headline text-3xl font-bold">My Applications</h1>
+          <p className="text-muted-foreground">Track your job applications from start to finish.</p>
+        </div>
+        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-6">
+          <h2 className="font-semibold">Applications couldn&apos;t be loaded</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{loadError}</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button onClick={retryLoading}>Try again</Button>
+            <Button asChild variant="outline"><Link href="/login">Sign in</Link></Button>
+          </div>
         </div>
       </div>
     );
@@ -167,17 +193,39 @@ export default function ApplicationsPage() {
         <p className="text-muted-foreground">Track your job applications from start to finish.</p>
       </div>
 
-      <div className="flex gap-6 overflow-x-auto pb-4 -mx-4 px-4">
-        {statusColumnConfig.map((config) => {
+      <div className="grid gap-2 md:hidden">
+        <label htmlFor="mobile-application-stage" className="text-sm font-medium">
+          Filter by stage
+        </label>
+        <select
+          id="mobile-application-stage"
+          value={mobileStatus}
+          onChange={(event) => setMobileStatus(event.target.value as StatusColumnLabel | 'ALL')}
+          className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+        >
+          <option value="ALL">All stages</option>
+          {statusColumnConfig.map(({ label }) => (
+            <option key={label} value={label}>{label}</option>
+          ))}
+        </select>
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          {applications.length} {applications.length === 1 ? 'application' : 'applications'}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 pb-4 md:flex md:overflow-x-auto">
+        {statusColumnConfig
+          .filter((config) => mobileStatus === 'ALL' || config.label === mobileStatus)
+          .map((config) => {
           const Icon = config.icon;
           const appsInStatus = applicationsByStatus[config.label] || [];
           return (
-            <div key={config.id} className="w-80 shrink-0">
+            <section key={config.id} aria-label={`${config.label} applications`} className="w-full md:w-80 md:shrink-0">
               <h2 className={cn("font-semibold mb-4 px-1 flex items-center gap-2", config.textColor)}>
-                <Icon className="h-5 w-5" />
+                <Icon className="h-5 w-5" aria-hidden="true" />
                 {config.label} ({appsInStatus.length})
               </h2>
-              <div className={cn("space-y-4 p-2 rounded-lg h-full border-t-4", config.bgColor, config.borderColor)}>
+              <div className={cn("space-y-4 p-2 rounded-lg border-t-4 md:min-h-40", config.bgColor, config.borderColor)}>
                 {appsInStatus.map((app) => (
                   <Card key={app.id} className="w-full shadow-sm">
                     <CardHeader>
@@ -191,12 +239,12 @@ export default function ApplicationsPage() {
                   </Card>
                 ))}
                 {appsInStatus.length === 0 && (
-                  <div className="flex h-32 items-center justify-center rounded-lg border-dashed border-2 text-sm text-muted-foreground">
-                      No applications
+                  <div className="flex min-h-24 items-center justify-center rounded-lg border-2 border-dashed text-sm text-muted-foreground">
+                      No applications in this stage
                   </div>
                 )}
               </div>
-            </div>
+            </section>
           );
         })}
       </div>

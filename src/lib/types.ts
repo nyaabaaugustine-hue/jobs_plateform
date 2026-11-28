@@ -33,6 +33,8 @@ export type User = {
     education?: any[];
     experience?: any[];
     resumeUrl?: string;
+    resumeKey?: string;
+    bio?: string;
     profileStrength?: number;
   };
   aiScore?: number;
@@ -52,6 +54,7 @@ export type Job = {
   skills: string[];
   isUrgent: boolean;
   postedDate: string;
+  expiresAt?: string;
   employerId?: string;
   category?: string;
   jobEmbedding?: string;

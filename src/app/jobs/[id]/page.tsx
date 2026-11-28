@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Briefcase, CheckCircle2, Clock, Wallet, MapPin, Zap, LogIn } from 'lucide-react';
+import { ArrowLeft, Briefcase, CheckCircle2, Clock, Wallet, MapPin, Zap, Send } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import type { Job } from '@/lib/types';
@@ -78,8 +78,6 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
       // Storage may be disabled; keep the /jobs fallback.
     }
   }, []);
-  const [deadline] = useState('');
-
   useEffect(() => {
     let cancelled = false;
 
@@ -170,11 +168,13 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
   }, [job, isDemoListing]);
 
   const handleApply = async () => {
-    if (!job) return;
+    if (!job || isSubmitting) return;
     setApplyError('');
+    setIsSubmitting(true);
 
     const token = await authToken();
     if (!token) {
+      setIsSubmitting(false);
       setApplyError('Sign in to apply for this role.');
       toast({
         title: 'Sign in required',
@@ -185,7 +185,6 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
       return;
     }
 
-    setIsSubmitting(true);
     try {
       const response = await fetch('/api/applications', {
         method: 'POST',
@@ -388,7 +387,9 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                     <Clock /> Apply Before
                   </span>
                   <span className="font-semibold">
-                    <ClientSideDate dateString={job.postedDate} formatType="deadline" />
+                    {job.expiresAt
+                      ? <ClientSideDate dateString={job.expiresAt} formatType="deadline" />
+                      : 'Not specified'}
                   </span>
                 </div>
               </CardContent>
@@ -414,11 +415,9 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                     <p className="text-muted-foreground">
                       Thanks for applying to {job.title} at {job.company.name}.
                     </p>
-                    <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                      <li>The employer reviews new applications first.</li>
-                      <li>Expect a reply within 5–10 business days — we email you when the status changes.</li>
-                      <li>You can track this application any time from your dashboard.</li>
-                    </ul>
+                    <p className="text-muted-foreground">
+                      The employer can now review your application. Track its status from your dashboard.
+                    </p>
                     <Button asChild variant="outline" className="w-full">
                       <Link href="/dashboard/applications">View my applications</Link>
                     </Button>
@@ -436,7 +435,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                           {isApplied ? 'Applied' : 'Apply Now'}
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="sm:max-w-lg">
+                      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
                         <DialogHeader>
                           <DialogTitle>Apply to {job.title}</DialogTitle>
                           <DialogDescription>
@@ -451,11 +450,15 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                               id="cover-letter"
                               placeholder="Briefly explain why you're a great fit for this role..."
                               rows={8}
+                              maxLength={8000}
                               value={coverLetter}
                               aria-invalid={Boolean(applyError)}
                               aria-describedby={applyError ? 'apply-error' : undefined}
                               onChange={(e) => { setCoverLetter(e.target.value); setApplyError(''); }}
                             />
+                            <p className="text-right text-xs text-muted-foreground" aria-live="polite">
+                              {coverLetter.length}/8000 characters
+                            </p>
                           </div>
                           <FormError id="apply-error">{applyError}</FormError>
                         </div>
@@ -466,7 +469,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                             </Button>
                           </DialogClose>
                           <Button type="button" onClick={handleApply} disabled={isSubmitting}>
-                            <LogIn className="mr-2 h-4 w-4" />
+                            <Send className="mr-2 h-4 w-4" aria-hidden="true" />
                             {isSubmitting ? 'Submitting…' : 'Submit Application'}
                           </Button>
                         </DialogFooter>
@@ -489,7 +492,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                   description={job.description}
                   location={job.location}
                   salary={job.salaryRange}
-                  deadline={deadline}
+                  deadline={job.expiresAt ?? ''}
                 />
               </CardContent>
             </Card>

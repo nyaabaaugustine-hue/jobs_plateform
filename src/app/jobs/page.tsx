@@ -15,14 +15,15 @@ export const dynamic = 'force-dynamic';
  * (not a demo id) and the detail page can accept applications.
  */
 export default async function JobSearchPage() {
-  await ensureDb();
-
-  const rows = await db
-    .select({ job: jobs, company: companies })
-    .from(jobs)
-    .innerJoin(companies, eq(jobs.companyId, companies.id))
-    .where(eq(jobs.status, 'active'))
-    .orderBy(desc(jobs.postedAt));
+  let rows: Awaited<ReturnType<typeof loadActiveJobs>> = [];
+  let loadError = false;
+  try {
+    await ensureDb();
+    rows = await loadActiveJobs();
+  } catch (error) {
+    loadError = true;
+    console.error('[jobs/page] could not load active jobs:', error);
+  }
 
   const items: Job[] = rows.map(({ job, company }) => ({
     id: job.id,
@@ -48,6 +49,7 @@ export default async function JobSearchPage() {
     skills: job.skills,
     isUrgent: job.isUrgent,
     postedDate: job.postedAt.toISOString(),
+    expiresAt: job.expiresAt?.toISOString() ?? undefined,
     employerId: job.employerId ?? undefined,
     category: job.category ?? undefined,
     aiPriorityScore: job.aiPriorityScore ?? undefined,
@@ -56,15 +58,48 @@ export default async function JobSearchPage() {
   return (
     <>
       <PageHero
-        title="Find Your Next Opportunity"
-        subtitle={`Browse through ${items.length} open positions to find your perfect match.`}
+        title={loadError ? 'Job listings are temporarily unavailable' : 'Find Your Next Opportunity'}
+        subtitle={
+          loadError
+            ? 'We could not load current openings. Please try again.'
+            : `Browse through ${items.length} open positions to find your perfect match.`
+        }
       />
       <div className="mx-auto w-full px-4 pt-6 lg:px-6">
         <Breadcrumbs />
       </div>
-      <main id="main-content" className="flex flex-1 bg-secondary/30">
-        <JobListings initialJobs={items} />
-      </main>
+      {loadError ? (
+        <main
+          id="main-content"
+          className="container mx-auto flex w-full max-w-7xl flex-1 items-start px-4 py-10 lg:px-6"
+        >
+          <div
+            role="alert"
+            className="w-full rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center"
+          >
+            <p className="text-foreground">Job listings couldn’t be loaded right now.</p>
+            <a
+              href="/jobs"
+              className="mt-4 inline-block font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Reload listings
+            </a>
+          </div>
+        </main>
+      ) : (
+        <main id="main-content" className="flex flex-1 bg-secondary/30">
+          <JobListings initialJobs={items} />
+        </main>
+      )}
     </>
   );
+}
+
+async function loadActiveJobs() {
+  return db
+    .select({ job: jobs, company: companies })
+    .from(jobs)
+    .innerJoin(companies, eq(jobs.companyId, companies.id))
+    .where(eq(jobs.status, 'active'))
+    .orderBy(desc(jobs.postedAt));
 }

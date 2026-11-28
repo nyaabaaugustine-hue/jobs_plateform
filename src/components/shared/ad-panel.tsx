@@ -29,7 +29,7 @@ interface AdPanelProps {
 export default function AdPanel({ isOpen, onClose, ad }: AdPanelProps) {
   useEffect(() => {
     const handleEsc = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && isOpen) {
         onClose();
       }
     };
@@ -38,96 +38,71 @@ export default function AdPanel({ isOpen, onClose, ad }: AdPanelProps) {
     return () => {
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [onClose]);
+  }, [isOpen, onClose]);
 
   if (!ad || !ad.company || !ad.image) {
     return null;
   }
 
   return (
-    <>
-      <div
-        className={cn(
-          'fixed inset-0 z-[99] transition-opacity duration-700 pointer-events-none',
-          isOpen && 'pointer-events-auto'
-        )}
-        onClick={onClose}
-      />
-
-      <aside
-        className={cn(
-          'fixed bottom-6 left-6 z-[100] w-[calc(100vw-3rem)] lg:w-[15vw] lg:min-w-[280px] transition-all duration-700 ease-in-out',
-          isOpen
-            ? 'opacity-100 translate-x-0 scale-100'
-            : 'opacity-0 -translate-x-full scale-95 pointer-events-none'
-        )}
-        role="complementary"
-        aria-labelledby="ad-panel-headline"
-      >
-        <Card
-          className="overflow-hidden shadow-[0_25px_60px_rgba(0,0,0,0.3)] group border-2 border-gold/10 bg-card/95 backdrop-blur-xl rounded-2xl"
-        >
+    <aside
+      className={cn(
+        'fixed bottom-4 left-4 z-[100] w-[calc(100vw-2rem)] max-w-[26rem] transition-all duration-300 ease-out',
+        isOpen
+          ? 'visible translate-y-0 opacity-100'
+          : 'invisible pointer-events-none translate-y-3 opacity-0'
+      )}
+      role="complementary"
+      aria-labelledby="ad-panel-headline"
+    >
+      <Card className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card/95 shadow-2xl shadow-black/15 backdrop-blur-xl">
+        <div className="relative h-36 overflow-hidden sm:h-40">
+          <Image
+            src={ad.image.imageUrl}
+            alt={ad.headline}
+            fill
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            data-ai-hint={ad.image.imageHint}
+            sizes="(max-width: 768px) calc(100vw - 2rem), 416px"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" aria-hidden="true" />
+          <span className="absolute bottom-3 left-4 rounded-full border border-white/20 bg-black/45 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-md">
+            Sponsored
+          </span>
           <Button
             variant="ghost"
             size="icon"
-            className="absolute top-3 right-3 rounded-full text-white bg-red-600 hover:bg-red-700 z-20 h-[33px] w-[33px] transition-all border border-white/30 shadow-lg shadow-black/20"
+            aria-label="Close sponsored company panel"
+            className="absolute right-3 top-3 h-9 w-9 rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-md hover:bg-black/65 hover:text-white"
             onClick={onClose}
           >
-            <X className="h-4 w-4" />
-            <span className="sr-only">Close panel</span>
+            <X className="h-4 w-4" aria-hidden="true" />
           </Button>
+        </div>
 
-          <div className="relative">
-            <div className="w-full aspect-[16/9] overflow-hidden">
-              <Image
-                  src={ad.image.imageUrl}
-                  alt={ad.headline}
-                  fill
-                  className="w-full object-cover transition-transform duration-1000 group-hover:scale-110"
-                  data-ai-hint={ad.image.imageHint}
-                  sizes="(max-width: 768px) 100vw, 15vw"
-              />
-            </div>
-            <div className="absolute top-3 left-3 flex gap-2">
-                <div className="bg-white px-3 py-1.5 rounded-sm border-l-[3px] border-gold shadow-lg">
-                    <span className="font-headline text-[10px] font-black tracking-[0.22em] uppercase text-gold-ink whitespace-nowrap">
-                        ADVERTISEMENT
-                    </span>
-                </div>
-            </div>
+        <CardContent className="p-4 sm:p-5">
+          <h3 id="ad-panel-headline" className="font-headline text-lg font-semibold leading-snug tracking-tight text-foreground">
+            {ad.headline}
+          </h3>
+          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+            {ad.description}
+          </p>
+
+          <div className="mt-4 flex items-center gap-2 border-t border-border/70 pt-4">
+            <Button asChild className="h-10 flex-1 justify-between rounded-xl px-4">
+              <Link href={`/companies/${ad.company.id}`}>
+                Explore company <ArrowUpRight className="ml-2 h-4 w-4" aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" className="h-10 rounded-xl px-3 text-muted-foreground hover:text-foreground">
+              <Link href="/contacts" aria-label="Advertise with Chapel Hill">
+                <Megaphone className="mr-2 h-4 w-4" aria-hidden="true" />
+                Advertise
+              </Link>
+            </Button>
           </div>
-
-          <CardContent className="p-6 flex flex-col">
-              <h3 id="ad-panel-headline" className="font-headline text-lg font-black text-foreground leading-tight group-hover:text-gold-ink transition-colors">
-                {ad.headline}
-              </h3>
-            <p className="text-muted-foreground text-xs mt-2 line-clamp-2 font-bold font-headline">
-                {ad.description}
-            </p>
-            
-            <div className="pt-4 mt-4 border-t border-border/50 flex flex-col gap-2">
-              <Button 
-                asChild 
-                className="w-full h-10 bg-white text-black border-2 border-black ring-2 ring-gold ring-offset-0 font-headline font-black tracking-wide hover:bg-gold hover:text-black hover:scale-[1.02] transition-all rounded-xl shadow-lg"
-              >
-                <Link href={`/companies/${ad.company.id}`}>
-                  Visit Website <ArrowUpRight className="ml-2 h-4 w-4"/>
-                </Link>
-              </Button>
-
-              <Button 
-                asChild 
-                variant="outline"
-                className="w-full h-10 bg-background text-gold-ink border-2 border-gold font-headline font-black hover:bg-gold hover:text-black transition-all rounded-xl shadow-sm"
-              >
-                <Link href="/contacts">
-                  <Megaphone className="mr-2 h-4 w-4" /> Advertise
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </aside>
-    </>
+        </CardContent>
+      </Card>
+    </aside>
   );
 }

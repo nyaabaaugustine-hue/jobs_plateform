@@ -68,7 +68,7 @@ const navLinks: NavLink[] = [
     href: '/blog',
     subItems: [
       { label: 'News & blog', href: '/blog' },
-      { label: 'Careers', href: '/about' },
+      { label: 'Careers', href: '/careers' },
       { label: 'Homepage features', href: '/features' },
     ],
   },
@@ -256,7 +256,7 @@ export default function Header() {
                     onSubmit={(event) => {
                       event.preventDefault();
                       const query = mobileSearch.trim();
-                      router.push(query ? `/jobs?q=${encodeURIComponent(query)}` : '/jobs');
+                      router.push(query ? `/jobs?keyword=${encodeURIComponent(query)}` : '/jobs');
                       close();
                     }}
                   >

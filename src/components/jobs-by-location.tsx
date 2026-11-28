@@ -19,11 +19,16 @@ export default function JobsByLocation({ locations }: { locations: Location[] })
         <div className="mb-12 text-center">
           <h2 className="font-headline text-[48px] font-black text-foreground leading-tight">Jobs by Location</h2>
         </div>
+        {locations.length === 0 ? (
+          <p className="rounded-xl border border-border bg-card/80 p-6 text-center text-muted-foreground">
+            There are no active job listings by location right now.
+          </p>
+        ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {locations.map((location, index) => {
             const locationImage = PlaceHolderImages.find((img) => img.id === location.imageId);
             return (
-              <Link key={location.name} href={`/jobs?search=${encodeURIComponent(location.name)}`} className="block group animate-in fade-in slide-in-from-bottom-4 duration-700" style={{ animationDelay: `${index * 75}ms` }}>
+              <Link key={location.name} href={`/jobs?location=${encodeURIComponent(location.name)}`} className="block group animate-in fade-in slide-in-from-bottom-4 duration-700" style={{ animationDelay: `${index * 75}ms` }}>
                 <Card className="overflow-hidden transition-all duration-300 border-none bg-card rounded-2xl shadow-xl">
                   {locationImage && (
                     <div className="relative aspect-[3/2] overflow-hidden">
@@ -53,6 +58,7 @@ export default function JobsByLocation({ locations }: { locations: Location[] })
             );
           })}
         </div>
+        )}
       </div>
     </section>
   );

@@ -57,12 +57,16 @@ export default function CompanyCard({ company }: CompanyCardProps) {
                 <MapPin className="h-4 w-4" /> {company.location}
             </div>
             <div className="flex justify-start">
-                <StarRating rating={company.rating ?? 0} />
+                {company.rating != null ? (
+                  <StarRating rating={company.rating} />
+                ) : (
+                  <span className="text-xs text-muted-foreground">No rating yet</span>
+                )}
             </div>
         </CardContent>
       <CardFooter className="flex-col items-start gap-4 border-t bg-secondary/50 p-4">
         <Badge variant="secondary" className="bg-primary/10 text-primary border-none font-semibold w-full justify-center">
-           <Briefcase className="mr-2 h-4 w-4 text-primary" /> {company.activeJobs} Open Positions
+           <Briefcase className="mr-2 h-4 w-4 text-primary" /> {company.activeJobs ?? 0} Open Positions
         </Badge>
         <Button asChild variant="outline" className="w-full">
           <Link href={`/companies/${company.id}`}>
