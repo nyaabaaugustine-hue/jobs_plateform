@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '../theme-toggle';
 import { useNeonAuth } from '@/components/neon-auth-provider';
+import PostJobButton from './post-job-button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -165,13 +166,12 @@ export default function Header() {
         <div className="flex shrink-0 items-center gap-3">
           <div className="hidden items-center gap-2 md:flex">
             <ThemeToggle />
-            <Button
+            <PostJobButton
               variant="outline"
               className="h-10 rounded-xl border-border px-4 text-sm font-semibold"
-              asChild
             >
-              <Link href="/employer/jobs/new">Post a job</Link>
-            </Button>
+              Post a job
+            </PostJobButton>
             {isUserLoading ? (
               <div className="flex items-center gap-2" aria-hidden="true">
                 <div className="h-10 w-20 animate-pulse rounded-xl bg-muted" />
@@ -329,9 +329,9 @@ export default function Header() {
                         </Button>
                       </>
                     )}
-                    <Button variant="outline" className="h-12 w-full rounded-xl text-sm font-semibold" asChild onClick={close}>
-                      <Link href="/employer/jobs/new">Post a job</Link>
-                    </Button>
+                    <PostJobButton variant="outline" className="h-12 w-full rounded-xl text-sm font-semibold" onClick={close}>
+                      Post a job
+                    </PostJobButton>
                   </div>
                 </div>
               </SheetContent>

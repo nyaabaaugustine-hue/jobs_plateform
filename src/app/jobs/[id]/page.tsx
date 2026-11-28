@@ -21,7 +21,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogClose,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -29,6 +28,8 @@ import { Textarea } from '@/components/ui/textarea';
 import SocialShareButtons from '@/components/shared/social-share-buttons';
 import ClientSideDate from '@/components/shared/client-side-date';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import { useNeonAuth } from '@/components/neon-auth-provider';
+import { homePathForRole, isEmployerRole } from '@/lib/role-home';
 import { FormError } from '@/components/shared/form-error';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 
@@ -57,6 +58,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
   const { id } = params;
   const router = useRouter();
   const { toast } = useToast();
+  const { user, role, isUserLoading } = useNeonAuth();
 
   const [job, setJob] = useState<Job | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -166,6 +168,29 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
       cancelled = true;
     };
   }, [job, isDemoListing]);
+
+  const handleApplyClick = () => {
+    // Industry-standard gate: authenticate first, then only job seekers apply.
+    if (isUserLoading) return;
+    if (!user) {
+      toast({
+        title: 'Sign in required',
+        description: 'Create an account or sign in to apply for this role.',
+        variant: 'destructive',
+      });
+      router.push(`/login?next=${encodeURIComponent(`/jobs/${id}`)}`);
+      return;
+    }
+    if (isEmployerRole(role)) {
+      toast({
+        title: 'Job seeker account required',
+        description: 'Employer accounts cannot apply to jobs. Taking you to your dashboard.',
+      });
+      router.push(homePathForRole(role));
+      return;
+    }
+    setIsDialogOpen(true);
+  };
 
   const handleApply = async () => {
     if (!job || isSubmitting) return;
@@ -425,16 +450,15 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                 ) : (
                   <>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                      <DialogTrigger asChild>
-                        <Button
-                          disabled={isApplied}
-                          variant="secondary"
-                          className="w-full border-2 border-primary"
-                          size="lg"
-                        >
-                          {isApplied ? 'Applied' : 'Apply Now'}
-                        </Button>
-                      </DialogTrigger>
+                      <Button
+                        disabled={isApplied || isUserLoading}
+                        variant="secondary"
+                        className="w-full border-2 border-primary"
+                        size="lg"
+                        onClick={handleApplyClick}
+                      >
+                        {isApplied ? 'Applied' : 'Apply Now'}
+                      </Button>
                       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
                         <DialogHeader>
                           <DialogTitle>Apply to {job.title}</DialogTitle>
