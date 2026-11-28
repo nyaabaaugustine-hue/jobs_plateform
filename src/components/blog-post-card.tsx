@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import ClientSideDate from './shared/client-side-date';
 import { ArrowUpRight, Clock, User } from 'lucide-react';
+import { deriveTags, estimateReadTime } from '@/lib/blog-meta';
 
 type BlogPostCardProps = {
   post: BlogPost;
@@ -14,6 +15,8 @@ type BlogPostCardProps = {
 export default function BlogPostCard({ post }: BlogPostCardProps) {
   const postImage = PlaceHolderImages.find((img) => img.id === post.image);
   const authorAvatar = PlaceHolderImages.find((img) => img.id === post.author.avatar);
+  const category = deriveTags(`${post.title} ${post.excerpt} ${post.content}`, 1)[0] ?? 'Article';
+  const readingTime = estimateReadTime(post.content);
 
   return (
     <Card className="bg-card text-card-foreground border border-border overflow-hidden transition-all duration-500 hover:-translate-y-2 hover:shadow-xl group flex flex-col h-full rounded-2xl">
@@ -35,10 +38,10 @@ export default function BlogPostCard({ post }: BlogPostCardProps) {
       <CardContent className="p-6 flex flex-col flex-grow space-y-4">
         <div className="flex items-center gap-2">
             <span className="bg-gold-ink/10 text-gold-ink text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md border border-gold-ink/20">
-                Innovation
+                {category}
             </span>
             <span className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                <Clock className="h-3 w-3" /> 12 min read
+                <Clock className="h-3 w-3" /> {readingTime} min read
             </span>
         </div>
         

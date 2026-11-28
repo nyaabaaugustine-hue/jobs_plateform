@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 
 export const metadata: Metadata = {
@@ -15,7 +15,7 @@ export default function TermsPage() {
         <Breadcrumbs labels={{ terms: 'Terms of use' }} />
         <Card>
           <CardHeader>
-            <CardTitle className="text-3xl">Terms of use</CardTitle>
+            <h1 className="text-3xl font-semibold leading-none tracking-tight">Terms of use</h1>
             <CardDescription>Plain-language terms for using the Chapel Hill platform.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm leading-relaxed text-muted-foreground">

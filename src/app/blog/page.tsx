@@ -14,6 +14,7 @@ import Link from 'next/link';
 import ClientSideDate from '@/components/shared/client-side-date';
 import { NoResults } from '@/components/shared/no-results';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { deriveTags } from '@/lib/blog-meta';
 
 export default function BlogPage() {
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -48,9 +49,9 @@ export default function BlogPage() {
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const filteredPosts = posts.filter((post) => {
     const searchableText = `${post.title} ${post.excerpt}`.toLowerCase();
+    const postTopics = deriveTags(`${post.title} ${post.excerpt} ${post.content}`);
     const matchesCategory =
-      selectedCategory === 'All' ||
-      searchableText.includes(selectedCategory.toLowerCase());
+      selectedCategory === 'All' || postTopics.includes(selectedCategory);
     const matchesSearch = !normalizedSearch || searchableText.includes(normalizedSearch);
     return matchesCategory && matchesSearch;
   });
