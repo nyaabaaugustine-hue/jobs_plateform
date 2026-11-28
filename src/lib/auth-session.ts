@@ -37,32 +37,45 @@ function sessionCookieHeader(): string | undefined {
   return pairs.length ? pairs.join('; ') : undefined;
 }
 
+/** Env-configured auth server first, then the built-in public endpoint. */
+function authServerBases(): string[] {
+  const bases: string[] = [];
+  for (const value of [process.env.NEON_AUTH_BASE_URL, neonAuthBaseUrlServer]) {
+    const trimmed = value?.trim().replace(/\/+$/, '');
+    if (trimmed && !bases.includes(trimmed)) bases.push(trimmed);
+  }
+  return bases;
+}
+
 async function identityFromCookie(): Promise<NeonAuthIdentity | null> {
   const cookieHeader = sessionCookieHeader();
   if (!cookieHeader) return null;
 
-  try {
-    const base = neonAuthBaseUrlServer;
-    const response = await fetch(`${base}/get-session?disableCookieCache=true`, {
-      headers: { cookie: cookieHeader, accept: 'application/json' },
-      cache: 'no-store',
-    });
-    if (!response.ok) return null;
+  for (const base of authServerBases()) {
+    try {
+      const response = await fetch(`${base}/get-session?disableCookieCache=true`, {
+        headers: { cookie: cookieHeader, accept: 'application/json' },
+        cache: 'no-store',
+      });
+      if (!response.ok) continue;
 
-    const payload = (await response.json()) as NeonSessionPayload | null;
-    const uid = payload?.user?.id ?? payload?.session?.userId;
-    if (!uid) return null;
+      const payload = (await response.json()) as NeonSessionPayload | null;
+      const uid = payload?.user?.id ?? payload?.session?.userId;
+      if (!uid) continue;
 
-    const email = payload?.user?.email ?? undefined;
-    return {
-      uid,
-      email,
-      name: payload?.user?.name ?? (email ? email.split('@')[0] : undefined),
-      picture: payload?.user?.image ?? undefined,
-    };
-  } catch {
-    return null;
+      const email = payload?.user?.email ?? undefined;
+      return {
+        uid,
+        email,
+        name: payload?.user?.name ?? (email ? email.split('@')[0] : undefined),
+        picture: payload?.user?.image ?? undefined,
+      };
+    } catch {
+      // Try the next configured auth server.
+    }
   }
+
+  return null;
 }
 
 /**
