@@ -13,8 +13,8 @@ type PostJobButtonProps = ComponentProps<typeof Button>;
  * Industry-standard auth gate for the "Post a job" call to action.
  *
  * - Signed out  -> sign-in page, returning to the post-job form afterwards.
- * - Employer    -> the post-job form.
- * - Job seeker  -> their dashboard (they cannot post jobs).
+ * - Admin       -> the admin post-job form.
+ * - Everyone else -> their dashboard (only administrators post jobs).
  */
 export default function PostJobButton({
   children,
@@ -30,7 +30,7 @@ export default function PostJobButton({
     onClick?.(event);
     if (isUserLoading) return;
 
-    const postJobPath = '/employer/jobs/new';
+    const postJobPath = '/admin/jobs/new';
 
     if (!user) {
       router.push(`/login?next=${encodeURIComponent(postJobPath)}`);
@@ -43,9 +43,9 @@ export default function PostJobButton({
     }
 
     toast({
-      title: 'Employer account required',
+      title: 'Admin access required',
       description:
-        'Posting a job needs an employer account, so we are taking you to your dashboard.',
+        'Only administrators can post jobs. Taking you to your dashboard.',
     });
     router.push(homePathForRole(role));
   };
