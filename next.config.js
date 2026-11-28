@@ -42,6 +42,7 @@ const cspHeader = `
     object-src 'none';
     base-uri 'self';
     form-action 'self';
+    frame-src https://www.google.com https://maps.google.com;
     frame-ancestors 'none';
     upgrade-insecure-requests;
 `.replace(/\s{2,}/g, ' ').trim();
