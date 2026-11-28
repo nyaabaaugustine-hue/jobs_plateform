@@ -4,6 +4,8 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
   enabled: process.env.ANALYZE === 'true',
 });
 
+const { withSentryConfig } = require('@sentry/nextjs/config');
+
 // Browser -> Neon service endpoints. `connect-src` must allow the cross-origin
 // Neon Auth server (sign-in/session/JWT), otherwise the CSP falls back to
 // default-src 'self' and blocks the identity flow entirely.
@@ -26,6 +28,7 @@ const connectSrcEntries = [
   ...authOrigins,
   ...(process.env.NEON_REALTIME_URL ? [process.env.NEON_REALTIME_URL] : []),
   ...(process.env.AWS_ENDPOINT_URL_S3 ? [process.env.AWS_ENDPOINT_URL_S3] : []),
+  "https://*.sentry.io",
 ];
 const connectSrc = [...new Set(connectSrcEntries)].join(' ');
 
@@ -109,4 +112,12 @@ const nextConfig = {
   },
 };
 
-module.exports = withBundleAnalyzer(nextConfig);
+module.exports = withBundleAnalyzer(
+  withSentryConfig(nextConfig, {
+    org: process.env.SENTRY_ORG || "chapelhill",
+    project: process.env.SENTRY_PROJECT || "chapel-hill",
+    authToken: process.env.SENTRY_AUTH_TOKEN,
+    silent: !process.env.CI,
+    widenClientFileUpload: true,
+  }),
+);
