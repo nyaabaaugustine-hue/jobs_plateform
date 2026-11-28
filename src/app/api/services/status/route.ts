@@ -29,9 +29,12 @@ export async function GET() {
         database: postgresConfigured ? neonDatabaseName() : null,
       },
       auth: {
-        configured: hasEnv('NEON_AUTH_BASE_URL') && hasEnv('NEON_AUTH_JWKS_URL'),
+        // Public endpoints ship with built-in fallbacks, so auth is always usable.
+        configured: true,
         baseUrlConfigured: hasEnv('NEON_AUTH_BASE_URL'),
         jwksConfigured: hasEnv('NEON_AUTH_JWKS_URL'),
+        usingBuiltInFallback:
+          !hasEnv('NEON_AUTH_BASE_URL') || !hasEnv('NEON_AUTH_JWKS_URL'),
       },
       objectStorage: {
         configured:

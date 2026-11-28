@@ -12,15 +12,24 @@
  * `NEXT_PUBLIC_NEON_AUTH_URL` (see `neon env pull` / `neon dev`).
  */
 
-const configuredAuthUrl = process.env.NEXT_PUBLIC_NEON_AUTH_URL?.trim();
+/**
+ * Public, browser-facing Neon Auth endpoint for this branch. It is not a
+ * secret (the same origin serves the public JWKS), so it is baked in as a
+ * fallback: a deployed build must not break just because the Vercel project
+ * has not been given `NEXT_PUBLIC_NEON_AUTH_URL` yet. The env var still wins
+ * when set, e.g. for a different branch or a custom auth domain.
+ */
+const FALLBACK_NEON_AUTH_URL =
+  'https://ep-small-moon-bevi35sd.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth';
+
+const configuredAuthUrl =
+  process.env.NEXT_PUBLIC_NEON_AUTH_URL?.trim() || FALLBACK_NEON_AUTH_URL;
 
 /**
  * Never fall back to localhost in a deployed browser build: that sends the
  * sign-in request to the visitor's own machine and surfaces as "Failed to fetch".
  */
-export const neonAuthBaseUrl = configuredAuthUrl
-  ? configuredAuthUrl.replace(/\/+$/, '')
-  : '';
+export const neonAuthBaseUrl = configuredAuthUrl.replace(/\/+$/, '');
 
 let authClientPromise: Promise<{
   getSession: (...args: any[]) => Promise<unknown>;

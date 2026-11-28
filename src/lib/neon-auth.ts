@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
-import { requireEnv } from './neon-env';
+import { neonAuthIssuerOrigin, neonAuthJwksUrl } from './neon-auth-urls';
 
 /**
  * Server-side verification for Neon Auth (managed Better Auth) JWTs.
@@ -12,13 +12,13 @@ let jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
 
 function getJwks() {
   if (!jwks) {
-    jwks = createRemoteJWKSet(new URL(requireEnv('NEON_AUTH_JWKS_URL')));
+    jwks = createRemoteJWKSet(new URL(neonAuthJwksUrl));
   }
   return jwks;
 }
 
 export async function verifyNeonAuthToken(token: string): Promise<JWTPayload> {
-  const issuer = new URL(requireEnv('NEON_AUTH_BASE_URL')).origin;
+  const issuer = neonAuthIssuerOrigin();
   const { payload } = await jwtVerify(token, getJwks(), { issuer });
   return payload;
 }

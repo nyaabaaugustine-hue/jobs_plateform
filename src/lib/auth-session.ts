@@ -15,7 +15,7 @@
 import { cookies, headers } from 'next/headers';
 import { getNeonAuthIdentityFromRequest, type NeonAuthIdentity } from './neon-auth';
 import { authContextFromIdentity, type AuthContext } from './authz';
-import { hasEnv } from './neon-env';
+import { neonAuthBaseUrlServer } from './neon-auth-urls';
 import { SESSION_COOKIE } from './session-cookie';
 
 type NeonSessionPayload = {
@@ -38,13 +38,11 @@ function sessionCookieHeader(): string | undefined {
 }
 
 async function identityFromCookie(): Promise<NeonAuthIdentity | null> {
-  if (!hasEnv('NEON_AUTH_BASE_URL')) return null;
-
   const cookieHeader = sessionCookieHeader();
   if (!cookieHeader) return null;
 
   try {
-    const base = (process.env.NEON_AUTH_BASE_URL as string).replace(/\/+$/, '');
+    const base = neonAuthBaseUrlServer;
     const response = await fetch(`${base}/get-session?disableCookieCache=true`, {
       headers: { cookie: cookieHeader, accept: 'application/json' },
       cache: 'no-store',
@@ -104,7 +102,10 @@ export async function getServerAuth(): Promise<AuthContext | null> {
   }
 }
 
-/** True when Neon Auth is configured well enough to verify a session. */
+/**
+ * True when Neon Auth can verify a session. Always true now that the public
+ * endpoints have built-in fallbacks; kept for call sites that gate UI on it.
+ */
 export function isAuthConfigured(): boolean {
-  return hasEnv('NEON_AUTH_BASE_URL') && hasEnv('NEON_AUTH_JWKS_URL');
+  return Boolean(neonAuthBaseUrlServer);
 }

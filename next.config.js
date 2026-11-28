@@ -9,9 +9,15 @@ const { withSentryConfig } = require('@sentry/nextjs/config');
 // Browser -> Neon service endpoints. `connect-src` must allow the cross-origin
 // Neon Auth server (sign-in/session/JWT), otherwise the CSP falls back to
 // default-src 'self' and blocks the identity flow entirely.
+// Public, non-secret fallback so a deployed build without the Vercel env var
+// still allows the browser to reach Neon Auth from `connect-src`.
+const FALLBACK_NEON_AUTH_URL =
+  'https://ep-small-moon-bevi35sd.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth';
+
 const authOrigins = [
   process.env.NEXT_PUBLIC_NEON_AUTH_URL,
   process.env.NEON_AUTH_BASE_URL,
+  FALLBACK_NEON_AUTH_URL,
 ]
   .filter(Boolean)
   .map((value) => {
