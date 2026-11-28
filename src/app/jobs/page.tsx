@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { desc, eq } from 'drizzle-orm';
 import PageHero from '@/components/shared/page-hero';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
@@ -6,6 +7,12 @@ import { companies, db, ensureDb, jobs } from '@/db';
 import type { Job } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Browse jobs',
+  description:
+    'Search verified roles by keyword, location, category and job type, then apply in minutes.',
+};
 
 /**
  * Public job feed rendered from Neon Postgres.

@@ -1,4 +1,5 @@
 
+import type { Metadata } from 'next';
 import { and, eq } from 'drizzle-orm';
 import { companies, db, ensureDb, jobs } from '@/db';
 import type { Company, Job } from '@/lib/types';
@@ -16,6 +17,29 @@ import { isUuid } from '@/lib/ids';
 
 interface CompanyDetailPageProps {
   params: { id: string };
+}
+
+/** Company pages are shareable, so the tab and card name the company. */
+export async function generateMetadata({ params }: CompanyDetailPageProps): Promise<Metadata> {
+  try {
+    if (!isUuid(params.id)) return { title: 'Company' };
+
+    await ensureDb();
+    const [companyRow] = await db
+      .select({ name: companies.name, description: companies.description })
+      .from(companies)
+      .where(eq(companies.id, params.id))
+      .limit(1);
+
+    if (!companyRow) return { title: 'Company' };
+
+    return {
+      title: companyRow.name,
+      description: companyRow.description ?? `Open roles at ${companyRow.name} on Chapel Hill.`,
+    };
+  } catch {
+    return { title: 'Company' };
+  }
 }
 
 export default async function CompanyDetailPage({ params }: CompanyDetailPageProps) {

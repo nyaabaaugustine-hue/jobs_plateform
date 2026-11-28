@@ -1,4 +1,5 @@
 
+import type { Metadata } from 'next';
 import CompanyCard from '@/components/company-card';
 import PageHero from '@/components/shared/page-hero';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
@@ -7,6 +8,11 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { desc, eq } from 'drizzle-orm';
 import { companies, db, ensureDb, jobs } from '@/db';
 import type { Company } from '@/lib/types';
+
+export const metadata: Metadata = {
+  title: 'Companies',
+  description: 'Explore the companies hiring on Chapel Hill and the roles they are filling.',
+};
 
 export default async function CompaniesPage() {
   await ensureDb();

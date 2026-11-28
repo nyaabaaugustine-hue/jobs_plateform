@@ -3,6 +3,7 @@ import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { Providers } from './providers';
 import { SkipLink } from '@/components/shared/skip-link';
+import { SITE_URL } from '@/lib/site';
 
 const inter = Inter({ 
   subsets: ['latin'], 
@@ -31,24 +32,36 @@ export const metadata: Metadata = {
   description: 'Discover elite career opportunities and top-tier talent. Chapel Hill connects world-class developers with the most innovative companies in the ecosystem.',
   keywords: ['Jobs', 'Recruitment', 'Career', 'Ghana Tech', 'Software Engineering', 'Executive Search'],
   authors: [{ name: 'Chapel Hill Managers' }],
-  metadataBase: new URL('https://chapel-hill-ltd.com'),
+  metadataBase: new URL(SITE_URL),
+  // Social cards: one 1200x630 image, served from this origin so scrapers can
+  // always fetch it, and repeated on both OG and Twitter tags.
   openGraph: {
     type: 'website',
     locale: 'en_GH',
-    url: 'https://chapel-hill-ltd.com',
+    url: SITE_URL,
     siteName: 'Chapel Hill',
-    images: [{
-      url: 'https://res.cloudinary.com/dwsl2ktt2/image/upload/v1771097592/lllogo_zqlrsm.png',
-      width: 1200,
-      height: 630,
-      alt: 'Chapel Hill Platform',
-    }],
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        type: 'image/png',
+        alt: 'Chapel Hill - Managers & Consulting',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Chapel Hill - Find Your Next Job, Faster.',
     description: 'The easiest way to get your new job with AI-powered matching.',
-    images: ['https://res.cloudinary.com/dwsl2ktt2/image/upload/v1771097592/lllogo_zqlrsm.png'],
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'Chapel Hill - Managers & Consulting',
+      },
+    ],
   },
   icons: {
     icon: '/icon.svg',

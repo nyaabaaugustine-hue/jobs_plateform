@@ -1,7 +1,14 @@
 
+import type { Metadata } from 'next';
 import PageHero from '@/components/shared/page-hero';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ShieldCheck, UserCheck, MessageSquareWarning } from 'lucide-react';
+
+export const metadata: Metadata = {
+  title: 'Community guidelines',
+  description:
+    'How we keep Chapel Hill safe, professional and trustworthy for candidates and employers.',
+};
 
 export default function GuidelinesPage() {
   const guidelines = [

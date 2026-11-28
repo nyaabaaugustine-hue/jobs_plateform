@@ -18,7 +18,7 @@ export function FilterChips({
   if (chips.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-label="Active filters">
+    <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Active filters">
       <span className="text-xs font-medium text-muted-foreground">Active:</span>
       {chips.map((chip) => (
         <button
