@@ -13,6 +13,7 @@ import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 import { and, desc, eq, ne } from 'drizzle-orm';
 import { blogPosts, db, ensureDb, users } from '@/db';
 import type { BlogPost } from '@/lib/types';
+import { deriveTags, estimateReadTime } from '@/lib/blog-meta';
 
 interface BlogPostPageProps {
   params: { slug: string };
@@ -77,18 +78,22 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     status: 'Published',
   }));
   
-  const tags = ['React', 'Web Development', 'Career', 'Interview Tips'];
+  const readingTime = estimateReadTime(post.content);
+  // No tag column exists, so derive topics from the article's own text.
+  const tags = deriveTags(`${post.title} ${post.excerpt} ${post.content}`);
 
   return (
       <main id="main-content" className="flex-1 py-16 md:py-24">
         <div className="container mx-auto px-4 md:px-6">
            <Breadcrumbs labels={{ [slug]: post.title }} />
            <header className="mb-8 text-center">
-              <div className="flex justify-center gap-2 mb-4">
-                {tags.map(tag => (
-                  <Badge key={tag} variant="secondary" className="bg-primary/10 text-primary">{tag}</Badge>
-                ))}
-              </div>
+              {tags.length > 0 && (
+                <div className="flex flex-wrap justify-center gap-2 mb-4">
+                  {tags.map(tag => (
+                    <Badge key={tag} variant="secondary" className="bg-primary/10 text-primary">{tag}</Badge>
+                  ))}
+                </div>
+              )}
               <h1 className="font-headline text-4xl md:text-5xl font-bold mt-4">{post.title}</h1>
               <p className="mt-4 max-w-3xl mx-auto text-lg text-muted-foreground">{post.excerpt}</p>
             </header>
@@ -132,7 +137,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                             </div>
                             <div className="flex items-center gap-2">
                                 <Clock className="h-4 w-4" />
-                                <span>12 min read</span>
+                                <span>{readingTime} min read</span>
                             </div>
                         </div>
                     </CardContent>

@@ -18,6 +18,10 @@ import { count, desc, eq, inArray } from 'drizzle-orm';
 import { blogPosts, companies, db, ensureDb, jobs, users } from '@/db';
 import type { BlogPost, Company, Job } from '@/lib/types';
 
+// A job board homepage must reflect new listings quickly; ISR every 60s avoids
+// the 1-year s-maxage Next emits for a fully static page.
+export const revalidate = 60;
+
 async function loadHomepageJobs() {
   return db
     .select({ job: jobs, company: companies })

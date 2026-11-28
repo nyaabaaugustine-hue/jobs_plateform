@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 
 export const metadata: Metadata = {
@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         <Breadcrumbs labels={{ privacy: 'Privacy' }} />
         <Card>
           <CardHeader>
-            <CardTitle className="text-3xl">Privacy</CardTitle>
+            <h1 className="text-3xl font-semibold leading-none tracking-tight">Privacy</h1>
             <CardDescription>What we collect, why we collect it and the choices you have.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm leading-relaxed text-muted-foreground">
