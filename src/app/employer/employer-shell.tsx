@@ -80,11 +80,6 @@ function EmployerNav({
   return (
     <Sidebar aria-label="Employer navigation">
       <SidebarHeader>
-         <Button variant="default" className="w-full" asChild>
-            <Link href="/employer/jobs/new" onClick={handleLinkClick}>
-              <PlusCircle className="mr-2 h-4 w-4" /> Post a New Job
-            </Link>
-        </Button>
         <div className="mt-2">
           <RoleSwitcher roles={roles} currentRole={role} />
         </div>

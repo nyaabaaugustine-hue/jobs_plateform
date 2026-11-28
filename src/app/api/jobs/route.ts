@@ -106,7 +106,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const context = await requireCapability(request, 'jobs:write');
+    // Only administrators may publish listings. Employers keep `jobs:write` for
+    // editing/archiving the listings they already own.
+    const context = await requireCapability(request, 'jobs:create');
     const limitResult = await rateLimit({
       key: `jobs:create:${context.user.id}`,
       limit: 20,

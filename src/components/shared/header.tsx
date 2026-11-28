@@ -58,7 +58,7 @@ const navLinks: NavLink[] = [
     label: 'Employers',
     href: '/pricing',
     subItems: [
-      { label: 'Post a job', href: '/employer/jobs/new' },
+      { label: 'Post a job', href: '/admin/jobs/new' },
       { label: 'Browse candidates', href: '/browse-candidates' },
       { label: 'Pricing plans', href: '/pricing' },
       { label: 'Employer portal', href: '/employer' },

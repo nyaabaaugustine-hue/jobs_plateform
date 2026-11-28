@@ -95,7 +95,6 @@ export default function EmployerDashboard() {
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
           <Button asChild variant="outline"><Link href="/employer/applicants">View applicants</Link></Button>
-          <Button asChild><Link href="/employer/jobs/new"><Plus className="mr-2 h-4 w-4" /> Post a job</Link></Button>
         </div>
       </header>
 
@@ -149,8 +148,9 @@ export default function EmployerDashboard() {
             {!loading && jobs.length === 0 ? (
               <div className="rounded-lg border border-dashed p-6 text-center">
                 <p className="font-medium">No job listings yet</p>
-                <p className="mt-1 text-sm text-muted-foreground">Create a listing to start receiving applications.</p>
-                <Button asChild size="sm" className="mt-4"><Link href="/employer/jobs/new">Post your first job</Link></Button>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  A platform administrator publishes listings; they will appear here once live.
+                </p>
               </div>
             ) : jobs.slice(0, 6).map((job) => (
               <div key={job.id} className="flex flex-wrap items-center justify-between gap-3 border-b pb-3 last:border-0 last:pb-0">

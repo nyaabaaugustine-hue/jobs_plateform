@@ -18,6 +18,7 @@ export type UserRow = typeof users.$inferSelect;
 
 export type Capability =
   | 'jobs:read'
+  | 'jobs:create'
   | 'jobs:write'
   | 'applications:apply'
   | 'applications:read:own'
@@ -73,6 +74,9 @@ export const ROLE_CAPABILITIES: Record<UserRole, Capability[]> = {
   ],
   admin: [
     'jobs:read',
+    // Publishing new listings is reserved for administrators; every other role
+    // may only read jobs and manage applications.
+    'jobs:create',
     'jobs:write',
     'companies:read',
     'companies:write',

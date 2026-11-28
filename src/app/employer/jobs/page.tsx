@@ -113,7 +113,6 @@ export default function EmployerJobsPage() {
           <h1 className="font-headline text-3xl font-bold">My job listings</h1>
           <p className="mt-1 text-muted-foreground">Manage listings attached to your company.</p>
         </div>
-        <Button asChild><Link href="/employer/jobs/new"><Plus className="mr-2 h-4 w-4" aria-hidden="true" />Post a job</Link></Button>
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -158,9 +157,11 @@ export default function EmployerJobsPage() {
           <Briefcase className="h-9 w-9 text-muted-foreground" aria-hidden="true" />
           <h2 className="mt-4 text-lg font-semibold">{jobs.length ? 'No matching listings' : 'No listings yet'}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {jobs.length ? 'Try another search or status filter.' : 'Create a listing to start receiving applications.'}
+            {jobs.length
+              ? 'Try another search or status filter.'
+              : 'A platform administrator publishes listings; they will appear here once live.'}
           </p>
-          {!jobs.length && <Button asChild className="mt-4"><Link href="/employer/jobs/new">Create a listing</Link></Button>}
+
         </CardContent></Card>
       ) : (
         <div className="space-y-3">

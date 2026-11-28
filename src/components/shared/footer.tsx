@@ -23,7 +23,7 @@ const navGroups = [
     title: 'Employers',
     links: [
       { label: 'Employer portal', href: '/employer' },
-      { label: 'Post a job', href: '/employer/jobs/new' },
+      { label: 'Post a job', href: '/admin/jobs/new' },
       { label: 'Pricing plans', href: '/pricing' },
       { label: 'Company profiles', href: '/companies' },
     ],

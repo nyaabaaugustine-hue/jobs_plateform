@@ -1,9 +1,10 @@
 import type { UserRole } from '@/lib/types';
 
-const POSTING_ROLES: UserRole[] = ['employer', 'recruiter', 'hiringManager', 'admin'];
+// Publishing a listing is an administrator action only.
+const POSTING_ROLES: UserRole[] = ['admin'];
 const EMPLOYER_ROLES: UserRole[] = ['employer', 'recruiter', 'hiringManager'];
 
-/** Roles allowed to create job listings. */
+/** Roles allowed to create job listings (administrators only). */
 export function canPostJobs(role: UserRole | null | undefined): boolean {
   return Boolean(role && POSTING_ROLES.includes(role));
 }
