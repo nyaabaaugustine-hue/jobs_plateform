@@ -11,7 +11,7 @@ import HeroSearchForm from '@/components/hero-search-form';
 import SubscriptionSection from '@/components/subscription-section';
 import JobSeekerSteps from '@/components/job-seeker-steps';
 import Image from 'next/image';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ArrowRight } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { count, desc, eq, inArray } from 'drizzle-orm';
@@ -226,10 +226,16 @@ export default async function HomePage() {
               Discover your next career move with verified employers and salary transparency.
             </p>
             <div className="w-full mt-8 animate-in fade-in slide-in-from-bottom-4 duration-1000 delay-400">
-              <HeroSearchForm />
+              <HeroSearchForm
+                popularKeywords={categories.slice(0, 3)}
+                popularLocations={homepageLocations.slice(0, 2).map((entry) => entry.name)}
+              />
             </div>
             <div className="mt-7 flex justify-center animate-in fade-in duration-1000 delay-500">
-                <div className="inline-flex items-center gap-3 rounded-full border border-white/25 bg-white/10 px-4 py-2 backdrop-blur">
+                <a
+                  href="/jobs"
+                  className="group inline-flex items-center gap-3 rounded-full border border-white/25 bg-white/10 px-4 py-2 backdrop-blur transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
                     <div className="flex -space-x-3">
                         {avatars.map(av => {
                             const img = PlaceHolderImages.find(p => p.id === av);
@@ -250,7 +256,11 @@ export default async function HomePage() {
                         ? `${homepageJobs.length} fresh opportunities featured`
                         : 'New roles are added regularly'}
                     </span>
-                </div>
+                    <ArrowRight
+                      className="h-4 w-4 text-white transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                </a>
             </div>
           </div>
         </div>
