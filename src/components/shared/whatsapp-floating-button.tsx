@@ -129,9 +129,9 @@ export default function WhatsAppFloatingButton() {
         <Image
           src={WHATSAPP_ICON}
           alt=""
-          width={56}
-          height={56}
-          className="h-14 w-14 rounded-full object-cover"
+          width={36}
+          height={36}
+          className="h-9 w-9 object-contain"
         />
       </motion.button>
     </div>
