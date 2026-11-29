@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 const activityItems = [
   { 
     category: 'LATEST NEWS', 
-    text: 'AI-Powered Career Matching is Now Live for all members', 
+    text: 'Personalized Career Matching is Now Live for all members',
     icon: Newspaper,
     color: 'text-primary'
   },
@@ -52,7 +52,7 @@ export default function LiveActivityBar() {
             aria-hidden={index >= activityItems.length ? true : undefined}
           >
             {/* Professional Status Badge */}
-            <div className="flex items-center gap-2 bg-secondary/80 px-3 py-1 rounded-full border border-border/50 shadow-sm">
+            <div className="flex items-center gap-2 bg-secondary/80 px-3 py-1 rounded-[6%] border border-border/50 shadow-sm">
               <span className="relative flex h-2 w-2">
                 <span className={cn("absolute inline-flex h-full w-full animate-ping rounded-full opacity-75", item.color === 'text-primary' ? 'bg-primary' : 'bg-burgundy')}></span>
                 <span className={cn("relative inline-flex h-2 w-2 rounded-full", item.color === 'text-primary' ? 'bg-primary' : 'bg-burgundy')}></span>

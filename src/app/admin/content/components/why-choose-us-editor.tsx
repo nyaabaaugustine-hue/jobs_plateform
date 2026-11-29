@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useToast } from '@/hooks/use-toast';
-import { Save, Loader2, Shield, Zap, BrainCircuit } from 'lucide-react';
+import { Save, Loader2, Shield, Zap, Target } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import SectionHeader from '@/components/shared/section-header';
 
@@ -17,7 +17,7 @@ const initialFeatures = [
   {
     icon: Zap,
     title: '2x Faster to Hire',
-    description: 'Our AI-driven platform connects you with qualified candidates in under 48 hours, reducing your time-to-hire by half.',
+    description: 'Our streamlined platform connects you with qualified candidates in under 48 hours, reducing your time-to-hire by half.',
     iconBg: 'bg-primary/10',
     iconColor: 'text-primary'
   },
@@ -29,9 +29,9 @@ const initialFeatures = [
     iconColor: 'text-accent'
   },
   {
-    icon: BrainCircuit,
+    icon: Target,
     title: '89% Match Accuracy',
-    description: 'Our AI analyzes your profile to provide job recommendations with an 89% accuracy score, so you find the right fit, faster.',
+    description: 'We review your profile to surface relevant roles with an 89% accuracy score, so you find the right fit, faster.',
     iconBg: 'bg-emerald-500/10',
     iconColor: 'text-emerald-700'
   }
@@ -125,7 +125,7 @@ export default function WhyChooseUsEditor() {
               return (
                 <Card key={index} className="text-center">
                   <CardHeader className="items-center">
-                    <div className={cn("flex h-16 w-16 items-center justify-center rounded-full", feature.iconBg)}>
+                    <div className={cn("flex h-16 w-16 items-center justify-center rounded-[6%]", feature.iconBg)}>
                       <Icon className={cn("h-8 w-8", feature.iconColor)} />
                     </div>
                   </CardHeader>

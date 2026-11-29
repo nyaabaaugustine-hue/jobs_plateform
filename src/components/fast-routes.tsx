@@ -9,8 +9,8 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 const routes = [
   {
     icon: FileText,
-    title: 'AI-Powered CV Builder',
-    description: 'Create a standout CV in minutes with our AI assistant. Tailor it to specific jobs with one click.',
+    title: 'Professional CV Builder',
+    description: 'Create a standout CV in minutes with guided templates. Tailor it to specific jobs with one click.',
     href: '#',
     bgColor: 'bg-primary/10',
     iconColor: 'text-primary',
@@ -18,7 +18,7 @@ const routes = [
   {
     icon: Video,
     title: 'Mock Interview Practice',
-    description: 'Build confidence and get instant feedback with AI-powered mock interviews tailored to your target roles.',
+    description: 'Build confidence and get instant feedback with mock interviews tailored to your target roles.',
     href: '#',
     bgColor: 'bg-emerald-500/10',
     iconColor: 'text-emerald-700',
@@ -65,7 +65,7 @@ export default function FastRoutes() {
             <Link key={route.title} href={route.href} className="block group">
               <Card className="h-full text-center transition-all duration-300 hover:shadow-xl hover:-translate-y-1 animate-in fade-in-up" style={{ animationDelay: `${200 + index * 100}ms` }}>
                 <CardHeader className="items-center">
-                  <div className={cn("flex h-16 w-16 items-center justify-center rounded-full transition-all duration-300 group-hover:scale-110", route.bgColor)}>
+                  <div className={cn("flex h-16 w-16 items-center justify-center rounded-[6%] transition-all duration-300 group-hover:scale-110", route.bgColor)}>
                     <route.icon className={cn("h-8 w-8", route.iconColor)} />
                   </div>
                 </CardHeader>

@@ -5,15 +5,17 @@ import { applications, companies, db, ensureDb, jobs } from '@/db';
 import type { Company, Job } from '@/lib/types';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Building, Globe, MapPin, BadgeCheck } from 'lucide-react';
+import { Building, Globe, MapPin, BadgeCheck, Mail, MessageCircle } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import CompanyJobsList from './company-jobs-list';
 import CompanyHires from './company-hires';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 import { isUuid } from '@/lib/ids';
+import { displayWebsite, whatsappDeepLink } from '@/lib/company-contact';
 
 interface CompanyDetailPageProps {
   params: { id: string };
@@ -73,6 +75,8 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
     location: companyRow.location,
     description: companyRow.description ?? '',
     website: companyRow.website ?? '',
+    contactEmail: companyRow.contactEmail ?? '',
+    whatsappNumber: companyRow.whatsappNumber ?? '',
     employerId: companyRow.employerId ?? '',
     size: companyRow.size ?? undefined,
     subscriptionTier: companyRow.subscriptionTier ?? undefined,
@@ -118,6 +122,11 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
 
   const companyLogo = PlaceHolderImages.find((img) => img.id === company.logo);
   const companyBanner = PlaceHolderImages.find((img) => img.id === 'hiring-main');
+  const contactEmail = company.contactEmail?.trim();
+  const whatsappHref = whatsappDeepLink(
+    company.whatsappNumber,
+    `Hello ${company.name}, I found your profile on Chapel Hill and would like to learn more.`,
+  );
 
   return (
       <main id="main-content" className="flex-1 bg-background bg-hero-glow py-16 md:py-24">
@@ -172,7 +181,7 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
                     </div>
                      <div className="flex items-center gap-2">
                       <Globe className="h-4 w-4" />
-                      <span>{company.name.toLowerCase().replace(/\s+/g, '')}.com</span>
+                      <span>{displayWebsite(company.website, company.name)}</span>
                     </div>
                   </div>
                 </div>
@@ -246,6 +255,34 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
                          </div>
                          <Separator />
                          <CompanyHires hiredCount={hiredTotal} />
+                          {(contactEmail || whatsappHref) && (
+                            <>
+                              <Separator />
+                              <div className="space-y-2">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                  Contact this employer
+                                </p>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                  {contactEmail && (
+                                    <Button asChild className="h-11 rounded-[6%] bg-primary text-primary-foreground">
+                                      <a href={`mailto:${contactEmail}`}>
+                                        <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
+                                        Email
+                                      </a>
+                                    </Button>
+                                  )}
+                                  {whatsappHref && (
+                                    <Button asChild variant="outline" className="h-11 rounded-[6%] border-whatsapp/40 text-whatsapp hover:bg-whatsapp/10">
+                                      <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
+                                        <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+                                        WhatsApp
+                                      </a>
+                                    </Button>
+                                  )}
+                                </div>
+                              </div>
+                            </>
+                          )}
                     </CardContent>
                 </Card>
             </div>

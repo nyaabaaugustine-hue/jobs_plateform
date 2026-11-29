@@ -71,7 +71,7 @@ export default function KpiCard({ title, value, trend, icon, trendDirection = 'u
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={exportCsv} aria-label={`Export ${title} as CSV`}>
             <Download className="h-3.5 w-3.5" />
           </Button>
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <div className="flex h-8 w-8 items-center justify-center rounded-[6%] bg-primary/10 text-primary">
             {icon}
           </div>
         </div>
@@ -97,7 +97,7 @@ export function KpiCardSkeleton() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <Skeleton className="h-4 w-2/4" />
-        <Skeleton className="h-8 w-8 rounded-full" />
+        <Skeleton className="h-8 w-8 rounded-[6%]" />
       </CardHeader>
       <CardContent>
         <Skeleton className="h-7 w-1/3" />

@@ -13,6 +13,7 @@ import {
   notifications,
   reviews,
   savedJobs,
+  siteContacts,
   supportTickets,
   users,
 } from './schema';
@@ -66,6 +67,16 @@ export async function seed(): Promise<void> {
     });
   }
 
+  /* Managed section contacts ----------------------------------------------- */
+  await db
+    .insert(siteContacts)
+    .values({
+      key: 'salary_transparency',
+      email: 'careers@chapelhill.com.gh',
+      whatsappNumber: '+233 24 000 0000',
+    })
+    .onConflictDoNothing();
+
   /* Companies -------------------------------------------------------------- */
   const userByEmail = new Map(seedUserRows.map((user) => [user.email, user]));
 
@@ -79,6 +90,8 @@ export async function seed(): Promise<void> {
       location: company.location,
       description: company.description,
       website: company.website,
+      contactEmail: company.contactEmail,
+      whatsappNumber: company.whatsappNumber,
       employerId: userByEmail.get(company.employerEmail)?.id ?? null,
       size: company.size,
       subscriptionTier: company.subscriptionTier,

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, FileText, UserCircle, Settings, type LucideIcon } from 'lucide-react';
+import { useFloatingBottomSurface } from '@/lib/floating-bottom';
 import { cn } from '@/lib/utils';
 
 export type MobileNavItem = {
@@ -20,9 +21,10 @@ const DEFAULT_ITEMS: MobileNavItem[] = [
 
 export function MobileBottomNav({ items = DEFAULT_ITEMS }: { items?: MobileNavItem[] }) {
   const pathname = usePathname();
+  const navRef = useFloatingBottomSurface<HTMLElement>();
 
   return (
-    <nav aria-label="Mobile dashboard navigation" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-2 py-1 backdrop-blur md:hidden">
+    <nav ref={navRef} aria-label="Mobile dashboard navigation" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-2 py-1 backdrop-blur md:hidden">
       <ul className="grid grid-cols-4">
         {items.map((item) => {
           const Icon = item.icon;

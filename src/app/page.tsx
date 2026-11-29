@@ -17,6 +17,7 @@ import Faq from '@/components/faq';
 import SubscriptionSection from '@/components/subscription-section';
 import JobSeekerSteps from '@/components/job-seeker-steps';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { getSiteContact, SALARY_CONTACT_KEY } from '@/lib/site-contact';
 import { count, desc, eq, inArray } from 'drizzle-orm';
 import { blogPosts, companies, db, ensureDb, jobs, users } from '@/db';
 import type { BlogPost, Company, Job } from '@/lib/types';
@@ -212,6 +213,8 @@ export default async function HomePage() {
     .filter((photo): photo is NonNullable<typeof photo> => Boolean(photo))
     .map(({ imageUrl, description, imageHint }) => ({ imageUrl, description, imageHint }));
 
+  const salaryContact = await getSiteContact(SALARY_CONTACT_KEY);
+
   return (
     <main id="main-content" className="flex-1 bg-background">
       {/* 1. Premium hero carousel (job seekers + employers + live roles) */}
@@ -220,6 +223,7 @@ export default async function HomePage() {
         popularKeywords={categories.slice(0, 3)}
         popularLocations={homepageLocations.slice(0, 2).map((entry) => entry.name)}
         avatars={avatars}
+        salaryContact={salaryContact}
       />
 
       {(homeDataUnavailable || newsUnavailable) && (

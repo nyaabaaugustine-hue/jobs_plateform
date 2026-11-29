@@ -34,7 +34,7 @@ export default function FeaturedJobs({ jobs, categories }: { jobs: Job[], catego
                     aria-pressed={selectedCategory === category}
                     onClick={() => setSelectedCategory(category)}
                     className={cn(
-                        "rounded-full px-5 h-10 text-[11px] font-black uppercase tracking-widest transition-colors duration-200 border shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+                        "rounded-[6%] px-5 h-10 text-[11px] font-black uppercase tracking-widest transition-colors duration-200 border shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
                         selectedCategory === category
                             ? "bg-primary text-primary-foreground border-primary shadow-md"
                             : "bg-secondary/80 backdrop-blur-sm text-foreground/70 hover:bg-secondary border-border"

@@ -15,7 +15,7 @@ import { Save, Image as ImageIcon, Loader2, CheckCircle, PlusCircle, Trash2 } fr
 const initialBenefits = [
     'Explore a vast pool of qualified candidates.',
     'Post job openings quickly and easily.',
-    'Utilize AI to match with the perfect hire.',
+    'Match with the right hire faster.',
 ];
 
 export default function HiringSectionEditor() {

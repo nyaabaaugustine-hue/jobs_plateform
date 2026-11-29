@@ -26,7 +26,7 @@ export function FilterChips({
           type="button"
           onClick={chip.onRemove}
           aria-label={`Remove filter: ${chip.label}`}
-          className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border bg-secondary px-3 text-xs font-medium text-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-11 items-center gap-1 rounded-[6%] border border-border bg-secondary px-3 text-xs font-medium text-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {chip.label}
           <X className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />

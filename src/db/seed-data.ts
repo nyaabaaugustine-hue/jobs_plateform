@@ -25,6 +25,8 @@ export type SeedCompany = {
   location: string;
   description: string;
   website: string;
+  contactEmail: string;
+  whatsappNumber: string;
   employerEmail: string;
   size: string;
   subscriptionTier: 'basic' | 'pro' | 'enterprise';
@@ -169,6 +171,7 @@ export function seedCompanies(users: SeedUser[]): SeedCompany[] {
       users.find((user) => user.companyName === name && user.role === 'employer') ??
       users.filter((user) => user.role === 'employer')[index % Math.max(1, users.filter((u) => u.role === 'employer').length)] ??
       users[0];
+    const domain = name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
     return {
       id: randomUUID(),
@@ -181,7 +184,9 @@ export function seedCompanies(users: SeedUser[]): SeedCompany[] {
       industry,
       location,
       description: `${name} is a leading ${industry.toLowerCase()} organisation headquartered in ${location}. We are hiring across engineering, operations and commercial teams.`,
-      website: `https://www.${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com.gh`,
+      website: `https://www.${domain}.com.gh`,
+      contactEmail: `careers@${domain}.com`,
+      whatsappNumber: `+233 24 000 ${String(1000 + index).padStart(4, '0')}`,
       employerEmail: employer.email,
       size,
       subscriptionTier: tier,

@@ -142,7 +142,7 @@ export default function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Chapel Hill on ${label}`}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white/70 transition-colors hover:border-gold/50 hover:bg-white/10 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--sidebar-background))]"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-[6%] border border-white/15 bg-white/5 text-white/70 transition-colors hover:border-gold/50 hover:bg-white/10 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--sidebar-background))]"
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </Link>
@@ -251,7 +251,7 @@ export default function Footer() {
                   <li key={item}>
                     <Link
                       href={`/jobs?search=${encodeURIComponent(item.toLowerCase())}`}
-                      className="inline-flex min-h-9 items-center rounded-full border border-white/12 bg-white/5 px-3.5 text-xs font-medium text-white/70 transition-colors hover:border-gold/50 hover:bg-white/10 hover:text-gold"
+                      className="inline-flex min-h-9 items-center rounded-[6%] border border-white/12 bg-white/5 px-3.5 text-xs font-medium text-white/70 transition-colors hover:border-gold/50 hover:bg-white/10 hover:text-gold"
                     >
                       {item}
                     </Link>

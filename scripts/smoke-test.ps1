@@ -60,9 +60,66 @@ if ($html -match '>All locations</h3>') { $unwantedTiles += 'All locations' }
 if ($html -match 'Explore everywhere') { $unwantedTiles += 'Explore everywhere' }
 Record "No Remote or summary location tiles" ($unwantedTiles.Count -eq 0) ("found: " + ($unwantedTiles -join ", "))
 
+try {
+  $cspResp = Invoke-WebRequest -Uri "$BaseUrl/" -UseBasicParsing -TimeoutSec 30
+  $csp = [string]$cspResp.Headers['Content-Security-Policy']
+} catch {
+  $csp = ""
+}
+Record "Production CSP has no unsafe-eval" ($csp -and $csp -notmatch "'unsafe-eval'") "script-src stays strict in production"
+
 Record "Why Chapel Hill graduation background" ($html -match 'celebration-education-graduation') "graduation image present"
+Record "Events & community section background" ($html -match 'hands-young-african-american-male-applicant') "events image present"
 Record "Live now logo marquee" ($html -match 'live-rail-track' -and $html -match 'mPharma logo') "animated logo rail present"
 Record "Compact company logos in marquee" ($html -match 'c_thumb,w_96,h_96') "square optimized logos present"
+
+$sliderSource = Get-Content -Raw (Join-Path $PSScriptRoot "..\src\components\premium-hero-slider.tsx")
+Record "Hero slider auto-advances every 3 seconds" ($sliderSource -match 'SLIDE_DURATION\s*=\s*3000') "SLIDE_DURATION=3000 configured"
+
+$pageSource = Get-Content -Raw (Join-Path $PSScriptRoot "..\src\app\page.tsx")
+Record "Salary transparency contact wired into hero" (
+  $pageSource -match 'getSiteContact\(SALARY_CONTACT_KEY\)' -and
+  $pageSource -match 'salaryContact=\{salaryContact\}'
+) "admin-managed contacts passed to the salary slide"
+
+$iconFiles = @(
+  "..\src\components\premium-hero-slider.tsx",
+  "..\src\components\events-showcase.tsx",
+  "..\src\components\hired-notification.tsx",
+  "..\src\components\ai-support-widget.tsx",
+  "..\src\components\why-choose-us.tsx",
+  "..\src\app\blog\page.tsx"
+)
+$aiGlyphs = @()
+foreach ($file in $iconFiles) {
+  $source = Get-Content -Raw (Join-Path $PSScriptRoot $file)
+  if ($source -match 'Sparkles|Wand2|BrainCircuit') { $aiGlyphs += $file }
+}
+Record "Professional icons replace AI glyphs" ($aiGlyphs.Count -eq 0) ("AI-glyph files: " + ($aiGlyphs -join ", "))
+
+$companiesResp = Get-Status "$BaseUrl/companies"
+$companiesHtml = [string]$companiesResp.Body
+$companyIds = @([regex]::Matches($companiesHtml, '/companies/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+$stanbicHtml = ""
+foreach ($companyId in $companyIds) {
+  $candidate = Get-Status "$BaseUrl/companies/$companyId"
+  if ([string]$candidate.Body -match 'Stanbic Bank') {
+    $stanbicHtml = [string]$candidate.Body
+    break
+  }
+}
+Record "Stanbic company section visible in light theme" (
+  $stanbicHtml -match '<html[^>]*class="[^"]*\blight\b[^"]*"' -and
+  $stanbicHtml -match 'Verified employer' -and
+  $stanbicHtml -match 'Banking' -and
+  $stanbicHtml -match 'Accra, Ghana' -and
+  $stanbicHtml -match 'stanbicbank\.com'
+) "company header, verified badge and meta rendered in light theme"
+Record "Company contact buttons managed in admin" (
+  $stanbicHtml -match 'Contact this employer' -and
+  $stanbicHtml -match 'mailto:' -and
+  $stanbicHtml -match 'wa\.me/'
+) "Email and WhatsApp buttons present on company profile"
 
 $loginResp = Get-Status "$BaseUrl/login"
 Record "Login graduate showcase image" ($loginResp.Code -eq 200 -and [string]$loginResp.Body -match "celebration-education-graduation") ("HTTP " + $loginResp.Code)

@@ -38,7 +38,7 @@ export default function ModerationCard({ job, aiFlagged = false, onApprove, onRe
           return (
               <Alert variant="destructive">
                   <Shield className="h-4 w-4" />
-                  <AlertTitle>AI Flagged</AlertTitle>
+                  <AlertTitle>Flagged for review</AlertTitle>
                   <AlertDescription>
                       This post may be spam. Please review carefully.
                   </AlertDescription>
@@ -50,9 +50,9 @@ export default function ModerationCard({ job, aiFlagged = false, onApprove, onRe
           return (
               <Alert variant={moderationResult.isSpam ? 'destructive' : 'vibrant'}>
                   {moderationResult.isSpam ? <Shield className="h-4 w-4" /> : <CheckCircle className="h-4 w-4" />}
-                  <AlertTitle>{moderationResult.isSpam ? 'AI Warning' : 'AI Analysis Complete'}</AlertTitle>
+                  <AlertTitle>{moderationResult.isSpam ? 'Review Warning' : 'Review Complete'}</AlertTitle>
                   <AlertDescription>
-                  {moderationResult.reason || 'No specific issues found by the AI.'}
+                  {moderationResult.reason || 'No specific issues found during review.'}
                   </AlertDescription>
               </Alert>
           );
@@ -63,7 +63,7 @@ export default function ModerationCard({ job, aiFlagged = false, onApprove, onRe
               <Lightbulb className="h-4 w-4" />
               <AlertTitle>Awaiting Review</AlertTitle>
               <AlertDescription>
-                  Run AI moderation or manually approve/reject this post.
+                  Run an automated check or manually approve/reject this post.
               </AlertDescription>
           </Alert>
       );
@@ -99,7 +99,7 @@ export default function ModerationCard({ job, aiFlagged = false, onApprove, onRe
            <div className="space-y-2">
               <Button onClick={handleModerate} disabled={isLoading} className="w-full">
                 {isLoading ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
-                Moderate with AI
+                Run moderation check
               </Button>
               <div className="flex gap-2">
                   <Button variant="destructive" className="w-full" onClick={() => setIsRejectOpen(true)}>

@@ -10,10 +10,13 @@ import {
   CalendarDays,
   Clock3,
   MapPin,
-  Sparkles,
+  UsersRound,
 } from 'lucide-react';
 import type { EventItem } from '@/lib/events';
 import { cn } from '@/lib/utils';
+
+const EVENTS_BACKGROUND =
+  'https://res.cloudinary.com/z43ds8bn/image/upload/v1795938390/hands-young-african-american-male-applicant-passing-documents-passport_236854-55700.jpg';
 
 type Tab = 'upcoming' | 'past';
 
@@ -67,7 +70,7 @@ function EventCard({ event, past }: { event: EventItem; past: boolean }) {
           <span className="text-[10px] font-black uppercase tracking-widest">{month}</span>
           <span className="text-xl font-black leading-none">{day}</span>
         </div>
-        <span className="absolute right-5 top-5 rounded-full border border-white/25 bg-black/40 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-white backdrop-blur">
+        <span className="absolute right-5 top-5 rounded-[6%] border border-white/25 bg-black/40 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-white backdrop-blur">
           {event.format}
         </span>
       </div>
@@ -101,7 +104,7 @@ function EventCard({ event, past }: { event: EventItem; past: boolean }) {
           </span>
           <Link
             href={event.ctaHref}
-            className="group/link inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-black text-white transition hover:bg-white hover:text-[#06141b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            className="group/link inline-flex shrink-0 items-center gap-1.5 rounded-[6%] border border-white/20 bg-white/10 px-4 py-2 text-xs font-black text-white transition hover:bg-white hover:text-[#06141b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
           >
             {event.ctaLabel}
             <ArrowUpRight className="h-3.5 w-3.5 transition group-hover/link:translate-x-0.5" aria-hidden="true" />
@@ -127,6 +130,14 @@ export default function EventsShowcase({
 
   return (
     <section className="relative isolate overflow-hidden bg-[#06141b] py-20 sm:py-28">
+      <Image
+        src={EVENTS_BACKGROUND}
+        alt=""
+        fill
+        sizes="100vw"
+        className="object-cover object-center opacity-20"
+      />
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-[#06141b]/75 via-[#06141b]/85 to-[#06141b]" />
       <div aria-hidden="true" className="absolute -left-32 top-10 h-96 w-96 rounded-full bg-emerald-400/15 blur-[130px]" />
       <div aria-hidden="true" className="absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-sky-400/10 blur-[130px]" />
       <div
@@ -140,8 +151,8 @@ export default function EventsShowcase({
 
       <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-12">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-300/10 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.22em] text-emerald-200">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2 rounded-[6%] border border-emerald-300/30 bg-emerald-300/10 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.22em] text-emerald-200">
+            <UsersRound className="h-3.5 w-3.5" aria-hidden="true" />
             Events & community
           </span>
           <h2 className="mt-5 font-headline text-4xl font-black leading-tight text-white sm:text-5xl lg:text-6xl">
@@ -155,7 +166,7 @@ export default function EventsShowcase({
         <div
           role="tablist"
           aria-label="Event categories"
-          className="mx-auto mt-10 flex w-fit items-center gap-1 rounded-full border border-white/15 bg-white/[0.07] p-1.5 backdrop-blur"
+          className="mx-auto mt-10 flex w-fit items-center gap-1 rounded-[6%] border border-white/15 bg-white/[0.07] p-1.5 backdrop-blur"
         >
           {(['upcoming', 'past'] as const).map((value) => (
             <button
@@ -166,14 +177,14 @@ export default function EventsShowcase({
               aria-controls="events-panel"
               onClick={() => setTab(value)}
               className={cn(
-                'relative rounded-full px-6 py-2.5 text-xs font-black uppercase tracking-widest transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 sm:text-sm',
+                'relative rounded-[6%] px-6 py-2.5 text-xs font-black uppercase tracking-widest transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 sm:text-sm',
                 tab === value ? 'text-[#06141b]' : 'text-white/70 hover:text-white',
               )}
             >
               {tab === value && (
                 <motion.span
                   layoutId="events-tab-pill"
-                  className="absolute inset-0 rounded-full bg-emerald-300 shadow-lg"
+                  className="absolute inset-0 rounded-[6%] bg-emerald-300 shadow-lg"
                   transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                 />
               )}
@@ -223,7 +234,7 @@ export default function EventsShowcase({
           <div className="mt-12 text-center">
             <Link
               href="/events"
-              className="group inline-flex items-center gap-3 rounded-full border border-white/25 bg-white/10 px-7 py-3 text-sm font-black text-white backdrop-blur transition hover:bg-white hover:text-[#06141b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+              className="group inline-flex items-center gap-3 rounded-[6%] border border-white/25 bg-white/10 px-7 py-3 text-sm font-black text-white backdrop-blur transition hover:bg-white hover:text-[#06141b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
             >
               View all events
               <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />

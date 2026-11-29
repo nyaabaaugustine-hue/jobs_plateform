@@ -54,7 +54,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Chapel Hill - Find Your Next Job, Faster.',
-    description: 'The easiest way to get your new job with AI-powered matching.',
+    description: 'The easiest way to find your next role with verified employers and tailored job recommendations.',
     images: [
       {
         url: '/og-image.png',

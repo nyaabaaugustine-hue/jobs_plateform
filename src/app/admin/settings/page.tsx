@@ -1,21 +1,105 @@
 'use client';
 
+import { useCallback, useEffect, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Globe, Briefcase, Users, Shield, KeyRound, Bell, Save, MessageCircle } from 'lucide-react';
+import { Globe, Briefcase, Users, Shield, KeyRound, Bell, Save, MessageCircle, Mail, Loader2 } from 'lucide-react';
 import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useToast } from "@/hooks/use-toast";
+import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import { SALARY_CONTACT_KEY } from '@/lib/site-contact-config';
 
 export default function AdminSettingsPage() {
   const { toast } = useToast();
   const artImage = PlaceHolderImages.find((img) => img.id === 'find-job-1');
-  
+
+  const [salaryEmail, setSalaryEmail] = useState('');
+  const [salaryWhatsapp, setSalaryWhatsapp] = useState('');
+  const [contactsLoading, setContactsLoading] = useState(true);
+  const [contactsSaving, setContactsSaving] = useState(false);
+
+  const loadContacts = useCallback(async () => {
+    setContactsLoading(true);
+    try {
+      const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
+      const token = await resolveNeonJwt(client);
+      if (!token) throw new Error('Your sign-in session could not be verified.');
+
+      const response = await fetch(`/api/admin/site-contacts/${SALARY_CONTACT_KEY}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+        item?: { email?: string; whatsappNumber?: string };
+      } | null;
+      if (!response.ok) throw new Error(payload?.error ?? 'Could not load contact details.');
+
+      setSalaryEmail(payload?.item?.email ?? '');
+      setSalaryWhatsapp(payload?.item?.whatsappNumber ?? '');
+    } catch (error) {
+      toast({
+        title: 'Contact settings unavailable',
+        description: error instanceof Error ? error.message : 'Could not load contact details.',
+        variant: 'destructive',
+      });
+    } finally {
+      setContactsLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    void loadContacts();
+  }, [loadContacts]);
+
+  const handleSaveContacts = async () => {
+    setContactsSaving(true);
+    try {
+      const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
+      const token = await resolveNeonJwt(client);
+      if (!token) throw new Error('Your sign-in session could not be verified.');
+
+      const response = await fetch(`/api/admin/site-contacts/${SALARY_CONTACT_KEY}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: salaryEmail.trim(),
+          whatsappNumber: salaryWhatsapp.trim(),
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+        item?: { email?: string; whatsappNumber?: string };
+      } | null;
+      if (!response.ok || !payload?.item) throw new Error(payload?.error ?? 'Could not save contact details.');
+
+      setSalaryEmail(payload.item.email ?? '');
+      setSalaryWhatsapp(payload.item.whatsappNumber ?? '');
+      toast({
+        title: 'Contact buttons updated',
+        description: 'The salary transparency buttons now use these details.',
+        variant: 'vibrant',
+      });
+    } catch (error) {
+      toast({
+        title: 'Could not save contacts',
+        description: error instanceof Error ? error.message : 'Could not save contact details.',
+        variant: 'destructive',
+      });
+    } finally {
+      setContactsSaving(false);
+    }
+  };
+
   const handleSave = () => {
     toast({
       title: "Settings Saved",
@@ -65,7 +149,46 @@ export default function AdminSettingsPage() {
                            <div className="space-y-2">
                               <Label htmlFor="tagline">Tagline</Label>
                               <Input id="tagline" defaultValue="Find Your Next Job, Faster." />
-                          </div>
+                           </div>
+                           <Separator />
+                           <div className="space-y-3 rounded-lg border p-4">
+                               <div className="flex flex-wrap items-start justify-between gap-2">
+                                 <div>
+                                   <Label>Salary transparency contact buttons</Label>
+                                   <p className="text-xs text-muted-foreground">
+                                     These details power the Email and WhatsApp buttons on the homepage salary slide. Leave a field empty to hide that button.
+                                   </p>
+                                 </div>
+                                 {contactsLoading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                               </div>
+                               <div className="grid gap-3 sm:grid-cols-2">
+                                 <div className="space-y-2">
+                                   <Label htmlFor="salary-contact-email">Email address</Label>
+                                   <Input
+                                     id="salary-contact-email"
+                                     type="email"
+                                     placeholder="careers@chapelhill.com.gh"
+                                     value={salaryEmail}
+                                     onChange={(event) => setSalaryEmail(event.target.value)}
+                                     disabled={contactsLoading}
+                                   />
+                                 </div>
+                                 <div className="space-y-2">
+                                   <Label htmlFor="salary-contact-whatsapp">WhatsApp number</Label>
+                                   <Input
+                                     id="salary-contact-whatsapp"
+                                     placeholder="+233 24 000 0000"
+                                     value={salaryWhatsapp}
+                                     onChange={(event) => setSalaryWhatsapp(event.target.value)}
+                                     disabled={contactsLoading}
+                                   />
+                                 </div>
+                               </div>
+                               <Button onClick={() => void handleSaveContacts()} disabled={contactsLoading || contactsSaving}>
+                                 {contactsSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                 {contactsSaving ? 'Saving...' : 'Save contact buttons'}
+                               </Button>
+                             </div>
                           <Separator />
                           <div className="flex items-center justify-between rounded-lg border p-4">
                               <div>
@@ -99,10 +222,10 @@ export default function AdminSettingsPage() {
                           </div>
                            <div className="flex items-center justify-between rounded-lg border p-4">
                               <div>
-                                  <Label htmlFor="enable-ai-flagging">Enable AI-Powered Flagging</Label>
+                                  <Label htmlFor="enable-auto-flagging">Enable automated flagging</Label>
                                   <p className="text-xs text-muted-foreground">Automatically flag suspicious jobs for manual review.</p>
                               </div>
-                              <Switch id="enable-ai-flagging" defaultChecked onCheckedChange={(checked) => handleSwitchChange('Enable AI Flagging', checked)}/>
+                              <Switch id="enable-auto-flagging" defaultChecked onCheckedChange={(checked) => handleSwitchChange('Enable automated flagging', checked)}/>
                           </div>
                       </CardContent>
                   </Card>
