@@ -172,6 +172,8 @@ export default function LoginPage() {
       eyebrow="Welcome back"
       title="Sign in to Chapel Hill"
       subtitle="Access your dashboard, saved jobs and applications."
+      showcaseImage="https://res.cloudinary.com/z43ds8bn/image/upload/v1795960292/celebration-education-graduation-student-success-learning-concept_53876-147438.jpg"
+      showcaseAlt="Graduate celebrating a new career opportunity"
       footer={
         <>
           Don&apos;t have an account?{' '}

@@ -1,4 +1,9 @@
-import { LOCATION_IMAGE_PRESETS } from '@/lib/location-presets';
+import {
+  GHANA_REGIONS,
+  REGION_IMAGE_IDS,
+  REGION_SEARCH_TERMS,
+  regionForLocation,
+} from '@/lib/ghana-regions';
 import TopCompanies from '@/components/top-companies';
 import FeaturedJobs from '@/components/featured-jobs';
 import WhyChooseUs from '@/components/why-choose-us';
@@ -94,16 +99,19 @@ export default async function HomePage() {
   }
 
   const jobsByCompany = new Map<string, number>();
-  const locationsByName = new Map<string, { jobs: number; companies: Set<string> }>();
+  const regionStats = new Map(
+    GHANA_REGIONS.map((region) => [
+      region,
+      { jobs: 0, companies: new Set<string>() },
+    ]),
+  );
   for (const row of activeJobRows) {
     jobsByCompany.set(row.companyId, (jobsByCompany.get(row.companyId) ?? 0) + row.count);
-    const location = locationsByName.get(row.location) ?? {
-      jobs: 0,
-      companies: new Set<string>(),
-    };
-    location.jobs += row.count;
-    location.companies.add(row.companyId);
-    locationsByName.set(row.location, location);
+    const region = regionForLocation(row.location);
+    if (!region) continue;
+    const stats = regionStats.get(region)!;
+    stats.jobs += row.count;
+    stats.companies.add(row.companyId);
   }
 
   const homepageJobs: Job[] = jobRows.map(({ job, company }) => ({
@@ -184,31 +192,20 @@ export default async function HomePage() {
         .filter((category): category is string => Boolean(category)),
     ),
   );
-  const rankedLocations = Array.from(locationsByName, ([name, stats]) => ({
-    name,
-    jobs: stats.jobs,
-    companies: stats.companies.size,
-    imageId:
-      LOCATION_IMAGE_PRESETS.find((preset) =>
-        name.toLowerCase().includes(preset.name.toLowerCase()),
-      )?.imageId ?? '',
-  })).sort((a, b) => b.jobs - a.jobs);
+  // Every Ghanaian region gets a tile. Regions with live jobs sort first; the
+  // rest remain browseable with zero counts instead of silently disappearing.
+  const rankedRegions = GHANA_REGIONS.map((name) => {
+    const stats = regionStats.get(name)!;
+    return {
+      name,
+      jobs: stats.jobs,
+      companies: stats.companies.size,
+      imageId: REGION_IMAGE_IDS[name],
+      query: REGION_SEARCH_TERMS[name],
+    };
+  }).sort((a, b) => b.jobs - a.jobs || a.name.localeCompare(b.name));
 
-  // The grid is designed as six tiles. When fewer than six distinct locations
-  // are hiring, fill the remaining slot with an aggregate "All locations" tile
-  // built from the same live counts rather than inventing a location.
-  const totals = Array.from(locationsByName.values());
-  const summaryTile = {
-    name: 'All locations',
-    jobs: totals.reduce((sum, stats) => sum + stats.jobs, 0),
-    companies: new Set(totals.flatMap((stats) => [...stats.companies])).size,
-    imageId: '',
-    isSummary: true,
-  };
-  const homepageLocations = [
-    ...rankedLocations.slice(0, 6),
-    ...(rankedLocations.length < 6 ? [summaryTile] : []),
-  ].slice(0, 6);
+  const homepageLocations = rankedRegions;
 
   const avatars = ['avatar-1', 'avatar-2', 'avatar-3']
     .map((id) => PlaceHolderImages.find((photo) => photo.id === id))

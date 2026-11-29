@@ -5,7 +5,9 @@ import { Shield, Zap, BrainCircuit } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import SectionHeader from './shared/section-header';
 import { cn } from '@/lib/utils';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
+
+const WHY_BACKGROUND =
+  'https://res.cloudinary.com/z43ds8bn/image/upload/v1795960292/celebration-education-graduation-student-success-learning-concept_53876-147438.jpg';
 
 const features = [
   {
@@ -32,19 +34,16 @@ const features = [
 ];
 
 export default function WhyChooseUs() {
-  const bgImage = PlaceHolderImages.find((p) => p.id === 'category-bg');
-
   return (
     <section className="relative py-20 bg-background overflow-hidden">
-      {bgImage && (
-        <Image
-          src={bgImage.imageUrl}
-          alt=""
-          fill
-          className="object-cover opacity-25 z-0"
-          data-ai-hint={bgImage.imageHint}
-        />
-      )}
+      <Image
+        src={WHY_BACKGROUND}
+        alt=""
+        fill
+        sizes="100vw"
+        className="object-cover object-center opacity-25 z-0"
+      />
+      <div className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-b from-background/40 via-background/20 to-background/60" aria-hidden="true" />
       <div className="relative z-10 container mx-auto max-w-7xl px-6 lg:px-12">
         <SectionHeader title="Why Chapel Hill?" />
         <div className="grid grid-cols-1 gap-8 md:grid-cols-3">

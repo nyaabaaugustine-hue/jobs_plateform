@@ -9,8 +9,7 @@ import { Button } from '@/components/ui/button';
 
 // Replace with the official Chapel Hill WhatsApp channel invite link.
 const WHATSAPP_URL = 'https://chat.whatsapp.com/';
-const WHATSAPP_ICON =
-  'https://res.cloudinary.com/z43ds8bn/image/upload/v1795894259/images-removebg-preview.png';
+const WHATSAPP_ICON = '/whatsapp-channel-icon.png';
 // Supplied "Join Jobs Channel" artwork: horizontal pill with a genuine
 // transparent PNG alpha channel. Used as-is — no cropping, tinting or masking.
 const CHANNEL_BADGE = '/join-jobs-channel.png';
@@ -57,7 +56,7 @@ export default function WhatsAppFloatingButton() {
   const cancel = () => setPhase('idle');
 
   return (
-    <div className="pointer-events-none fixed bottom-3 right-3 z-[95] flex flex-col items-end gap-2 sm:bottom-6 sm:right-6 sm:gap-3">
+    <div className="pointer-events-none flex flex-col items-end gap-3">
       <AnimatePresence>
         {phase !== 'idle' && (
           <motion.div
@@ -67,7 +66,7 @@ export default function WhatsAppFloatingButton() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-            className="pointer-events-auto w-[min(82vw,320px)] overflow-hidden rounded-2xl border border-border bg-card shadow-elev-3"
+            className="pointer-events-auto max-h-[calc(100dvh_-_12rem)] w-[min(82vw,320px)] overflow-y-auto rounded-2xl border border-border bg-card shadow-elev-3"
           >
             <div className="h-1 w-full bg-whatsapp" />
             <div className="relative p-5">
@@ -84,6 +83,8 @@ export default function WhatsAppFloatingButton() {
                 alt=""
                 width={44}
                 height={44}
+                priority
+                unoptimized
                 className="mb-3 h-11 w-11 rounded-full object-contain"
               />
               <h2 className="text-base font-semibold text-foreground">Joining on WhatsApp</h2>

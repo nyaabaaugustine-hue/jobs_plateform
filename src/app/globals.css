@@ -379,3 +379,32 @@
   main#main-content { padding: 0 !important; max-width: none !important; }
   a[href]::after { content: ' (' attr(href) ')'; font-size: 0.8em; }
 }
+
+/* Live-now rail: slow left-to-right logo marquee. The duplicated card set is
+   translated by exactly half its width for a seamless loop. */
+@keyframes live-rail-left-to-right {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+
+.live-rail-track {
+  animation: live-rail-left-to-right 60s linear infinite;
+  will-change: transform;
+}
+
+.live-rail-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+
+.live-rail-mask:hover .live-rail-track,
+.live-rail-mask:focus-within .live-rail-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-rail-track {
+    animation: none;
+    transform: none;
+  }
+}

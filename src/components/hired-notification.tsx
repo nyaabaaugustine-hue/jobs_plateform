@@ -8,6 +8,8 @@ import { PartyPopper, Sparkles } from 'lucide-react';
 import { ToastAction } from './ui/toast';
 import { usePathname } from 'next/navigation';
 
+const STOP_STORAGE_KEY = 'chapel_hill_hired_alerts_stopped';
+
 const hiredExamples = [
   { name: 'Kofi Mensah', job: 'Senior React Developer', avatarId: 'avatar-2' },
   { name: 'Ama Serwaa', job: 'UX/UI Designer', avatarId: 'avatar-1' },
@@ -22,7 +24,14 @@ export default function HiredNotification() {
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const pathname = usePathname();
-  const [isStopped, setIsStopped] = useState(false);
+  const [isStopped, setIsStopped] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(STOP_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   const isDashboardPage =
     pathname.startsWith('/admin') ||
@@ -34,10 +43,25 @@ export default function HiredNotification() {
 
   const stopNotifications = useCallback(() => {
     setIsStopped(true);
+    try {
+      window.localStorage.setItem(STOP_STORAGE_KEY, 'true');
+    } catch {
+      // Storage can be unavailable in private browsing; the in-memory stop
+      // still applies for this session.
+    }
     if (intervalRef.current) clearInterval(intervalRef.current);
     if (timerRef.current) clearTimeout(timerRef.current);
     // Remove any active toast immediately
     dismiss();
+  }, []);
+
+  // Honour "Stop" across tabs and reloads without waiting for the timer.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STOP_STORAGE_KEY && event.newValue === 'true') setIsStopped(true);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   const showRandomHiredNotification = useCallback(() => {
@@ -81,7 +105,7 @@ export default function HiredNotification() {
           Stop
         </ToastAction>
       ),
-      duration: 6000,
+      duration: 15000,
     });
   }, [isDashboardPage, isStopped, toast, stopNotifications]);
 
