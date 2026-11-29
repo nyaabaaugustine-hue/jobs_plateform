@@ -8,6 +8,8 @@ export type Company = {
   location: string;
   description: string;
   website: string;
+  contactEmail?: string;
+  whatsappNumber?: string;
   employerId: string;
   size?: string;
   subscriptionTier?: 'basic' | 'pro' | 'enterprise';

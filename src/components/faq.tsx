@@ -29,7 +29,7 @@ import {
     {
       question: "What are the benefits of the Pro plan for employers?",
       answer:
-        "The Pro plan offers enhanced features like more active job posts, AI candidate matching to find the best talent faster, and detailed hiring analytics to optimize your recruitment process.",
+        "The Pro plan offers enhanced features like more active job posts, candidate matching to find the best talent faster, and detailed hiring analytics to optimize your recruitment process.",
     },
      {
       question: "How can I make my profile stand out?",

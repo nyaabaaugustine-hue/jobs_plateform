@@ -13,7 +13,7 @@ const internalJobs = [
     title: 'Senior AI Engineer',
     location: 'Remote / Accra',
     type: 'Full-time',
-    description: 'Lead the development and scaling of Abena AI, our core career intelligence and matching engine.'
+    description: 'Lead the development and scaling of Abena, our career support and job matching experience.'
   },
   {
     id: 'ch-2',

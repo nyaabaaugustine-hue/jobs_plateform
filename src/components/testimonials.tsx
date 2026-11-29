@@ -54,7 +54,7 @@ const allReviews: Review[] = [
   },
   {
       id: '4',
-      comment: "The AI matching accuracy is incredible. It saved me weeks of searching.",
+      comment: "The role matching accuracy is incredible. It saved me weeks of searching.",
       rating: 5,
       user: { id: 'u4', name: 'Yaw Adjei', professionalTitle: 'Data Scientist', avatar: 'avatar-4', role: 'jobSeeker', email: '' }
   },

@@ -6,7 +6,7 @@ import PageHero from '@/components/shared/page-hero';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 import type { BlogPost } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Search, Sparkles, TrendingUp, Lightbulb } from 'lucide-react';
+import { Search, Award, TrendingUp, Lightbulb } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -84,7 +84,7 @@ export default function BlogPage() {
                     key={topic}
                     type="button"
                     onClick={() => setSelectedCategory(topic)}
-                    className="rounded-full border border-border px-3 py-1 text-xs transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="rounded-[6%] border border-border px-3 py-1 text-xs transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     {topic}
                   </button>
@@ -124,8 +124,8 @@ export default function BlogPage() {
                             )}
                             <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent" />
                             <div className="absolute top-8 left-8">
-                                <span className="bg-gold px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.2em] text-black flex items-center gap-2 shadow-xl">
-                                    <Sparkles className="h-3 w-3" /> Featured Post
+                                <span className="bg-gold px-4 py-1.5 rounded-[6%] text-[10px] font-black uppercase tracking-[0.2em] text-black flex items-center gap-2 shadow-xl">
+                                    <Award className="h-3 w-3" /> Featured Post
                                 </span>
                             </div>
                         </div>

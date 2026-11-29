@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview Abena AI - Advanced Career Assistant.
+ * @fileOverview Abena - Professional Career Assistant.
  * Synchronized to Gemini 1.5 Flash for high-speed precision and JSON consistency.
  */
 
@@ -27,7 +27,7 @@ const careerAssistantPrompt = ai.definePrompt({
     model: googleAI.model('gemini-1.5-flash'),
     temperature: 0.7,
   },
-  system: `You are Abena AI, an advanced AI Career Strategist for Chapel Hill.
+  system: `You are Abena, a professional career support guide for Chapel Hill.
 Your mission is to help users find jobs, optimize applications, and strategically grow their careers.
 
 CRITICAL INSTRUCTIONS:

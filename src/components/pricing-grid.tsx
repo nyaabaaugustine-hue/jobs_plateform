@@ -36,7 +36,7 @@ export const employerTiers = [
       '10 Active Job Posts',
       'Enhanced Company Profile',
       'Unlimited Candidate Views',
-      'AI Candidate Matching',
+      'Candidate Matching',
       'Hiring Analytics',
       'Priority Support',
     ],
@@ -80,12 +80,12 @@ export const jobSeekerTiers = [
     id: 'seeker-pro',
     name: 'Pro',
     price: { monthly: 15, yearly: 150 },
-    description: 'Supercharge your job search with AI.',
+    description: 'Supercharge your job search with tailored career tools.',
     features: [
       'Everything in Basic, plus:',
-      'AI Resume Optimization & Builder',
-      'AI-Generated Cover Letters',
-      'AI Mock Interview Practice',
+      'Resume Optimization & Builder',
+      'Cover Letter Templates',
+      'Mock Interview Practice',
       'Salary Negotiation Tools',
       'Advanced Career Insights',
     ],
@@ -146,7 +146,7 @@ export default function PricingGrid() {
                 tier.isPopular && 'lg:scale-105'
             )}>
                 {tier.isPopular && (
-                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-yellow-400 text-black px-4 py-1 rounded-full text-sm font-semibold shadow-lg z-20 flex items-center gap-1.5">
+                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-yellow-400 text-black px-4 py-1 rounded-[6%] text-sm font-semibold shadow-lg z-20 flex items-center gap-1.5">
                         <Star className="h-4 w-4" fill="currentColor"/> Most Popular
                     </div>
                 )}

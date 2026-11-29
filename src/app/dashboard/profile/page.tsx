@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { Upload, Trash2, Save, X, UserCircle, Briefcase, GraduationCap, Wand2, FileText, Loader2, Download, PlusCircle } from "lucide-react"
+import { Upload, Trash2, Save, X, UserCircle, Briefcase, GraduationCap, ListChecks, FileText, Loader2, Download, PlusCircle } from "lucide-react"
 import { useToast } from '@/hooks/use-toast';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 
@@ -461,7 +461,7 @@ export default function ProfilePage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Wand2 /> Skills</CardTitle>
+              <CardTitle className="flex items-center gap-2"><ListChecks /> Skills</CardTitle>
               <CardDescription>Highlight your key skills to stand out.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -481,7 +481,7 @@ export default function ProfilePage() {
                           type="button"
                           aria-label={`Remove ${skill}`}
                           onClick={() => handleRemoveSkill(skill)}
-                          className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full p-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 bg-muted-foreground/20 hover:bg-muted-foreground/40"
+                          className="absolute right-1 top-1/2 -translate-y-1/2 rounded-[6%] p-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 bg-muted-foreground/20 hover:bg-muted-foreground/40"
                         >
                           <X className="h-3 w-3 text-muted-foreground"/>
                         </button>

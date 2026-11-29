@@ -159,6 +159,9 @@ export const companies = pgTable(
     location: text('location').notNull(),
     description: text('description'),
     website: text('website'),
+    /** Managed in admin; powers the premium contact buttons on company pages. */
+    contactEmail: text('contact_email'),
+    whatsappNumber: text('whatsapp_number'),
     employerId: uuid('employer_id').references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -175,6 +178,22 @@ export const companies = pgTable(
     index('companies_employer_idx').on(table.employerId),
   ],
 );
+
+/* -------------------------------------------------------------------------- */
+/* Managed public contact details                                              */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Small key/value table for contact buttons attached to editorial sections
+ * (for example the homepage "Salary transparency" slide). Company-specific
+ * contact details live on `companies`.
+ */
+export const siteContacts = pgTable('site_contacts', {
+  key: text('key').primaryKey(),
+  email: text('email'),
+  whatsappNumber: text('whatsapp_number'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 /* -------------------------------------------------------------------------- */
 /* Jobs                                                                        */

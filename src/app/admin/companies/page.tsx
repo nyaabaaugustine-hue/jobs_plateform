@@ -73,6 +73,8 @@ export default function AdminCompaniesPage() {
   const [newCompanyIndustry, setNewCompanyIndustry] = useState('');
   const [newCompanyLocation, setNewCompanyLocation] = useState('');
   const [newCompanyWebsite, setNewCompanyWebsite] = useState('');
+  const [newCompanyContactEmail, setNewCompanyContactEmail] = useState('');
+  const [newCompanyWhatsappNumber, setNewCompanyWhatsappNumber] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -80,6 +82,8 @@ export default function AdminCompaniesPage() {
   const [editCompanyName, setEditCompanyName] = useState('');
   const [editCompanyIndustry, setEditCompanyIndustry] = useState('');
   const [editCompanyLocation, setEditCompanyLocation] = useState('');
+  const [editCompanyContactEmail, setEditCompanyContactEmail] = useState('');
+  const [editCompanyWhatsappNumber, setEditCompanyWhatsappNumber] = useState('');
   const [editCompanyTier, setEditCompanyTier] = useState<'basic' | 'pro' | 'enterprise'>('basic');
 
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -133,6 +137,8 @@ export default function AdminCompaniesPage() {
           industry: newCompanyIndustry.trim(),
           location: newCompanyLocation.trim(),
           website: newCompanyWebsite.trim(),
+          contactEmail: newCompanyContactEmail.trim(),
+          whatsappNumber: newCompanyWhatsappNumber.trim(),
         }),
       });
       const payload = (await response.json().catch(() => null)) as {
@@ -152,6 +158,8 @@ export default function AdminCompaniesPage() {
       setNewCompanyIndustry('');
       setNewCompanyLocation('');
       setNewCompanyWebsite('');
+      setNewCompanyContactEmail('');
+      setNewCompanyWhatsappNumber('');
     } catch (error) {
       toast({
         title: 'Failed to create company',
@@ -168,6 +176,8 @@ export default function AdminCompaniesPage() {
     setEditCompanyName(company.name);
     setEditCompanyIndustry(company.industry);
     setEditCompanyLocation(company.location);
+    setEditCompanyContactEmail(company.contactEmail ?? '');
+    setEditCompanyWhatsappNumber(company.whatsappNumber ?? '');
     setEditCompanyTier(company.subscriptionTier ?? 'basic');
     setIsEditDialogOpen(true);
   };
@@ -191,6 +201,8 @@ export default function AdminCompaniesPage() {
           name: editCompanyName.trim(),
           industry: editCompanyIndustry.trim(),
           location: editCompanyLocation.trim(),
+          contactEmail: editCompanyContactEmail.trim(),
+          whatsappNumber: editCompanyWhatsappNumber.trim(),
           subscriptionTier: editCompanyTier,
         }),
       });
@@ -266,6 +278,8 @@ export default function AdminCompaniesPage() {
         Industry: company.industry,
         Location: company.location,
         Website: company.website,
+        'Contact Email': company.contactEmail ?? '',
+        'WhatsApp Number': company.whatsappNumber ?? '',
         Tier: company.subscriptionTier ?? 'basic',
         'Active Jobs': company.activeJobs ?? 0,
         Rating: company.rating ?? 0,
@@ -320,6 +334,18 @@ export default function AdminCompaniesPage() {
                   <div className="space-y-2">
                     <Label htmlFor="website">Website (optional)</Label>
                     <Input id="website" value={newCompanyWebsite} onChange={(e) => setNewCompanyWebsite(e.target.value)} />
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="new-contact-email">Contact email (optional)</Label>
+                      <Input id="new-contact-email" type="email" placeholder="careers@company.com" value={newCompanyContactEmail} onChange={(e) => setNewCompanyContactEmail(e.target.value)} />
+                      <p className="text-xs text-muted-foreground">Powers the public Email button.</p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="new-whatsapp">WhatsApp number (optional)</Label>
+                      <Input id="new-whatsapp" placeholder="+233 24 000 0000" value={newCompanyWhatsappNumber} onChange={(e) => setNewCompanyWhatsappNumber(e.target.value)} />
+                      <p className="text-xs text-muted-foreground">Powers the public WhatsApp button.</p>
+                    </div>
                   </div>
                 </div>
                 <DialogFooter>
@@ -484,6 +510,18 @@ export default function AdminCompaniesPage() {
                 <div className="space-y-2">
                   <Label htmlFor="edit-location">Location</Label>
                   <Input id="edit-location" value={editCompanyLocation} onChange={(e) => setEditCompanyLocation(e.target.value)} required />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-contact-email">Contact email</Label>
+                  <Input id="edit-contact-email" type="email" value={editCompanyContactEmail} onChange={(e) => setEditCompanyContactEmail(e.target.value)} />
+                  <p className="text-xs text-muted-foreground">Shown on the company profile.</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-whatsapp">WhatsApp number</Label>
+                  <Input id="edit-whatsapp" value={editCompanyWhatsappNumber} onChange={(e) => setEditCompanyWhatsappNumber(e.target.value)} />
+                  <p className="text-xs text-muted-foreground">Use international format.</p>
                 </div>
               </div>
               <div className="space-y-2">

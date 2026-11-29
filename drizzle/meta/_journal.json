@@ -22,6 +22,20 @@
       "when": 1795933493339,
       "tag": "0002_late_blacklash",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795966246677,
+      "tag": "0003_illegal_wildside",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795966900000,
+      "tag": "0004_backfill_company_contacts",
+      "breakpoints": true
     }
   ]
 }

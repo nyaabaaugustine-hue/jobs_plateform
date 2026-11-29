@@ -115,11 +115,11 @@ export default function LinkedInFloatingButton() {
         onClick={open}
         aria-label="Connect with Chapel Hill on LinkedIn"
         aria-haspopup="dialog"
-        className="pointer-events-auto relative flex h-12 w-12 items-center justify-center rounded-full bg-linkedin text-white shadow-elev-3 transition-colors hover:bg-[#084A9E] sm:h-14 sm:w-14"
+        className="pointer-events-auto relative flex h-12 w-12 items-center justify-center rounded-[6%] bg-linkedin text-white shadow-elev-3 transition-colors hover:bg-[#084A9E] sm:h-14 sm:w-14"
         whileHover={reduceMotion ? undefined : { scale: 1.08, y: -2 }}
         whileTap={reduceMotion ? undefined : { scale: 0.94 }}
       >
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-linkedin sm:h-12 sm:w-12">
+        <span className="flex h-10 w-10 items-center justify-center rounded-[6%] bg-linkedin sm:h-12 sm:w-12">
           <Linkedin className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
         </span>
       </motion.button>

@@ -1,17 +1,17 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import Image from 'next/image';
 import {
     X,
-    Sparkles,
+    BadgeCheck,
     TrendingUp,
     ChevronUp,
     Briefcase,
     FileText,
     Target,
     ArrowUp,
-    Wand2,
+    LayoutGrid,
+    Headset,
     Search,
     MessageCircle
 } from 'lucide-react';
@@ -26,8 +26,6 @@ type Message = {
     id: number;
     sender: 'user' | 'ai';
     text: string;
-    image?: string;
-    isIntro?: boolean;
     isWhatsApp?: boolean;
 };
 
@@ -53,8 +51,6 @@ export default function AISupportWidget() {
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
-    const abenaAvatar = "https://res.cloudinary.com/dwsl2ktt2/image/upload/v1771168493/eds_bjytks.png";
-    const introImage = "https://res.cloudinary.com/dwsl2ktt2/image/upload/v1771205327/straight_yqwg78.png";
     const whatsAppNumber = "+233541988383";
 
     const isDashboardPage = pathname.startsWith('/admin') || pathname.startsWith('/dashboard') || pathname.startsWith('/employer') || pathname === '/hilladmin' || pathname === '/login' || pathname === '/register';
@@ -108,14 +104,12 @@ export default function AISupportWidget() {
 
     useEffect(() => {
         if (isOpen && messages.length === 0) {
-            const welcomeText = "Welcome to Chapel Hill! I'm Abena, your AI career strategist. How can I help you accelerate your growth today?";
+            const welcomeText = "Welcome to Chapel Hill! I'm Abena, your career guide. How can I help you accelerate your growth today?";
 
             setMessages([{
                 id: 1,
                 sender: 'ai',
-                text: welcomeText,
-                image: introImage,
-                isIntro: true
+                text: welcomeText
             }]);
         }
 
@@ -156,7 +150,7 @@ export default function AISupportWidget() {
                 {isOpen && (
                     <motion.div
                         role="dialog"
-                        aria-label="Abena AI, career assistant"
+                        aria-label="Abena, career assistant"
                         initial={{ opacity: 0, scale: 0.94, y: 16 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.94, y: 16 }}
@@ -166,20 +160,16 @@ export default function AISupportWidget() {
                         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#222B3A] bg-[#111725] px-4 py-3">
                             <div className="flex items-center gap-3">
                                 <div className="relative">
-                                    <Image
-                                        src={abenaAvatar}
-                                        alt=""
-                                        width={40}
-                                        height={40}
-                                        className="h-10 w-10 rounded-full object-cover ring-2 ring-[#26303F]"
-                                    />
+                                    <div className="grid h-10 w-10 place-items-center rounded-[6%] bg-[#1D4ED8] text-white ring-2 ring-[#26303F]">
+                                        <Headset className="h-5 w-5" aria-hidden />
+                                    </div>
                                     <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#111725] bg-emerald-400" aria-hidden />
                                 </div>
                                 <div>
-                                    <h3 className="font-headline text-[15px] font-bold leading-tight tracking-tight text-white">Abena AI</h3>
+                                    <h3 className="font-headline text-[15px] font-bold leading-tight tracking-tight text-white">Abena</h3>
                                     <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-sky-300">
-                                        <Sparkles className="h-3 w-3" aria-hidden />
-                                        Online · Career strategist
+                                        <BadgeCheck className="h-3 w-3" aria-hidden />
+                                        Online · Career support
                                     </p>
                                 </div>
                             </div>
@@ -187,7 +177,7 @@ export default function AISupportWidget() {
                                 type="button"
                                 onClick={() => setIsOpen(false)}
                                 aria-label="Close assistant"
-                                className="grid h-9 w-9 place-items-center rounded-full text-slate-400 transition-colors hover:bg-[#1F2735] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                                className="grid h-9 w-9 place-items-center rounded-[6%] text-slate-400 transition-colors hover:bg-[#1F2735] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                             >
                                 <X className="h-4 w-4" strokeWidth={2.5} />
                             </button>
@@ -202,55 +192,29 @@ export default function AISupportWidget() {
                             {messages.map((m) => (
                                 <div key={m.id} className={cn("flex gap-2", m.sender === 'user' ? "justify-end" : "justify-start")}>
                                     {m.sender === 'ai' && (
-                                        <Image
-                                            src={abenaAvatar}
-                                            alt=""
-                                            width={24}
-                                            height={24}
-                                            className="mt-0.5 h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-[#26303F]"
-                                        />
+                                        <div className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-[6%] bg-[#1D4ED8] text-white ring-1 ring-[#26303F]">
+                                            <Headset className="h-3.5 w-3.5" aria-hidden />
+                                        </div>
                                     )}
                                     <div className={cn("flex min-w-0 flex-col", m.sender === 'user' ? "items-end" : "items-start")}>
-                                        {m.isIntro && m.image ? (
-                                            <div className="w-full max-w-[268px] overflow-hidden rounded-2xl border border-[#222B3A] bg-[#141A24]">
-                                                <div className="relative aspect-[3/4] w-full">
-                                                    <Image
-                                                        src={m.image}
-                                                        alt="Abena, your AI career strategist"
-                                                        fill
-                                                        sizes="268px"
-                                                        className="object-cover object-top"
-                                                        priority
-                                                    />
-                                                </div>
-                                                <p className="border-t border-[#222B3A] px-3.5 py-3 text-[12.5px] font-medium leading-relaxed text-slate-100">
-                                                    {m.text}
-                                                </p>
-                                            </div>
-                                        ) : (
-                                            <div
-                                                className={cn(
-                                                    "max-w-[92%] px-3.5 py-2.5 text-[13px] leading-relaxed",
-                                                    m.sender === 'user'
-                                                        ? "rounded-2xl rounded-br-md bg-[#2563EB] font-semibold text-white"
-                                                        : "rounded-2xl rounded-bl-md border border-[#222B3A] bg-[#141A24] font-normal text-slate-100"
-                                                )}
-                                            >
-                                                {m.text}
-                                            </div>
-                                        )}
+                                        <div
+                                            className={cn(
+                                                "max-w-[92%] px-3.5 py-2.5 text-[13px] leading-relaxed",
+                                                m.sender === 'user'
+                                                    ? "rounded-2xl rounded-br-md bg-[#2563EB] font-semibold text-white"
+                                                    : "rounded-2xl rounded-bl-md border border-[#222B3A] bg-[#141A24] font-normal text-slate-100"
+                                            )}
+                                        >
+                                            {m.text}
+                                        </div>
                                     </div>
                                 </div>
                             ))}
                             {isTyping && (
                                 <div className="flex items-center gap-2">
-                                    <Image
-                                        src={abenaAvatar}
-                                        alt=""
-                                        width={24}
-                                        height={24}
-                                        className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-[#26303F]"
-                                    />
+                                    <div className="grid h-6 w-6 shrink-0 place-items-center rounded-[6%] bg-[#1D4ED8] text-white ring-1 ring-[#26303F]">
+                                        <Headset className="h-3.5 w-3.5" aria-hidden />
+                                    </div>
                                     <div className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-[#222B3A] bg-[#141A24] px-3.5 py-3" aria-label="Abena is typing">
                                         <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-sky-300 [animation-delay:-0.3s]" />
                                         <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-sky-300 [animation-delay:-0.15s]" />
@@ -274,14 +238,14 @@ export default function AISupportWidget() {
                                     >
                                         <div className="mb-3 flex items-center justify-between">
                                             <h4 className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-300">
-                                                <Wand2 className="h-3.5 w-3.5 text-sky-300" aria-hidden />
+                                                <LayoutGrid className="h-3.5 w-3.5 text-sky-300" aria-hidden />
                                                 Abena tools
                                             </h4>
                                             <button
                                                 type="button"
                                                 onClick={() => setShowActions(false)}
                                                 aria-label="Close quick actions"
-                                                className="grid h-7 w-7 place-items-center rounded-full text-slate-400 transition-colors hover:bg-[#1F2735] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                                                className="grid h-7 w-7 place-items-center rounded-[6%] text-slate-400 transition-colors hover:bg-[#1F2735] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                                             >
                                                 <X className="h-3.5 w-3.5" />
                                             </button>
@@ -318,7 +282,7 @@ export default function AISupportWidget() {
                                         className="flex w-full items-center justify-between rounded-xl border border-[#26303F] bg-[#141A24] px-3 py-2 transition-colors hover:bg-[#1A2230] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                                     >
                                         <span className="flex items-center gap-2 text-[11px] font-semibold text-slate-200">
-                                            <Wand2 className="h-3.5 w-3.5 text-sky-300" aria-hidden />
+                                            <LayoutGrid className="h-3.5 w-3.5 text-sky-300" aria-hidden />
                                             Quick actions
                                         </span>
                                         <ChevronUp className={cn("h-4 w-4 text-slate-400 transition-transform duration-200", showActions && "rotate-180")} aria-hidden />
@@ -338,7 +302,7 @@ export default function AISupportWidget() {
                                             type="submit"
                                             aria-label="Send message"
                                             disabled={!inputValue.trim() || isTyping}
-                                            className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-[#2563EB] text-white transition-colors hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#93C5FD] disabled:opacity-40"
+                                            className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-[6%] bg-[#2563EB] text-white transition-colors hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#93C5FD] disabled:opacity-40"
                                         >
                                             <ArrowUp className="h-4 w-4" strokeWidth={2.75} aria-hidden />
                                         </button>
@@ -353,10 +317,10 @@ export default function AISupportWidget() {
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                aria-label={isOpen ? 'Close AI assistant' : 'Open AI assistant'}
+                aria-label={isOpen ? 'Close career assistant' : 'Open career assistant'}
                 aria-expanded={isOpen}
                 className={cn(
-                    "pointer-events-auto grid h-11 w-11 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#93C5FD] focus-visible:ring-offset-2 sm:h-12 sm:w-12",
+                    "pointer-events-auto grid h-11 w-11 place-items-center rounded-[6%] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#93C5FD] focus-visible:ring-offset-2 sm:h-12 sm:w-12",
                     isOpen
                         ? "bg-[#1F2735] text-white ring-1 ring-[#26303F] hover:bg-[#26303F]"
                         : "bg-[#1D4ED8] p-[3px] hover:bg-[#2563EB]"
@@ -365,13 +329,7 @@ export default function AISupportWidget() {
                 {isOpen ? (
                     <X className="h-5 w-5" strokeWidth={2.75} aria-hidden />
                 ) : (
-                    <Image
-                        src={abenaAvatar}
-                        alt="Abena AI"
-                        width={48}
-                        height={48}
-                        className="h-full w-full rounded-full object-cover"
-                    />
+                    <Headset className="h-5 w-5" strokeWidth={2.5} aria-hidden />
                 )}
             </button>
         </div>

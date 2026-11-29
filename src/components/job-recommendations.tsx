@@ -31,7 +31,7 @@ export default function JobRecommendations() {
           setRecommendations(null);
         }
       } catch (err) {
-        setError('Failed to fetch AI recommendations.');
+        setError('Failed to fetch personalized recommendations.');
         console.error(err);
       } finally {
         setIsLoading(false);
@@ -54,9 +54,9 @@ export default function JobRecommendations() {
           <div className="space-y-2">
             <Skeleton className="h-4 w-32" />
             <div className="flex gap-2">
-              <Skeleton className="h-6 w-20 rounded-full" />
-              <Skeleton className="h-6 w-24 rounded-full" />
-              <Skeleton className="h-6 w-16 rounded-full" />
+              <Skeleton className="h-6 w-20 rounded-[6%]" />
+              <Skeleton className="h-6 w-24 rounded-[6%]" />
+              <Skeleton className="h-6 w-16 rounded-[6%]" />
             </div>
           </div>
           <div className="space-y-2">
@@ -74,7 +74,7 @@ export default function JobRecommendations() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-destructive text-base">
             <ServerCrash className="h-5 w-5" />
-            <span>AI Recommendations Error</span>
+            <span>Recommendations Error</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="text-center pb-6">
@@ -95,7 +95,7 @@ export default function JobRecommendations() {
           <Lightbulb className="text-primary h-5 w-5" />
           <span>Jobs You Might Like</span>
         </CardTitle>
-        <CardDescription>AI-powered suggestions based on your profile.</CardDescription>
+        <CardDescription>Personalized suggestions based on your profile.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6">
         <div>

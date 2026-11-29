@@ -1,7 +1,7 @@
 "use client"
 
 import Image from 'next/image';
-import { Shield, Zap, BrainCircuit } from 'lucide-react';
+import { Shield, Zap, ClipboardList } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import SectionHeader from './shared/section-header';
 import { cn } from '@/lib/utils';
@@ -25,7 +25,7 @@ const features = [
     iconBg: 'bg-primary/10'
   },
   {
-    icon: BrainCircuit,
+    icon: ClipboardList,
     title: 'Keep applications organized',
     description: 'Save interesting roles and follow your submitted applications from your dashboard.',
     iconColor: 'text-emerald-700',

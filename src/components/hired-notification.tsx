@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useToast, dismiss } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { PartyPopper, Sparkles } from 'lucide-react';
+import { PartyPopper, BadgeCheck } from 'lucide-react';
 import { ToastAction } from './ui/toast';
 import { usePathname } from 'next/navigation';
 
@@ -80,8 +80,8 @@ export default function HiredNotification() {
               {userAvatar && <AvatarImage src={userAvatar.imageUrl} alt={example.name} />}
               <AvatarFallback>{example.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
             </Avatar>
-            <div className="absolute -bottom-1 -right-1 bg-gold rounded-full p-0.5">
-              <Sparkles className="h-3 w-3 text-black" />
+            <div className="absolute -bottom-1 -right-1 bg-gold rounded-[6%] p-0.5">
+              <BadgeCheck className="h-3 w-3 text-black" />
             </div>
           </div>
           <div className="flex-1 min-w-0">

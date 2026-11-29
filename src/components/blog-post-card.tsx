@@ -66,7 +66,7 @@ export default function BlogPostCard({ post }: BlogPostCardProps) {
                 <ClientSideDate dateString={post.date} formatType="long" className="text-[10px] text-muted-foreground uppercase font-black tracking-tighter" />
               </div>
             </div>
-            <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center border border-border group-hover:bg-gold group-hover:border-gold transition-all">
+            <div className="h-8 w-8 rounded-[6%] bg-secondary flex items-center justify-center border border-border group-hover:bg-gold group-hover:border-gold transition-all">
                 <User className="h-4 w-4 text-muted-foreground group-hover:text-black" />
             </div>
         </div>

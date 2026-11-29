@@ -37,7 +37,7 @@ export default function AdPanel({ isOpen, onClose, ad }: AdPanelProps) {
   return (
     <aside
       className={cn(
-        'fixed bottom-4 left-4 z-[100] w-[calc(100vw-2rem)] max-w-[26rem] transition-all duration-300 ease-out',
+        'fixed bottom-[calc(var(--dock-top-clearance,0px)_+_1.5rem)] left-4 z-[90] max-h-[calc(100dvh_-_var(--dock-top-clearance,0px)_-_5rem)] w-[calc(100vw-2rem)] max-w-[26rem] overflow-y-auto transition-all duration-300 ease-out md:bottom-4 md:max-h-none',
         isOpen
           ? 'visible translate-y-0 opacity-100'
           : 'invisible pointer-events-none translate-y-3 opacity-0'
@@ -56,14 +56,14 @@ export default function AdPanel({ isOpen, onClose, ad }: AdPanelProps) {
             sizes="(max-width: 768px) calc(100vw - 2rem), 416px"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" aria-hidden="true" />
-          <span className="absolute bottom-3 left-4 rounded-full border border-white/20 bg-black/45 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-md">
+          <span className="absolute bottom-3 left-4 rounded-[6%] border border-white/20 bg-black/45 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-md">
             Sponsored
           </span>
           <Button
             variant="ghost"
             size="icon"
             aria-label="Close sponsored company panel"
-            className="absolute right-3 top-3 h-9 w-9 rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-md hover:bg-black/65 hover:text-white"
+            className="absolute right-3 top-3 h-9 w-9 rounded-[6%] border border-white/20 bg-black/40 text-white backdrop-blur-md hover:bg-black/65 hover:text-white"
             onClick={onClose}
           >
             <X className="h-4 w-4" aria-hidden="true" />

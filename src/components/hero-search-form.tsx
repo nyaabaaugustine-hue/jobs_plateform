@@ -84,7 +84,7 @@ export default function HeroSearchForm({
                 <button
                   type="button"
                   onClick={() => setKeyword('')}
-                  className="shrink-0 rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="shrink-0 rounded-[6%] p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label="Clear job title"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
@@ -114,7 +114,7 @@ export default function HeroSearchForm({
                 <button
                   type="button"
                   onClick={() => setLocation('')}
-                  className="shrink-0 rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="shrink-0 rounded-[6%] p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label="Clear location"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
@@ -143,7 +143,7 @@ export default function HeroSearchForm({
             key={`${item.label}-${Object.keys(item.params)[0]}`}
             type="button"
             onClick={() => router.push(jobsUrl(item.params))}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="inline-flex items-center gap-1.5 rounded-[6%] border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
           >
             {item.params.types && (
               <span

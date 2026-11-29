@@ -99,10 +99,10 @@ export default function AdminSettingsPage() {
                           </div>
                            <div className="flex items-center justify-between rounded-lg border p-4">
                               <div>
-                                  <Label htmlFor="enable-ai-flagging">Enable AI-Powered Flagging</Label>
+                                  <Label htmlFor="enable-auto-flagging">Enable automated flagging</Label>
                                   <p className="text-xs text-muted-foreground">Automatically flag suspicious jobs for manual review.</p>
                               </div>
-                              <Switch id="enable-ai-flagging" defaultChecked onCheckedChange={(checked) => handleSwitchChange('Enable AI Flagging', checked)}/>
+                              <Switch id="enable-auto-flagging" defaultChecked onCheckedChange={(checked) => handleSwitchChange('Enable automated flagging', checked)}/>
                           </div>
                       </CardContent>
                   </Card>

@@ -14,6 +14,8 @@ const companyUpdateSchema = z.object({
   location: z.string().trim().min(2).max(120).optional(),
   description: z.string().trim().max(2000).optional(),
   website: z.string().trim().max(240).optional(),
+  contactEmail: z.string().trim().max(160).optional(),
+  whatsappNumber: z.string().trim().max(40).optional(),
   logo: z.string().trim().max(500).optional(),
   subscriptionTier: z.enum(['basic', 'pro', 'enterprise']).optional(),
 });
@@ -44,6 +46,8 @@ export async function PATCH(
     if (parsed.data.location !== undefined) updates.location = parsed.data.location;
     if (parsed.data.description !== undefined) updates.description = parsed.data.description || null;
     if (parsed.data.website !== undefined) updates.website = parsed.data.website || null;
+    if (parsed.data.contactEmail !== undefined) updates.contactEmail = parsed.data.contactEmail || null;
+    if (parsed.data.whatsappNumber !== undefined) updates.whatsappNumber = parsed.data.whatsappNumber || null;
     if (parsed.data.logo !== undefined) updates.logo = parsed.data.logo || null;
     if (parsed.data.subscriptionTier !== undefined) updates.subscriptionTier = parsed.data.subscriptionTier;
 
@@ -67,6 +71,8 @@ export async function PATCH(
         location: updated.location,
         description: updated.description ?? '',
         website: updated.website ?? '',
+        contactEmail: updated.contactEmail ?? '',
+        whatsappNumber: updated.whatsappNumber ?? '',
         employerId: updated.employerId ?? '',
         subscriptionTier: updated.subscriptionTier,
         rating: updated.rating ?? 0,

@@ -7,8 +7,10 @@
  *
  * `script-src` is nonce + `strict-dynamic`: scripts the app injects are allowed
  * through the trust chain of a nonce'd bootstrap script, while injected markup
- * (an XSS payload) has no nonce and is blocked. `'unsafe-eval'` and
- * `'unsafe-inline'` are gone from script-src on purpose.
+ * (an XSS payload) has no nonce and is blocked. `'unsafe-inline'` is gone from
+ * script-src on purpose. `'unsafe-eval'` is allowed only in development because
+ * Next.js React Refresh evaluates modules for hot reload; production builds
+ * never receive it.
  *
  * The remaining directives mirror the static policy that used to live in
  * `next.config.js`.
@@ -47,9 +49,13 @@ const connectSrc = [...new Set(connectSrcEntries)].join(' ');
 
 /** CSP for one response; `nonce` must be unique per request. */
 export function buildCspHeader(nonce: string): string {
+  // React Refresh (dev only) evaluates strings to refresh modules. Keeping this
+  // behind NODE_ENV prevents the directive from weakening deployed responses.
+  const devEval = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
+
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${devEval}`,
     // Radix UI and next-themes write style attributes at runtime.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data: https://res.cloudinary.com https://images.unsplash.com https://picsum.photos",

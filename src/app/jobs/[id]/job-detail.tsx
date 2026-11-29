@@ -30,6 +30,7 @@ import ClientSideDate from '@/components/shared/client-side-date';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 import { useNeonAuth } from '@/components/neon-auth-provider';
 import { homePathForRole, isEmployerRole } from '@/lib/role-home';
+import { useFloatingBottomSurface } from '@/lib/floating-bottom';
 import { FormError } from '@/components/shared/form-error';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 
@@ -59,6 +60,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
   const router = useRouter();
   const { toast } = useToast();
   const { user, role, isUserLoading } = useNeonAuth();
+  const applyBarRef = useFloatingBottomSurface<HTMLDivElement>();
 
   const [job, setJob] = useState<Job | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -598,7 +600,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
       {/* Mobile-only sticky apply bar. Sits above the mobile bottom nav so it
           never overlaps it, and only shows for appliable live listings. */}
       {!isDemoListing && !isApplied && (
-        <div className="fixed inset-x-0 bottom-16 z-40 border-t border-border bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 lg:hidden">
+        <div ref={applyBarRef} className="fixed inset-x-0 bottom-16 z-40 border-t border-border bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 lg:hidden">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-foreground">{job.title}</p>

@@ -15,7 +15,7 @@ import {
   Mail,
   MapPin,
   Send,
-  Wand2,
+  ListChecks,
 } from 'lucide-react';
 
 export type CandidateExperience = {
@@ -215,7 +215,7 @@ export default function CandidateProfileDetail({ profile }: { profile: Candidate
 
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Wand2 /> Skills</CardTitle>
+                <CardTitle className="flex items-center gap-2"><ListChecks /> Skills</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-wrap gap-2">
                 {profile.skills.length === 0 ? (

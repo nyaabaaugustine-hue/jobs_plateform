@@ -506,7 +506,7 @@ export default function SettingsTabs() {
                             const Icon = notification.icon;
                             return (
                               <div key={notification.id} className="flex items-start gap-4 relative">
-                                <div className={cn("flex h-8 w-8 items-center justify-center rounded-full z-10 ring-4 ring-background", colors.bg)}>
+                                <div className={cn("flex h-8 w-8 items-center justify-center rounded-[6%] z-10 ring-4 ring-background", colors.bg)}>
                                   <Icon className={cn("h-4 w-4", colors.text)} />
                                 </div>
                                 <div className="flex-1 pt-1">

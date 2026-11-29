@@ -11,9 +11,10 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Mail,
   MapPin,
+  MessageCircle,
   ScanFace,
-  Sparkles,
   UsersRound,
   Wallet,
 } from 'lucide-react';
@@ -21,10 +22,11 @@ import HeroSearchForm from '@/components/hero-search-form';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import type { Job } from '@/lib/types';
+import { whatsappDeepLink } from '@/lib/company-contact';
 import { cn } from '@/lib/utils';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
-const SLIDE_DURATION = 7200;
+const SLIDE_DURATION = 3000;
 
 /** Stored logos are placeholder ids; resolve them to small square Cloudinary logos. */
 function companyLogoUrl(logo: string) {
@@ -43,6 +45,7 @@ type PremiumHeroSliderProps = {
   popularKeywords: string[];
   popularLocations: string[];
   avatars: HeroPhoto[];
+  salaryContact?: { email?: string; whatsappNumber?: string };
 };
 
 /** The five supplied Cloudinary assets, used exactly as provided. */
@@ -132,12 +135,18 @@ export default function PremiumHeroSlider({
   popularKeywords,
   popularLocations,
   avatars,
+  salaryContact,
 }: PremiumHeroSliderProps) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const reduceMotion = Boolean(prefersReducedMotion);
   const slide = slides[index];
+  const salaryEmail = salaryContact?.email?.trim() ?? '';
+  const salaryWhatsappHref = whatsappDeepLink(
+    salaryContact?.whatsappNumber,
+    'Hello Chapel Hill, I would like to know more about salary transparency on job listings.',
+  );
 
   const goTo = useCallback((next: number) => {
     setIndex((next + slides.length) % slides.length);
@@ -161,7 +170,7 @@ export default function PremiumHeroSlider({
             <div className="mt-7 flex justify-center animate-in fade-in duration-1000 delay-500">
               <Link
                 href="/jobs"
-                className="group inline-flex items-center gap-3 rounded-full border border-white/25 bg-white/10 px-4 py-2 backdrop-blur transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="group inline-flex items-center gap-3 rounded-[6%] border border-white/25 bg-white/10 px-4 py-2 backdrop-blur transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <span className="flex -space-x-3">
                   {avatars.map((avatar, avatarIndex) => (
@@ -194,7 +203,7 @@ export default function PremiumHeroSlider({
             <ul className="mx-auto mt-2 max-w-2xl space-y-3 text-left">
               {employerBenefits.map((benefit) => (
                 <li key={benefit} className="flex items-center gap-3 text-white/90">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-400/15 ring-1 ring-emerald-300/40">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[6%] bg-emerald-400/15 ring-1 ring-emerald-300/40">
                     <BadgeCheck className="h-4 w-4 text-emerald-300" aria-hidden="true" />
                   </span>
                   <span className="text-sm font-bold sm:text-base">{benefit}</span>
@@ -230,7 +239,7 @@ export default function PremiumHeroSlider({
                 <Link
                   key={filter.label}
                   href={jobsUrl(filter.params)}
-                  className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  className="rounded-[6%] border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                 >
                   {filter.label}
                 </Link>
@@ -264,6 +273,40 @@ export default function PremiumHeroSlider({
                 </div>
               ))}
             </div>
+            {(salaryEmail || salaryWhatsappHref) && (
+              <div className="mx-auto mt-4 w-full max-w-3xl">
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/70">
+                  Questions about pay? Talk to us
+                </p>
+                <div className="mt-2 flex flex-wrap justify-center gap-2">
+                  {salaryEmail && (
+                    <Button
+                      asChild
+                      size="sm"
+                      className="h-10 rounded-[6%] border border-white/25 bg-white/15 px-5 font-black text-white backdrop-blur transition-colors hover:bg-white/25"
+                    >
+                      <a href={`mailto:${salaryEmail}`}>
+                        <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Email us
+                      </a>
+                    </Button>
+                  )}
+                  {salaryWhatsappHref && (
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="outline"
+                      className="h-10 rounded-[6%] border-emerald-300/50 bg-emerald-300/10 px-5 font-black text-white transition-colors hover:bg-emerald-300/20"
+                    >
+                      <a href={salaryWhatsappHref} target="_blank" rel="noopener noreferrer">
+                        <MessageCircle className="mr-2 h-4 w-4 text-emerald-300" aria-hidden="true" />
+                        Send WhatsApp message
+                      </a>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
             <div className="mt-8">
               <Button
                 asChild
@@ -382,8 +425,8 @@ export default function PremiumHeroSlider({
               transition={{ duration: reduceMotion ? 0 : 0.55, ease: 'easeOut' }}
               className="flex flex-col items-center space-y-6"
             >
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-300/10 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.22em] text-emerald-200 backdrop-blur">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 rounded-[6%] border border-emerald-300/30 bg-emerald-300/10 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.22em] text-emerald-200 backdrop-blur">
+                <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {slide.eyebrow}
               </span>
               <h1 className="font-headline text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-7xl">
@@ -405,7 +448,7 @@ export default function PremiumHeroSlider({
           type="button"
           onClick={() => goTo(index - 1)}
           aria-label="Previous slide"
-          className="absolute left-5 top-1/2 z-30 hidden -translate-y-1/2 rounded-full border border-white/20 bg-white/10 p-3 text-white backdrop-blur transition hover:-translate-x-0.5 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:block"
+          className="absolute left-5 top-1/2 z-30 hidden -translate-y-1/2 rounded-[6%] border border-white/20 bg-white/10 p-3 text-white backdrop-blur transition hover:-translate-x-0.5 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:block"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -413,7 +456,7 @@ export default function PremiumHeroSlider({
           type="button"
           onClick={() => goTo(index + 1)}
           aria-label="Next slide"
-          className="absolute right-5 top-1/2 z-30 hidden -translate-y-1/2 rounded-full border border-white/20 bg-white/10 p-3 text-white backdrop-blur transition hover:translate-x-0.5 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:block"
+          className="absolute right-5 top-1/2 z-30 hidden -translate-y-1/2 rounded-[6%] border border-white/20 bg-white/10 p-3 text-white backdrop-blur transition hover:translate-x-0.5 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:block"
         >
           <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -428,14 +471,14 @@ export default function PremiumHeroSlider({
               aria-label={`Show slide ${itemIndex + 1}: ${item.title} ${item.accent}`}
               aria-current={index === itemIndex}
               className={cn(
-                'relative h-1.5 overflow-hidden rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70',
+                'relative h-1.5 overflow-hidden rounded-[6%] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70',
                 index === itemIndex ? 'w-10 bg-white/30' : 'w-2.5 bg-white/40 hover:bg-white/70',
               )}
             >
               {index === itemIndex && (
                 <motion.span
                   key={`${slide.id}-${paused}`}
-                  className="absolute inset-0 origin-left rounded-full bg-emerald-300"
+                  className="absolute inset-0 origin-left rounded-[6%] bg-emerald-300"
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: paused || reduceMotion ? 0 : 1 }}
                   transition={{ duration: reduceMotion ? 0 : SLIDE_DURATION / 1000, ease: 'linear' }}
@@ -467,7 +510,7 @@ export default function PremiumHeroSlider({
             </div>
             <Link
               href="/jobs"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+              className="inline-flex items-center gap-1.5 rounded-[6%] border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
             >
               Browse all roles
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

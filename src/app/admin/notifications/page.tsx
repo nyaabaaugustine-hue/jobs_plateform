@@ -26,7 +26,7 @@ const notificationSettings = [
   { id: 'newUser', icon: UserPlus, title: 'New User Registration', description: 'When a new job seeker or employer signs up.', defaultChecked: true, color: 'primary' },
   { id: 'newSubscription', icon: CreditCard, title: 'New Employer Subscription', description: 'When an employer purchases or upgrades a plan.', defaultChecked: true, color: 'purple' },
   { id: 'newJobPost', icon: Briefcase, title: 'New Job Posting', description: 'When a new job is submitted by an employer.', defaultChecked: false, color: 'green' },
-  { id: 'jobFlagged', icon: ShieldAlert, title: 'Job Flagged for Moderation', description: 'When a job is automatically flagged by the AI.', defaultChecked: true, color: 'yellow' },
+  { id: 'jobFlagged', icon: ShieldAlert, title: 'Job Flagged for Moderation', description: 'When a job is automatically flagged for review.', defaultChecked: true, color: 'yellow' },
   { id: 'newSupportTicket', icon: MessageCircleQuestion, title: 'New Support Ticket', description: 'When a user submits a new support request.', defaultChecked: true, color: 'orange' },
   { id: 'weeklySummary', icon: Mail, title: 'Weekly Summary Report', description: 'Send a weekly digest of platform activity.', defaultChecked: false, color: 'indigo' },
 ];
@@ -37,7 +37,7 @@ const recentNotifications = [
     { id: '1', type: 'New User', text: 'New user registered: Ama Serwaa', minutesAgo: 5, icon: UserPlus, color: 'primary' },
     { id: '2', type: 'Support', text: 'New support ticket #1234 submitted.', minutesAgo: 30, icon: MessageCircleQuestion, color: 'orange' },
     { id: '3', type: 'Subscription', text: 'Innovate Inc. subscribed to Pro Plan.', minutesAgo: 60, icon: CreditCard, color: 'purple' },
-    { id: '4', type: 'Moderation', text: 'Job "UI/UX Intern" flagged by AI.', minutesAgo: 120, icon: ShieldAlert, color: 'yellow' },
+    { id: '4', type: 'Moderation', text: 'Job "UI/UX Intern" flagged for review.', minutesAgo: 120, icon: ShieldAlert, color: 'yellow' },
     { id: '5', type: 'New User', text: 'New employer registered: DevWorks Ltd', minutesAgo: 240, icon: UserPlus, color: 'primary' },
     { id: '6', type: 'New Job', text: 'Synergy Corp posted a new job.', minutesAgo: 360, icon: Briefcase, color: 'green' },
 ];
@@ -168,7 +168,7 @@ export default function AdminNotificationsPage() {
                             <CardTitle>Recent Notification Log</CardTitle>
                             <CardDescription>A stream of the latest system notifications.</CardDescription>
                         </div>
-                        <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary" aria-live="polite">
+                        <span className="shrink-0 rounded-[6%] bg-primary/10 px-2 py-1 text-xs font-semibold text-primary" aria-live="polite">
                             {unreadCount} new
                         </span>
                     </div>
@@ -207,7 +207,7 @@ export default function AdminNotificationsPage() {
                                         const isUnread = !readIds.includes(notification.id);
                                         return (
                                             <div key={notification.id} className="flex items-start gap-4 relative">
-                                                <div className={cn("flex h-8 w-8 items-center justify-center rounded-full z-10 ring-4 ring-background", colors.bg)}>
+                                                <div className={cn("flex h-8 w-8 items-center justify-center rounded-[6%] z-10 ring-4 ring-background", colors.bg)}>
                                                     <Icon className={cn("h-4 w-4", colors.text)} aria-hidden="true" />
                                                 </div>
                                                 <div className="flex-1 pt-1">
@@ -226,7 +226,7 @@ export default function AdminNotificationsPage() {
                                                   <button
                                                     type="button"
                                                     onClick={() => setReadIds((current) => [...current, notification.id])}
-                                                    className="rounded-full p-1 text-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                    className="rounded-[6%] p-1 text-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                     aria-label={`Mark "${notification.text}" as read`}
                                                   >
                                                     <span className="block h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true" />
