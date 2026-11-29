@@ -33,6 +33,7 @@ const navGroups = [
     links: [
       { label: 'About us', href: '/about' },
       { label: 'News & blog', href: '/blog' },
+      { label: 'Events & meetups', href: '/events' },
       { label: 'Contact', href: '/contacts' },
       { label: 'Features', href: '/features' },
     ],

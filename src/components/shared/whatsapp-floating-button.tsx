@@ -11,6 +11,9 @@ import { Button } from '@/components/ui/button';
 const WHATSAPP_URL = 'https://chat.whatsapp.com/';
 const WHATSAPP_ICON =
   'https://res.cloudinary.com/z43ds8bn/image/upload/v1795894259/images-removebg-preview.png';
+// Supplied "Join Jobs Channel" artwork: horizontal pill with a genuine
+// transparent PNG alpha channel. Used as-is — no cropping, tinting or masking.
+const CHANNEL_BADGE = '/join-jobs-channel.png';
 const NOTICE_DURATION = 3200;
 
 type Phase = 'idle' | 'notice' | 'opening';
@@ -54,7 +57,7 @@ export default function WhatsAppFloatingButton() {
   const cancel = () => setPhase('idle');
 
   return (
-    <div className="pointer-events-none fixed bottom-36 right-6 z-[95] flex flex-col items-end gap-3">
+    <div className="pointer-events-none fixed bottom-5 right-4 z-[95] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
       <AnimatePresence>
         {phase !== 'idle' && (
           <motion.div
@@ -120,18 +123,20 @@ export default function WhatsAppFloatingButton() {
       <motion.button
         type="button"
         onClick={open}
-        aria-label="Connect with Chapel Hill on WhatsApp"
+        aria-label="Join Jobs Channel on WhatsApp"
         aria-haspopup="dialog"
-        className="pointer-events-auto relative flex h-14 w-14 items-center justify-center rounded-full bg-whatsapp shadow-elev-3"
-        whileHover={reduceMotion ? undefined : { scale: 1.08, y: -2 }}
-        whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+        className="pointer-events-auto relative block cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+        whileHover={reduceMotion ? undefined : { y: -3, scale: 1.025 }}
+        whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 24 }}
       >
         <Image
-          src={WHATSAPP_ICON}
-          alt=""
-          width={36}
-          height={36}
-          className="h-9 w-9 object-contain"
+          src={CHANNEL_BADGE}
+          alt="Join Jobs Channel"
+          width={2100}
+          height={749}
+          priority
+          className="h-auto w-[min(58vw,210px)] object-contain drop-shadow-[0_10px_26px_rgba(0,0,0,0.32)] sm:w-[240px]"
         />
       </motion.button>
     </div>

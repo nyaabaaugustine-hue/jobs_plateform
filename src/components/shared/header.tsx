@@ -69,6 +69,7 @@ const navLinks: NavLink[] = [
     href: '/blog',
     subItems: [
       { label: 'News & blog', href: '/blog' },
+      { label: 'Events & meetups', href: '/events' },
       { label: 'Careers', href: '/careers' },
       { label: 'Homepage features', href: '/features' },
     ],
