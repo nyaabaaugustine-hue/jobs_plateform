@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { DUMMY_JOBS } from '@/lib/data';
+import { findLegacyDemoJob } from '@/lib/legacy-demo-jobs';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -99,14 +99,14 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
         }
 
         // Legacy demo link: fall back to the static catalogue, not to local storage.
-        const fallback = DUMMY_JOBS.find((j) => j.id === id);
+        const fallback = findLegacyDemoJob(id);
         if (!cancelled) {
           setJob(fallback ?? null);
           setIsDemoListing(Boolean(fallback));
         }
       } catch {
         if (!cancelled) {
-          const fallback = DUMMY_JOBS.find((j) => j.id === id);
+          const fallback = findLegacyDemoJob(id);
           setJob(fallback ?? null);
           setIsDemoListing(Boolean(fallback));
         }

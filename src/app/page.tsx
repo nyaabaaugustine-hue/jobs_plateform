@@ -1,4 +1,4 @@
-import { DUMMY_LOCATIONS } from '@/lib/data';
+import { LOCATION_IMAGE_PRESETS } from '@/lib/location-presets';
 import TopCompanies from '@/components/top-companies';
 import FeaturedJobs from '@/components/featured-jobs';
 import WhyChooseUs from '@/components/why-choose-us';
@@ -189,7 +189,7 @@ export default async function HomePage() {
     jobs: stats.jobs,
     companies: stats.companies.size,
     imageId:
-      DUMMY_LOCATIONS.find((preset) =>
+      LOCATION_IMAGE_PRESETS.find((preset) =>
         name.toLowerCase().includes(preset.name.toLowerCase()),
       )?.imageId ?? '',
   })).sort((a, b) => b.jobs - a.jobs);

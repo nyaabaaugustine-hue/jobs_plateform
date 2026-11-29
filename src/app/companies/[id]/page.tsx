@@ -1,7 +1,7 @@
 
 import type { Metadata } from 'next';
-import { and, eq } from 'drizzle-orm';
-import { companies, db, ensureDb, jobs } from '@/db';
+import { and, count, eq, inArray } from 'drizzle-orm';
+import { applications, companies, db, ensureDb, jobs } from '@/db';
 import type { Company, Job } from '@/lib/types';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -98,6 +98,24 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
   }));
   const companyJobIds = companyJobs.map((job) => job.id);
 
+  // Hire badges used to be computed from DUMMY_APPLICANTS (which reported 0 for
+  // every role). Count real HIRED applications for this company's jobs.
+  const hiredCounts: Record<string, number> = {};
+  if (companyJobIds.length > 0) {
+    const hiredRows = await db
+      .select({ jobId: applications.jobId, total: count() })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.status, 'HIRED'),
+          inArray(applications.jobId, companyJobIds),
+        ),
+      )
+      .groupBy(applications.jobId);
+    for (const row of hiredRows) hiredCounts[row.jobId] = row.total;
+  }
+  const hiredTotal = Object.values(hiredCounts).reduce((sum, value) => sum + value, 0);
+
   const companyLogo = PlaceHolderImages.find((img) => img.id === company.logo);
   const companyBanner = PlaceHolderImages.find((img) => img.id === 'hiring-main');
 
@@ -187,7 +205,7 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
                     </CardHeader>
                     <CardContent>
                         {companyJobs.length > 0 ? (
-                          <CompanyJobsList jobs={companyJobs} />
+                          <CompanyJobsList jobs={companyJobs} hiredCounts={hiredCounts} />
                         ) : (
                           <div className="py-8 text-center">
                             <p className="text-sm text-muted-foreground">
@@ -227,7 +245,7 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
                             <span className="font-medium">{company.rating ?? 0} / 5.0</span>
                          </div>
                          <Separator />
-                         <CompanyHires companyJobIds={companyJobIds} />
+                         <CompanyHires hiredCount={hiredTotal} />
                     </CardContent>
                 </Card>
             </div>

@@ -151,7 +151,7 @@ export default function AISupportWidget() {
     if (!mounted || isDashboardPage) return null;
 
     return (
-        <div className="fixed bottom-20 right-6 z-[100] flex flex-col items-end">
+        <div className="fixed bottom-[152px] right-3 z-[100] flex flex-col items-end sm:bottom-[190px] sm:right-6">
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
@@ -161,7 +161,7 @@ export default function AISupportWidget() {
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.94, y: 16 }}
                         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                        className="mb-3 flex h-[min(555px,calc(100dvh_-_10rem))] w-[min(88vw,360px)] flex-col overflow-hidden rounded-[1.75rem] border border-[#222B3A] bg-[#0B0F17] shadow-[0_24px_60px_rgba(2,6,23,0.45)]"
+                        className="mb-3 flex h-[min(520px,calc(100dvh_-_13rem))] w-[min(88vw,360px)] flex-col overflow-hidden rounded-[1.75rem] border border-[#222B3A] bg-[#0B0F17] shadow-[0_24px_60px_rgba(2,6,23,0.45)] sm:h-[min(520px,calc(100dvh_-_16rem))]"
                     >
                         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#222B3A] bg-[#111725] px-4 py-3">
                             <div className="flex items-center gap-3">
@@ -356,7 +356,7 @@ export default function AISupportWidget() {
                 aria-label={isOpen ? 'Close AI assistant' : 'Open AI assistant'}
                 aria-expanded={isOpen}
                 className={cn(
-                    "grid h-12 w-12 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#93C5FD] focus-visible:ring-offset-2",
+                    "grid h-11 w-11 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#93C5FD] focus-visible:ring-offset-2 sm:h-12 sm:w-12",
                     isOpen
                         ? "bg-[#1F2735] text-white ring-1 ring-[#26303F] hover:bg-[#26303F]"
                         : "bg-[#1D4ED8] p-[3px] hover:bg-[#2563EB]"

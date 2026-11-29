@@ -1,137 +1,86 @@
-'use client';
-
-import { useState } from 'react';
+import type { Metadata } from 'next';
+import { and, desc, eq, inArray } from 'drizzle-orm';
+import { companies, db, ensureDb, jobs } from '@/db';
+import { notExpired } from '@/lib/query-utils';
 import type { Job } from '@/lib/types';
-import SectionHeader from '@/components/shared/section-header';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DUMMY_OPPORTUNITIES, DUMMY_JOBS } from '@/lib/data';
-import JobCard from '@/components/job-card';
-import PageHero from '@/components/shared/page-hero';
-import { Breadcrumbs } from '@/components/shared/breadcrumbs';
-import { cn } from '@/lib/utils';
-import Image from 'next/image';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
-import EmptyState from '@/components/shared/empty-state';
-import { ArrowUpRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import Link from 'next/link';
+import type { OpportunityFilter } from '@/lib/opportunity-categories';
+import OpportunitiesContent from './opportunities-content';
 
-export default function OpportunitiesPage() {
-  const [filter, setFilter] = useState<'all' | 'internship' | 'volunteer'>('all');
-  const bgImage = PlaceHolderImages.find((p) => p.id === 'contact-form-bg');
+export const dynamic = 'force-dynamic';
 
-  const allOpportunityJobs = DUMMY_JOBS.filter(
-    (job) => job.type === 'Internship' || job.type === 'Volunteer'
-  );
+export const metadata: Metadata = {
+  title: 'Internships & volunteer opportunities',
+  description:
+    'Explore internships, student attachments and volunteer roles from verified employers on Chapel Hill.',
+};
 
-  const filteredJobs =
-    filter === 'all'
-      ? allOpportunityJobs
-      : allOpportunityJobs.filter((job) => job.type.toLowerCase() === filter);
+function parseFilter(value: string | string[] | undefined): OpportunityFilter {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw === 'internship' || raw === 'volunteer' ? raw : 'all';
+}
 
+/**
+ * Internship and volunteer listings come from the same `jobs` table as the
+ * main board. Only the three editorial category cards are static copy.
+ */
+async function loadOpportunities(): Promise<Job[]> {
+  const rows = await db
+    .select({ job: jobs, company: companies })
+    .from(jobs)
+    .innerJoin(companies, eq(jobs.companyId, companies.id))
+    .where(
+      and(
+        eq(jobs.status, 'active'),
+        inArray(jobs.type, ['Internship', 'Volunteer']),
+        notExpired(jobs.expiresAt),
+      ),
+    )
+    .orderBy(desc(jobs.postedAt));
 
-  const getSectionTitle = () => {
-    switch (filter) {
-      case 'internship':
-        return 'Featured Internships';
-      case 'volunteer':
-        return 'Featured Volunteer Roles';
-      default:
-        return 'Featured Opportunities';
-    }
-  };
-  
-   const getSectionSubtitle = () => {
-    switch (filter) {
-      case 'internship':
-        return 'Browse some of the latest internship roles available.';
-      case 'volunteer':
-        return 'Browse some of the latest volunteer roles available.';
-      default:
-        return 'Browse some of the latest internship and volunteer roles available.';
-    }
-  };
+  return rows.map(({ job, company }) => ({
+    id: job.id,
+    title: job.title,
+    description: job.description,
+    requirements: job.requirements ?? undefined,
+    company: {
+      id: company.id,
+      name: company.name,
+      logo: company.logo ?? '',
+      industry: company.industry,
+      location: company.location,
+      description: company.description ?? '',
+      website: company.website ?? '',
+      employerId: company.employerId ?? '',
+      size: company.size ?? undefined,
+      subscriptionTier: company.subscriptionTier ?? undefined,
+      rating: company.rating ?? undefined,
+    } as Job['company'],
+    location: job.location,
+    type: job.type,
+    experienceLevel: job.experienceLevel,
+    salaryRange: job.salaryRange ?? '',
+    skills: job.skills,
+    isUrgent: job.isUrgent,
+    postedDate: job.postedAt.toISOString(),
+    expiresAt: job.expiresAt?.toISOString() ?? undefined,
+    employerId: job.employerId ?? undefined,
+    category: job.category ?? undefined,
+    aiPriorityScore: job.aiPriorityScore ?? undefined,
+  }));
+}
 
-  return (
-    <>
-      <PageHero
-        title="Kickstart Your Career"
-        subtitle="Explore volunteer and attachment opportunities designed for students to gain hands-on experience and make a difference."
-      />
-      <main id="main-content" className="relative flex-1 py-16 md:py-24">
-        {bgImage && (
-            <Image
-                src={bgImage.imageUrl}
-                alt={bgImage.description}
-                fill
-                className="object-cover z-0"
-                data-ai-hint={bgImage.imageHint}
-            />
-        )}
-        <div className="absolute inset-0 bg-background/80 z-10" />
-        <div className="relative z-20 container mx-auto max-w-7xl px-6 lg:px-12">
-          <Breadcrumbs />
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-            {DUMMY_OPPORTUNITIES.map((opportunity, index) => (
-              <Card
-                key={index}
-                onClick={() => setFilter(opportunity.filterValue as any)}
-                className={cn(
-                    "text-center h-full transition-all duration-300 cursor-pointer group rounded-[2.5rem] p-4",
-                    filter === opportunity.filterValue 
-                        ? 'ring-2 ring-primary shadow-xl -translate-y-1 bg-card' 
-                        : 'hover:shadow-xl hover:-translate-y-1 bg-card/40 backdrop-blur-md',
-                    filter !== 'all' && filter !== opportunity.filterValue && 'opacity-60 scale-95'
-                )}
-              >
-                <CardHeader className="items-center">
-                  <div className={cn("flex h-16 w-16 items-center justify-center rounded-2xl transition-colors", opportunity.iconBg, filter === opportunity.filterValue && 'bg-primary/20')}>
-                    <opportunity.icon className={cn("h-8 w-8 transition-colors", opportunity.iconColor, filter === opportunity.filterValue && 'text-primary')} />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <CardTitle className={cn("mb-2 text-xl transition-colors", filter === opportunity.filterValue && 'text-primary')}>{opportunity.title}</CardTitle>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{opportunity.description}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+export default async function OpportunitiesPage({
+  searchParams,
+}: {
+  searchParams: { type?: string | string[] };
+}) {
+  let items: Job[] = [];
+  try {
+    await ensureDb();
+    items = await loadOpportunities();
+  } catch (error) {
+    console.error('[opportunities/page] could not load opportunities:', error);
+  }
 
-          <div className="mt-16 md:mt-24">
-            <SectionHeader
-              title={getSectionTitle()}
-              subtitle={getSectionSubtitle()}
-            />
-             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {filteredJobs.length > 0 ? (
-                filteredJobs.map((job) => (
-                  <div key={job.id} className="animate-in fade-in-50 duration-500">
-                    <JobCard job={job} />
-                  </div>
-                ))
-              ) : (
-                <div className="md:col-span-3">
-                    <EmptyState 
-                      title={`No ${filter} roles found`}
-                      description={`We currently don't have any open ${filter} positions. Please check back later or browse our full job board.`}
-                      icon="file"
-                      actionLabel="Browse All Jobs"
-                      actionHref="/jobs"
-                    />
-                </div>
-              )}
-            </div>
-          </div>
-          
-          <div className="mt-20 text-center">
-            <Button asChild size="lg" className="font-black px-12 shadow-2xl bg-primary text-primary-foreground border-2 border-gold hover:bg-gold hover:text-black transition-all rounded-2xl h-16 text-sm uppercase tracking-widest group">
-              <Link href="/jobs" className="flex items-center gap-3">
-                Explore Full Job Board <ArrowUpRight className="h-5 w-5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </main>
-    </>
-  );
+  return <OpportunitiesContent jobs={items} initialFilter={parseFilter(searchParams?.type)} />;
 }

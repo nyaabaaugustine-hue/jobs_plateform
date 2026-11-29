@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db, ensureDb } from '@/db';
 import { jobs } from '@/db/schema';
 import { isUuid } from '@/lib/ids';
-import { DUMMY_JOBS } from '@/lib/data';
+import { isLegacyDemoJobId } from '@/lib/legacy-demo-jobs';
 import JobDetail from './job-detail';
 
 interface JobDetailPageProps {
@@ -39,7 +39,7 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
       .from(jobs)
       .where(eq(jobs.slug, id))
       .limit(1);
-    const isLegacyDemo = DUMMY_JOBS.some((job) => job.id === id);
+    const isLegacyDemo = isLegacyDemoJobId(id);
     if (!row && !isLegacyDemo) notFound();
   }
 
