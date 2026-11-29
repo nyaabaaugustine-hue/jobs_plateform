@@ -1,22 +1,27 @@
 import { desc, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { blogPosts, db, ensureDb, users } from '@/db';
+import { authErrorResponse, requireAuth } from '@/lib/authz';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   try {
+    const searchParams = new URL(request.url).searchParams;
+    const isMineScope = searchParams.get('scope') === 'mine';
+    const authorId = isMineScope ? (await requireAuth(request)).user.id : undefined;
+
     await ensureDb();
     const limit = Math.min(
-      Math.max(Number(new URL(request.url).searchParams.get('limit') ?? 12) || 12, 1),
-      50,
+      Math.max(Number(searchParams.get('limit') ?? (isMineScope ? 50 : 12)) || 12, 1),
+      100,
     );
     const rows = await db
       .select({ post: blogPosts, author: users })
       .from(blogPosts)
       .innerJoin(users, eq(blogPosts.authorId, users.id))
-      .where(eq(blogPosts.status, 'Published'))
+      .where(isMineScope ? eq(blogPosts.authorId, authorId ?? '') : eq(blogPosts.status, 'Published'))
       .orderBy(desc(blogPosts.publishedAt))
       .limit(limit);
 
@@ -36,11 +41,12 @@ export async function GET(request: Request) {
           avatar: author.avatar ?? '',
           role: author.role,
         },
-        status: 'Published',
+        status: isMineScope ? post.status : 'Published',
       })),
     });
   } catch (error) {
-    console.error('[api/blog] failed:', error);
-    return NextResponse.json({ error: 'Could not load articles.' }, { status: 500 });
+    const { status, body } = authErrorResponse(error);
+    if (status === 500) console.error('[api/blog] failed:', error);
+    return NextResponse.json(body, { status });
   }
 }

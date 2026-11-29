@@ -1,6 +1,6 @@
 "use client"
 
-import { DUMMY_OPPORTUNITIES } from '@/lib/data';
+import { OPPORTUNITY_CATEGORIES } from '@/lib/opportunity-categories';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import Link from 'next/link';
@@ -18,7 +18,7 @@ export default function VolunteerSection() {
         />
         
         <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-          {DUMMY_OPPORTUNITIES.map((opportunity, index) => (
+          {OPPORTUNITY_CATEGORIES.map((opportunity, index) => (
             <Link 
               key={index} 
               href={`/opportunities?type=${opportunity.filterValue}`}

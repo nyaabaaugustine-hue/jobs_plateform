@@ -113,6 +113,29 @@ Record "GET /api/neon/auth/verify (no token) -> 401" ($av.Code -eq 401) ("HTTP "
 $av2 = Get-Status "$BaseUrl/api/neon/auth/verify" -Headers @{ Authorization = "Bearer not-a-real-jwt" }
 Record "GET /api/neon/auth/verify (bad token) -> 401" ($av2.Code -eq 401) ("HTTP " + $av2.Code)
 
+# --- 9. DUMMY migration: database-backed pages ---
+foreach ($page in @("/", "/about", "/opportunities", "/browse-candidates", "/events")) {
+  $pageResp = Get-Status "$BaseUrl$page"
+  Record "GET $page (DB-backed page)" ($pageResp.Code -eq 200) ("HTTP " + $pageResp.Code)
+}
+
+$missingCandidate = [guid]::NewGuid().ToString()
+$cp = Get-Status "$BaseUrl/candidate-profile/$missingCandidate"
+Record "GET /candidate-profile/<missing-uuid> -> 404" ($cp.Code -eq 404) ("HTTP " + $cp.Code)
+
+$fc = Get-Status "$BaseUrl/api/featured-companies"
+Record "GET /api/featured-companies" ($fc.Code -eq 200 -and $fc.Body -match '"companies"') ("HTTP " + $fc.Code)
+
+# --- 10. New protected APIs introduced by the DUMMY migration ---
+$msg = Get-Status "$BaseUrl/api/messages"
+Record "GET /api/messages (no token) -> 401" ($msg.Code -eq 401) ("HTTP " + $msg.Code)
+
+$team = Get-Status "$BaseUrl/api/employer/team"
+Record "GET /api/employer/team (no token) -> 401" ($team.Code -eq 401) ("HTTP " + $team.Code)
+
+$mine = Get-Status "$BaseUrl/api/blog?scope=mine"
+Record "GET /api/blog?scope=mine (no token) -> 401" ($mine.Code -eq 401) ("HTTP " + $mine.Code)
+
 # --- Summary ---
 $pass = @($results | Where-Object { $_.Result -eq "PASS" }).Count
 $fail = @($results | Where-Object { $_.Result -eq "FAIL" }).Count

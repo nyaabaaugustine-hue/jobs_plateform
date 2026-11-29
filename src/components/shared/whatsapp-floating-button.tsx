@@ -57,7 +57,7 @@ export default function WhatsAppFloatingButton() {
   const cancel = () => setPhase('idle');
 
   return (
-    <div className="pointer-events-none fixed bottom-5 right-4 z-[95] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+    <div className="pointer-events-none fixed bottom-3 right-3 z-[95] flex flex-col items-end gap-2 sm:bottom-6 sm:right-6 sm:gap-3">
       <AnimatePresence>
         {phase !== 'idle' && (
           <motion.div
@@ -136,7 +136,7 @@ export default function WhatsAppFloatingButton() {
           width={2100}
           height={749}
           priority
-          className="h-auto w-[min(58vw,210px)] object-contain drop-shadow-[0_10px_26px_rgba(0,0,0,0.32)] sm:w-[240px]"
+          className="h-auto w-[min(52vw,190px)] object-contain drop-shadow-[0_10px_26px_rgba(0,0,0,0.32)] sm:w-[240px]"
         />
       </motion.button>
     </div>

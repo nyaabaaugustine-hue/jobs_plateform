@@ -11,7 +11,6 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, CreditCard, Bell, UserPlus, Download, PlusCircle, Save, FileText, Clock, MessageSquare, Wallet as WalletIcon, MoreHorizontal } from 'lucide-react';
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { DUMMY_USERS } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import React, { useEffect, useState } from 'react';
 import { cn } from "@/lib/utils";
@@ -21,6 +20,28 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDistanceToNow } from 'date-fns';
+import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+
+type TeamRole = 'employer' | 'recruiter' | 'hiringManager';
+
+type TeamMember = {
+  id: string;
+  name: string;
+  email: string;
+  avatar: string;
+  role: TeamRole;
+  professionalTitle: string | null;
+  createdAt: string;
+};
+
+const TEAM_ROLE_LABELS: Record<TeamRole, string> = {
+  hiringManager: 'Hiring Manager',
+  recruiter: 'Recruiter',
+  employer: 'Viewer',
+};
+
+const displayRole = (role: string): TeamRole =>
+  role === 'hiringManager' || role === 'recruiter' ? role : 'employer';
 
 const pendingInvitesData = [
     { email: 'new.hire@example.com', role: 'Hiring Manager', invitedAt: '2 days ago' },
@@ -75,13 +96,35 @@ export default function SettingsTabs() {
   const [inviteRole, setInviteRole] = useState('Recruiter');
   const [pendingInvites, setPendingInvites] = useState(pendingInvitesData);
 
-  const [teamMembers, setTeamMembers] = React.useState(
-    DUMMY_USERS.slice(1, 16).map((u, i) => ({ 
-        ...u, 
-        role: ['Hiring Manager', 'Recruiter', 'Viewer'][i % 3],
-        lastActive: new Date(Date.now() - (i * 1000 * 60 * 60 * 18 + Math.random() * 1000 * 60 * 60 * 12)).toISOString()
-    }))
-  );
+  const [teamMembers, setTeamMembers] = React.useState<TeamMember[]>([]);
+
+  const loadTeam = React.useCallback(async () => {
+    try {
+      const client = (await getAuthClient()) as {
+        getSession: (...args: unknown[]) => Promise<unknown>;
+      };
+      const token = await resolveNeonJwt(client);
+      if (!token) return;
+      const response = await fetch('/api/employer/team', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      setTeamMembers(
+        (data.items ?? []).map((member: Omit<TeamMember, 'role'> & { role: string }) => ({
+          ...member,
+          role: displayRole(member.role),
+        })),
+      );
+    } catch {
+      // Settings remain usable; the team tab simply shows its empty state.
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void loadTeam();
+  }, [loadTeam]);
 
   const LastActiveTimestamp = ({ date }: { date: string }) => {
     const [timestamp, setTimestamp] = useState('');
@@ -97,14 +140,34 @@ export default function SettingsTabs() {
       toast({ title, description, variant });
   };
   
-  const handleRoleChange = (memberId: string, newRole: string) => {
-    setTeamMembers(prevMembers => 
-        prevMembers.map(member => 
-            member.id === memberId ? { ...member, role: newRole } : member
+  const handleRoleChange = async (memberId: string, newRole: string) => {
+    const role = displayRole(newRole);
+    setTeamMembers(prevMembers =>
+        prevMembers.map(member =>
+            member.id === memberId ? { ...member, role } : member
         )
     );
     const memberName = teamMembers.find(m => m.id === memberId)?.name;
-    handleAction(`Role updated for ${memberName}`, `Their new role is ${newRole}.`);
+
+    try {
+      const client = (await getAuthClient()) as {
+        getSession: (...args: unknown[]) => Promise<unknown>;
+      };
+      const token = await resolveNeonJwt(client);
+      const response = await fetch('/api/employer/team', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ userId: memberId, role }),
+      });
+      if (!response.ok) throw new Error('Update failed');
+      handleAction(`Role updated for ${memberName}`, `Their new role is ${TEAM_ROLE_LABELS[role]}.`);
+    } catch {
+      void loadTeam();
+      handleAction('Role not updated', 'Please try again.', 'destructive');
+    }
   };
 
   const handleSwitchChange = (feature: string, enabled: boolean) => {
@@ -221,12 +284,19 @@ export default function SettingsTabs() {
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead className="w-[40%]">Member</TableHead>
-                                            <TableHead>Last Active</TableHead>
+                                            <TableHead>Joined</TableHead>
                                             <TableHead>Role</TableHead>
                                             <TableHead className="text-right">Actions</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
+                                        {teamMembers.length === 0 && (
+                                            <TableRow>
+                                                <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                                                    No team members have joined this company yet.
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
                                         {teamMembers.map(member => {
                                             const avatar = PlaceHolderImages.find((p) => p.id === member.avatar);
                                             return (
@@ -244,17 +314,17 @@ export default function SettingsTabs() {
                                                         </div>
                                                     </TableCell>
                                                     <TableCell>
-                                                        <LastActiveTimestamp date={(member as any).lastActive} />
+                                                        <LastActiveTimestamp date={member.createdAt} />
                                                     </TableCell>
                                                     <TableCell>
-                                                        <Select value={member.role} onValueChange={(newRole) => handleRoleChange(member.id, newRole)}>
+                                                        <Select value={member.role} onValueChange={(newRole) => void handleRoleChange(member.id, newRole)}>
                                                             <SelectTrigger className="min-w-[140px]">
                                                                 <SelectValue placeholder="Select role" />
                                                             </SelectTrigger>
                                                             <SelectContent>
-                                                                <SelectItem value="Hiring Manager">Hiring Manager</SelectItem>
-                                                                <SelectItem value="Recruiter">Recruiter</SelectItem>
-                                                                <SelectItem value="Viewer">Viewer</SelectItem>
+                                                                <SelectItem value="hiringManager">Hiring Manager</SelectItem>
+                                                                <SelectItem value="recruiter">Recruiter</SelectItem>
+                                                                <SelectItem value="employer">Viewer</SelectItem>
                                                             </SelectContent>
                                                         </Select>
                                                     </TableCell>

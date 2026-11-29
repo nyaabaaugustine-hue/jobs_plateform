@@ -1,15 +1,14 @@
-'use client';
-
 import PageHero from '@/components/shared/page-hero';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import WhyChooseUs from '@/components/why-choose-us';
 import Testimonials from '@/components/testimonials';
-import { DUMMY_USERS } from '@/lib/data';
+import { TEAM_MEMBERS } from '@/lib/about-content';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import SectionHeader from '@/components/shared/section-header';
 import Image from 'next/image';
-import OurPartners from '@/components/our-partners';
+import type { ComponentType } from 'react';
+import OurPartnersLoader from '@/components/our-partners';
 import Faq from '@/components/faq';
 import { 
     Search, 
@@ -24,8 +23,12 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+// React 18 JSX types only describe synchronous components; the RSC runtime
+// renders async server components normally. Type-level assertion only.
+const OurPartners = OurPartnersLoader as unknown as ComponentType;
+
 export default function AboutPage() {
-  const teamMembers = DUMMY_USERS.slice(0, 4);
+  const teamMembers = TEAM_MEMBERS;
   const missionLogo = PlaceHolderImages.find((p) => p.id === 'main-logo');
   const categoryBgImage = PlaceHolderImages.find((p) => p.id === 'category-bg');
 

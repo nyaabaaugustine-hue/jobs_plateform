@@ -3,18 +3,19 @@
 import JobCard from '@/components/job-card';
 import { Badge } from '@/components/ui/badge';
 import { Users } from 'lucide-react';
-import { DUMMY_APPLICANTS } from '@/lib/data';
 import type { Job } from '@/lib/types';
 
-export default function CompanyJobsList({ jobs }: { jobs: Job[] }) {
+type Props = { jobs: Job[]; hiredCounts: Record<string, number> };
+
+export default function CompanyJobsList({ jobs, hiredCounts }: Props) {
   if (jobs.length === 0) {
     return <p className="text-muted-foreground text-center py-8">No open positions at the moment.</p>;
   }
 
   return (
     <div className="space-y-8">
-      {jobs.map(job => {
-        const hiredCount = DUMMY_APPLICANTS.filter(a => a.jobId === job.id && a.status === 'Hired').length;
+      {jobs.map((job) => {
+        const hiredCount = hiredCounts[job.id] ?? 0;
         return (
           <div key={job.id}>
             <JobCard job={job} />

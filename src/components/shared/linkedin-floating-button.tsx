@@ -51,7 +51,7 @@ export default function LinkedInFloatingButton() {
   const cancel = () => setPhase('idle');
 
   return (
-    <div className="pointer-events-none fixed bottom-52 right-6 z-[95] flex flex-col items-end gap-3">
+    <div className="pointer-events-none fixed bottom-[88px] right-3 z-[95] flex flex-col items-end gap-3 sm:bottom-[122px] sm:right-6">
       <AnimatePresence>
         {phase !== 'idle' && (
           <motion.div
@@ -115,12 +115,12 @@ export default function LinkedInFloatingButton() {
         onClick={open}
         aria-label="Connect with Chapel Hill on LinkedIn"
         aria-haspopup="dialog"
-        className="pointer-events-auto relative flex h-14 w-14 items-center justify-center rounded-full bg-linkedin text-white shadow-elev-3 transition-colors hover:bg-[#084A9E]"
+        className="pointer-events-auto relative flex h-12 w-12 items-center justify-center rounded-full bg-linkedin text-white shadow-elev-3 transition-colors hover:bg-[#084A9E] sm:h-14 sm:w-14"
         whileHover={reduceMotion ? undefined : { scale: 1.08, y: -2 }}
         whileTap={reduceMotion ? undefined : { scale: 0.94 }}
       >
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-linkedin">
-          <Linkedin className="h-6 w-6" aria-hidden="true" />
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-linkedin sm:h-12 sm:w-12">
+          <Linkedin className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
         </span>
       </motion.button>
     </div>

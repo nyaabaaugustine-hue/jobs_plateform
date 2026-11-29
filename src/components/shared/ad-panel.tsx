@@ -8,22 +8,12 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import type { ImagePlaceholder } from '@/lib/placeholder-images';
-import type { Company } from '@/lib/types';
-
-type Ad = {
-  companyId: string;
-  headline: string;
-  description: string;
-  imageId: string;
-  company: Company | undefined;
-  image: ImagePlaceholder | undefined;
-};
+import type { SponsoredAd } from '@/lib/featured-companies';
 
 interface AdPanelProps {
   isOpen: boolean;
   onClose: () => void;
-  ad: Ad | undefined;
+  ad: SponsoredAd | undefined;
 }
 
 export default function AdPanel({ isOpen, onClose, ad }: AdPanelProps) {
