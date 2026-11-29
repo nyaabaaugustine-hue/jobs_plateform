@@ -2,6 +2,8 @@ import { and, desc, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { companies, db, ensureDb, jobs, savedJobs } from '@/db';
 import { authErrorResponse, requireCapability } from '@/lib/authz';
+import { isUuid } from '@/lib/ids';
+import { isJobExpired } from '@/lib/query-utils';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,7 +20,8 @@ export async function GET(request: Request) {
       .innerJoin(jobs, eq(savedJobs.jobId, jobs.id))
       .innerJoin(companies, eq(jobs.companyId, companies.id))
       .where(eq(savedJobs.userId, context.user.id))
-      .orderBy(desc(savedJobs.createdAt));
+      .orderBy(desc(savedJobs.createdAt))
+      .limit(200);
 
     return NextResponse.json({
       items: rows.map(({ saved, job, company }) => ({
@@ -48,18 +51,21 @@ export async function POST(request: Request) {
 
     const body = (await request.json().catch(() => ({}))) as { jobId?: unknown };
     const jobId = typeof body.jobId === 'string' ? body.jobId.trim() : '';
-    if (!jobId) {
-      return NextResponse.json({ error: 'A jobId is required.' }, { status: 400 });
+    if (!isUuid(jobId)) {
+      return NextResponse.json({ error: 'A valid jobId is required.' }, { status: 400 });
     }
 
     const [job] = await db
-      .select({ id: jobs.id })
+      .select({ id: jobs.id, status: jobs.status, expiresAt: jobs.expiresAt })
       .from(jobs)
       .where(eq(jobs.id, jobId))
       .limit(1);
 
     if (!job) {
       return NextResponse.json({ error: 'Job not found.' }, { status: 404 });
+    }
+    if (job.status !== 'active' || isJobExpired(job.expiresAt)) {
+      return NextResponse.json({ error: 'Cannot save an inactive or expired job.' }, { status: 409 });
     }
 
     const [saved] = await db
@@ -83,8 +89,8 @@ export async function DELETE(request: Request) {
     await ensureDb();
 
     const jobId = new URL(request.url).searchParams.get('jobId')?.trim();
-    if (!jobId) {
-      return NextResponse.json({ error: 'A jobId query parameter is required.' }, { status: 400 });
+    if (!isUuid(jobId)) {
+      return NextResponse.json({ error: 'A valid jobId query parameter is required.' }, { status: 400 });
     }
 
     await db

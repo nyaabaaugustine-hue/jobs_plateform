@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { DUMMY_COMPANIES } from '@/lib/data';
+import { useCallback, useEffect, useState } from 'react';
 import type { Company } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,23 +10,24 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Upload, Loader2, Edit, Download, CheckCircle2, Clock3 } from 'lucide-react';
+import { AlertCircle, Download, Edit, Loader2, MoreHorizontal, PlusCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Separator } from '@/components/ui/separator';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogFooter,
-  DialogClose,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -39,171 +39,238 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { SearchInput } from '@/components/shared/search-input';
 import { NoResults } from '@/components/shared/no-results';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 
-
-type CompanyWithStatus = Company & { status: 'Verified' | 'Pending' };
+type AdminCompany = Company & {
+  subscriptionTier?: 'basic' | 'pro' | 'enterprise';
+};
 
 const COMPANY_SORT_OPTIONS = [
   { key: 'name', label: 'Name' },
   { key: 'industry', label: 'Industry' },
-  { key: 'status', label: 'Status' },
   { key: 'activeJobs', label: 'Active jobs' },
   { key: 'rating', label: 'Rating' },
 ];
 
-const COMPANY_SORT_ACCESSORS: SortAccessors<CompanyWithStatus> = {
+const COMPANY_SORT_ACCESSORS: SortAccessors<AdminCompany> = {
   name: (company) => company.name,
   industry: (company) => company.industry,
-  status: (company) => company.status,
   activeJobs: (company) => company.activeJobs ?? 0,
   rating: (company) => company.rating ?? 0,
 };
 
 export default function AdminCompaniesPage() {
   const { toast } = useToast();
-  const companiesWithStatus: CompanyWithStatus[] = DUMMY_COMPANIES.map((company, index) => ({
-    ...company,
-    status: index % 4 === 0 ? 'Pending' : 'Verified',
-  }));
-
-  const [companies, setCompanies] = useState<CompanyWithStatus[]>(companiesWithStatus);
+  const [companies, setCompanies] = useState<AdminCompany[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [tierFilter, setTierFilter] = useState('all');
   const debouncedSearchTerm = useDebouncedValue(searchTerm);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
-  
-  // Create Dialog State
+
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [newCompanyName, setNewCompanyName] = useState('');
   const [newCompanyIndustry, setNewCompanyIndustry] = useState('');
   const [newCompanyLocation, setNewCompanyLocation] = useState('');
+  const [newCompanyWebsite, setNewCompanyWebsite] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  // Edit Dialog State
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingCompany, setEditingCompany] = useState<CompanyWithStatus | null>(null);
+  const [editingCompany, setEditingCompany] = useState<AdminCompany | null>(null);
   const [editCompanyName, setEditCompanyName] = useState('');
   const [editCompanyIndustry, setEditCompanyIndustry] = useState('');
   const [editCompanyLocation, setEditCompanyLocation] = useState('');
+  const [editCompanyTier, setEditCompanyTier] = useState<'basic' | 'pro' | 'enterprise'>('basic');
 
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const pendingDeleteCompany = companies.find((c) => c.id === pendingDeleteId);
 
-  const handleImageUpload = () => {
-      setIsUploading(true);
-      setTimeout(() => {
-          const randomImage = PlaceHolderImages.find(p => p.id === `company-logo-${Math.floor(Math.random() * 24) + 1}`);
-          if(randomImage) {
-              setUploadedImageUrl(randomImage.imageUrl);
-          }
-          setIsUploading(false);
-      }, 1500);
-  };
-  
-  const resetCreateForm = () => {
-    setNewCompanyName('');
-    setNewCompanyIndustry('');
-    setNewCompanyLocation('');
-    setUploadedImageUrl(null);
-  };
-  
-  const handleCreateCompany = (e: React.FormEvent) => {
+  const loadCompanies = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
+      const token = await resolveNeonJwt(client);
+      if (!token) throw new Error('Your sign-in session could not be verified.');
+
+      const response = await fetch('/api/admin/companies', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+        items?: AdminCompany[];
+      } | null;
+      if (!response.ok) throw new Error(payload?.error ?? 'Could not load companies.');
+      setCompanies(payload?.items ?? []);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not load companies.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCompanies();
+  }, [loadCompanies]);
+
+  const handleCreateCompany = async (e: React.FormEvent) => {
     e.preventDefault();
-    const newCompany: CompanyWithStatus = {
-      id: `company-${Date.now()}`,
-      name: newCompanyName,
-      industry: newCompanyIndustry,
-      location: newCompanyLocation,
-      logo: uploadedImageUrl ? (PlaceHolderImages.find(p => p.imageUrl === uploadedImageUrl)?.id || 'company-logo-1') : 'company-logo-1',
-      description: 'A newly added company.',
-      website: `${newCompanyName.toLowerCase().replace(/\s+/g, '')}.com`,
-      employerId: `employer-${Date.now()}`,
-      activeJobs: 0,
-      rating: 0,
-      status: 'Pending',
-    };
-    setCompanies(prev => [newCompany, ...prev]);
-    toast({
-      title: 'Company Added',
-      description: `${newCompany.name} has been added and is pending verification.`,
-      variant: 'vibrant'
-    });
-    setIsCreateDialogOpen(false);
-    resetCreateForm();
+    setSubmitting(true);
+    try {
+      const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
+      const token = await resolveNeonJwt(client);
+      if (!token) throw new Error('Your sign-in session could not be verified.');
+
+      const response = await fetch('/api/admin/companies', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: newCompanyName.trim(),
+          industry: newCompanyIndustry.trim(),
+          location: newCompanyLocation.trim(),
+          website: newCompanyWebsite.trim(),
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+        item?: AdminCompany;
+      } | null;
+      if (!response.ok || !payload?.item) throw new Error(payload?.error ?? 'Could not add company.');
+
+      setCompanies((prev) => [payload.item!, ...prev]);
+      toast({
+        title: 'Company Added',
+        description: `${payload.item.name} has been saved.`,
+        variant: 'vibrant',
+      });
+      setIsCreateDialogOpen(false);
+      setNewCompanyName('');
+      setNewCompanyIndustry('');
+      setNewCompanyLocation('');
+      setNewCompanyWebsite('');
+    } catch (error) {
+      toast({
+        title: 'Failed to create company',
+        description: error instanceof Error ? error.message : 'Could not add company.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleOpenEditDialog = (company: CompanyWithStatus) => {
+  const handleOpenEditDialog = (company: AdminCompany) => {
     setEditingCompany(company);
     setEditCompanyName(company.name);
     setEditCompanyIndustry(company.industry);
     setEditCompanyLocation(company.location);
-    const companyLogo = PlaceHolderImages.find(p => p.id === company.logo);
-    setUploadedImageUrl(companyLogo?.imageUrl || null);
+    setEditCompanyTier(company.subscriptionTier ?? 'basic');
     setIsEditDialogOpen(true);
   };
 
-  const handleUpdateCompany = (e: React.FormEvent) => {
+  const handleUpdateCompany = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCompany) return;
+    setSubmitting(true);
+    try {
+      const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
+      const token = await resolveNeonJwt(client);
+      if (!token) throw new Error('Your sign-in session could not be verified.');
 
-    const updatedCompanies = companies.map(c => 
-      c.id === editingCompany.id 
-      ? { 
-          ...c, 
-          name: editCompanyName,
-          industry: editCompanyIndustry,
-          location: editCompanyLocation,
-          logo: uploadedImageUrl ? (PlaceHolderImages.find(img => img.imageUrl === uploadedImageUrl)?.id || c.logo) : c.logo
-        }
-      : c
-    );
-    setCompanies(updatedCompanies);
-    toast({
-      title: 'Company Updated',
-      description: `The details for "${editCompanyName}" have been successfully updated.`,
-      variant: 'vibrant'
-    });
-    setIsEditDialogOpen(false);
-    setEditingCompany(null);
+      const response = await fetch(`/api/admin/companies/${editingCompany.id}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: editCompanyName.trim(),
+          industry: editCompanyIndustry.trim(),
+          location: editCompanyLocation.trim(),
+          subscriptionTier: editCompanyTier,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+        item?: AdminCompany;
+      } | null;
+      if (!response.ok || !payload?.item) throw new Error(payload?.error ?? 'Could not update company.');
+
+      setCompanies((prev) => prev.map((c) => (c.id === editingCompany.id ? { ...c, ...payload.item } : c)));
+      toast({
+        title: 'Company Updated',
+        description: `${payload.item.name} has been updated.`,
+        variant: 'vibrant',
+      });
+      setIsEditDialogOpen(false);
+      setEditingCompany(null);
+    } catch (error) {
+      toast({
+        title: 'Update failed',
+        description: error instanceof Error ? error.message : 'Could not update company.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteCompany = async (companyId: string) => {
+    try {
+      const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
+      const token = await resolveNeonJwt(client);
+      if (!token) throw new Error('Your sign-in session could not be verified.');
+
+      const response = await fetch(`/api/admin/companies/${companyId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error('Could not delete company.');
+
+      setCompanies((prev) => prev.filter((c) => c.id !== companyId));
+      toast({ title: 'Company Deleted', variant: 'destructive' });
+    } catch (error) {
+      toast({
+        title: 'Delete failed',
+        description: error instanceof Error ? error.message : 'Could not delete company.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const resetFilters = () => {
     setSearchTerm('');
-    setStatusFilter('all');
+    setTierFilter('all');
   };
-
-  const handleVerifyCompany = (companyId: string) => {
-    setCompanies(prev => prev.map(c => c.id === companyId ? { ...c, status: 'Verified' } : c));
-    toast({ title: "Company Verified!", variant: "vibrant" });
-  };
-
-  const handleDeleteCompany = (companyId: string) => {
-    setCompanies(prev => prev.filter(c => c.id !== companyId));
-    toast({ title: "Company Deleted", variant: "destructive" });
-  };
-
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const pendingDeleteCompany = companies.find(c => c.id === pendingDeleteId);
 
   const filteredCompanies = companies
-    .filter(company => company.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase()))
-    .filter(company => statusFilter === 'all' || company.status.toLowerCase() === statusFilter);
+    .filter((company) => company.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase()))
+    .filter((company) => tierFilter === 'all' || (company.subscriptionTier ?? 'basic') === tierFilter);
 
   const table = useDataTable({
     rows: filteredCompanies,
     sortAccessors: COMPANY_SORT_ACCESSORS,
     defaultSortKey: 'name',
-    resetKey: `${debouncedSearchTerm}|${statusFilter}`,
+    resetKey: `${debouncedSearchTerm}|${tierFilter}`,
   });
 
   const handleExport = () => {
-    exportToCsv('companies', table.sortedRows.map((company) => ({
-      Name: company.name,
-      Industry: company.industry,
-      Location: company.location,
-      Website: company.website,
-      Status: company.status,
-      'Active Jobs': company.activeJobs ?? 0,
-      Rating: company.rating ?? 0,
-    })));
+    exportToCsv(
+      'companies',
+      table.sortedRows.map((company) => ({
+        Name: company.name,
+        Industry: company.industry,
+        Location: company.location,
+        Website: company.website,
+        Tier: company.subscriptionTier ?? 'basic',
+        'Active Jobs': company.activeJobs ?? 0,
+        Rating: company.rating ?? 0,
+      })),
+    );
     toast({
       title: 'Export complete',
       description: `${table.sortedRows.length} company/companies exported to CSV.`,
@@ -211,278 +278,249 @@ export default function AdminCompaniesPage() {
     });
   };
 
-  const statusBadge = (status: 'Verified' | 'Pending') =>
-    status === 'Verified'
-      ? { variant: 'success' as const, Icon: CheckCircle2 }
-      : { variant: 'warning' as const, Icon: Clock3 };
-
   return (
     <div className="space-y-8">
-       <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-headline text-3xl font-bold">Company Management</h1>
-          <p className="text-muted-foreground">Manage all companies on the platform.</p>
+          <p className="text-muted-foreground">Manage employer organizations persisted in Postgres.</p>
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={handleExport} disabled={table.total === 0}><Download className="mr-2 h-4 w-4" /> Export CSV</Button>
-            <Button variant="outline" onClick={() => toast({ title: 'Importing Companies...', description: 'This would open a file upload dialog.' })}><Upload className="mr-2 h-4 w-4" /> Import</Button>
-            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+          <Button variant="outline" onClick={handleExport} disabled={table.total === 0}>
+            <Download className="mr-2 h-4 w-4" /> Export CSV
+          </Button>
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-primary" onClick={() => setIsCreateDialogOpen(true)}>
+              <Button className="bg-primary">
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add New Company
-                </Button>
+              </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg">
-                <form onSubmit={handleCreateCompany}>
+              <form onSubmit={handleCreateCompany}>
                 <DialogHeader>
-                    <DialogTitle>
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                        <PlusCircle className="h-5 w-5 text-primary" />
-                        </div>
-                        <span>Add New Company</span>
-                    </div>
-                    </DialogTitle>
-                    <DialogDescription>
-                    Fill in the details below to add a new company to the platform.
-                    </DialogDescription>
+                  <DialogTitle>Add New Company</DialogTitle>
+                  <DialogDescription>Create a new company record in Postgres.</DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
-                    <div className="space-y-2">
+                  <div className="space-y-2">
                     <Label htmlFor="name">Company Name</Label>
-                    <Input id="name" placeholder="Innovate Inc." value={newCompanyName} onChange={e => setNewCompanyName(e.target.value)} required />
+                    <Input id="name" value={newCompanyName} onChange={(e) => setNewCompanyName(e.target.value)} required />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="industry">Industry</Label>
+                      <Input id="industry" value={newCompanyIndustry} onChange={(e) => setNewCompanyIndustry(e.target.value)} required />
                     </div>
                     <div className="space-y-2">
-                    <Label htmlFor="logo">Company Logo</Label>
-                    <div className="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed rounded-lg">
-                        {isUploading ? (
-                            <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
-                        ) : uploadedImageUrl ? (
-                            <Image src={uploadedImageUrl} alt="Uploaded preview" width={60} height={60} className="rounded-md object-cover" />
-                        ) : (
-                            <Upload className="w-8 h-8 text-muted-foreground" />
-                        )}
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            {isUploading ? 'Uploading...' : uploadedImageUrl ? 'Logo selected. ' : 'Drag & drop or '}
-                            {!uploadedImageUrl && !isUploading && (
-                                <Button variant="link" className="p-0 h-auto" type="button" onClick={handleImageUpload}>click to upload</Button>
-                            )}
-                            {uploadedImageUrl && !isUploading && (
-                                <Button variant="link" className="p-0 h-auto text-destructive" type="button" onClick={() => setUploadedImageUrl(null)}>Remove</Button>
-                            )}
-                        </p>
+                      <Label htmlFor="location">Location</Label>
+                      <Input id="location" value={newCompanyLocation} onChange={(e) => setNewCompanyLocation(e.target.value)} required />
                     </div>
-                    </div>
-                    <div className="space-y-2">
-                    <Label htmlFor="industry">Industry</Label>
-                    <Input id="industry" placeholder="e.g., Tech, Finance" value={newCompanyIndustry} onChange={e => setNewCompanyIndustry(e.target.value)} required />
-                    </div>
-                    <div className="space-y-2">
-                    <Label htmlFor="location">Location</Label>
-                    <Input id="location" placeholder="e.g., Accra, Ghana" value={newCompanyLocation} onChange={e => setNewCompanyLocation(e.target.value)} required />
-                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="website">Website (optional)</Label>
+                    <Input id="website" value={newCompanyWebsite} onChange={(e) => setNewCompanyWebsite(e.target.value)} />
+                  </div>
                 </div>
                 <DialogFooter>
-                    <DialogClose asChild>
+                  <DialogClose asChild>
                     <Button type="button" variant="outline">Cancel</Button>
-                    </DialogClose>
-                    <Button type="submit" className="bg-primary">Add Company</Button>
+                  </DialogClose>
+                  <Button type="submit" disabled={submitting}>{submitting ? 'Saving...' : 'Add Company'}</Button>
                 </DialogFooter>
-                </form>
+              </form>
             </DialogContent>
-            </Dialog>
+          </Dialog>
         </div>
       </div>
 
-       {/* Edit Company Dialog */}
-        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-            <DialogContent className="sm:max-w-lg">
-                <form onSubmit={handleUpdateCompany}>
-                    <DialogHeader>
-                        <DialogTitle>
-                            <div className="flex items-center gap-2">
-                                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                                    <Edit className="h-5 w-5 text-primary" />
-                                </div>
-                                <span>Edit Company</span>
-                            </div>
-                        </DialogTitle>
-                        <DialogDescription>
-                            Update the details for {editingCompany?.name}.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="edit-name">Company Name</Label>
-                            <Input id="edit-name" value={editCompanyName} onChange={e => setEditCompanyName(e.target.value)} required />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="edit-logo">Company Logo</Label>
-                            <div className="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed rounded-lg">
-                                {isUploading ? (
-                                    <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
-                                ) : uploadedImageUrl ? (
-                                    <Image src={uploadedImageUrl} alt="Uploaded preview" width={60} height={60} className="rounded-md object-cover" />
-                                ) : (
-                                    <Upload className="w-8 h-8 text-muted-foreground" />
-                                )}
-                                <p className="mt-2 text-sm text-muted-foreground">
-                                    {isUploading ? 'Uploading...' : uploadedImageUrl ? 'Logo selected. ' : 'Drag & drop or '}
-                                    {!uploadedImageUrl && !isUploading && (
-                                        <Button variant="link" className="p-0 h-auto" type="button" onClick={handleImageUpload}>click to upload</Button>
-                                    )}
-                                    {uploadedImageUrl && !isUploading && (
-                                        <Button variant="link" className="p-0 h-auto text-destructive" type="button" onClick={() => setUploadedImageUrl(null)}>Remove</Button>
-                                    )}
-                                </p>
-                            </div>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="edit-industry">Industry</Label>
-                            <Input id="edit-industry" value={editCompanyIndustry} onChange={e => setEditCompanyIndustry(e.target.value)} required />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="edit-location">Location</Label>
-                            <Input id="edit-location" value={editCompanyLocation} onChange={e => setEditCompanyLocation(e.target.value)} required />
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <DialogClose asChild>
-                          <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
-                        </DialogClose>
-                        <Button type="submit" className="bg-primary">Save Changes</Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+      {loadError && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Companies unavailable</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>{loadError}</span>
+            <Button size="sm" variant="outline" onClick={() => void loadCompanies()}>Try again</Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <Card>
         <CardHeader>
-           <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
-             <SearchInput
-                placeholder="Search by company name..."
-                className="max-w-sm"
-                aria-label="Search companies"
-                value={searchTerm}
-                onValueChange={setSearchTerm}
+          <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
+            <SearchInput
+              placeholder="Search by company name..."
+              className="max-w-sm"
+              aria-label="Search companies"
+              value={searchTerm}
+              onValueChange={setSearchTerm}
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <SortSelect
+                options={COMPANY_SORT_OPTIONS}
+                sortKey={table.sortKey}
+                sortDirection={table.sortDirection}
+                onSortChange={table.setSort}
               />
-             <div className="flex flex-wrap items-center gap-3">
-               <SortSelect
-                 options={COMPANY_SORT_OPTIONS}
-                 sortKey={table.sortKey}
-                 sortDirection={table.sortDirection}
-                 onSortChange={table.setSort}
-               />
-               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                 <SelectTrigger className="w-[160px]">
-                   <SelectValue placeholder="Filter by status" />
-                 </SelectTrigger>
-                 <SelectContent>
-                   <SelectItem value="all">All Statuses</SelectItem>
-                   <SelectItem value="verified">Verified</SelectItem>
-                   <SelectItem value="pending">Pending</SelectItem>
-                 </SelectContent>
-               </Select>
-             </div>
+              <Select value={tierFilter} onValueChange={setTierFilter}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Filter by plan" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Plans</SelectItem>
+                  <SelectItem value="basic">Basic</SelectItem>
+                  <SelectItem value="pro">Pro</SelectItem>
+                  <SelectItem value="enterprise">Enterprise</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardHeader>
       </Card>
-      
-       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {table.pageRows.map((company) => {
-          const logo = PlaceHolderImages.find((p) => p.id === company.logo);
-          return (
-            <Card key={company.id} className="flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
-              <CardHeader className="flex-row items-center gap-4 space-y-0">
-                {logo && (
-                  <Image
-                    src={logo.imageUrl}
-                    alt={`${company.name} logo`}
-                    width={48}
-                    height={48}
-                    className="rounded-lg border p-1"
-                  />
-                )}
-                <div className="flex-1">
-                  <CardTitle className="text-lg">{company.name}</CardTitle>
-                  <CardDescription>{company.industry}</CardDescription>
-                </div>
-              </CardHeader>
-              <CardContent className="flex-grow space-y-3 pt-0">
-                <Separator />
-                 <div className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">Status</span>
-                    {(() => {
-                      const { variant, Icon } = statusBadge(company.status);
-                      return (
-                        <Badge variant={variant} className="font-semibold">
-                          <Icon className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                          {company.status}
-                        </Badge>
-                      );
-                    })()}
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Active Jobs</span>
-                  <span className="font-semibold">{company.activeJobs}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Rating</span>
-                  <span className="font-semibold">{company.rating ?? 0} / 5.0</span>
-                </div>
-              </CardContent>
-              <CardFooter className="pt-3 border-t">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="w-full">
-                            <MoreHorizontal className="mr-2 h-4 w-4" />
-                            Actions
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuItem asChild><Link href={`/companies/${company.id}`}>View Profile</Link></DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleOpenEditDialog(company)}>Edit Company</DropdownMenuItem>
-                       {company.status === 'Pending' && <DropdownMenuItem onClick={() => handleVerifyCompany(company.id)}>Verify Company</DropdownMenuItem>}
-                       <DropdownMenuSeparator />
-                      <DropdownMenuItem className="text-destructive" onClick={() => setPendingDeleteId(company.id)}>Delete Company</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-              </CardFooter>
-            </Card>
-          );
-        })}
-      </div>
 
-        {filteredCompanies.length === 0 && (
+      {loading ? (
+        <div className="flex items-center justify-center py-20 text-muted-foreground gap-2">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span>Loading companies...</span>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {table.pageRows.map((company) => {
+              const logo = PlaceHolderImages.find((p) => p.id === company.logo);
+              const logoSrc = logo?.imageUrl || (company.logo?.startsWith('http') ? company.logo : undefined);
+              return (
+                <Card key={company.id} className="flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+                  <CardHeader>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        {logoSrc && (
+                          <Image src={logoSrc} alt={company.name} width={56} height={56} className="rounded-lg border p-1 bg-white object-contain" />
+                        )}
+                        <div>
+                          <CardTitle className="text-xl">{company.name}</CardTitle>
+                          <CardDescription>{company.industry} • {company.location}</CardDescription>
+                        </div>
+                      </div>
+                      <Badge variant="outline" className="capitalize">{company.subscriptionTier ?? 'basic'}</Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="flex-1 space-y-4">
+                    <Separator />
+                    <div className="grid grid-cols-2 text-center">
+                      <div>
+                        <p className="text-2xl font-bold">{company.activeJobs ?? 0}</p>
+                        <p className="text-xs text-muted-foreground">Active Jobs</p>
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold">{company.rating ? `${company.rating}.0` : '—'}</p>
+                        <p className="text-xs text-muted-foreground">Avg. Rating</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                  <CardFooter className="flex justify-between items-center bg-secondary/30 p-3">
+                    <Button variant="link" asChild className="p-0 h-auto">
+                      <Link href={`/companies/${company.id}`}>View Profile</Link>
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleOpenEditDialog(company)}>
+                          <Edit className="mr-2 h-4 w-4" /> Edit Details
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-destructive" onClick={() => setPendingDeleteId(company.id)}>
+                          Delete Company
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </CardFooter>
+                </Card>
+              );
+            })}
+          </div>
+
+          {filteredCompanies.length === 0 && (
             <Card>
-                <CardContent>
-                    <NoResults message="No companies match these filters." onReset={resetFilters} />
-                </CardContent>
+              <CardContent>
+                <NoResults message="No companies match these filters." onReset={resetFilters} />
+              </CardContent>
             </Card>
-        )}
+          )}
 
-        <TablePagination
-          page={table.page}
-          pageCount={table.pageCount}
-          pageSize={table.pageSize}
-          total={table.total}
-          rangeStart={table.rangeStart}
-          rangeEnd={table.rangeEnd}
-          onPageChange={table.setPage}
-          onPageSizeChange={table.setPageSize}
-          itemLabel="Companies"
-        />
+          <TablePagination
+            page={table.page}
+            pageCount={table.pageCount}
+            pageSize={table.pageSize}
+            total={table.total}
+            rangeStart={table.rangeStart}
+            rangeEnd={table.rangeEnd}
+            onPageChange={table.setPage}
+            onPageSizeChange={table.setPageSize}
+            itemLabel="Companies"
+          />
+        </>
+      )}
+
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <form onSubmit={handleUpdateCompany}>
+            <DialogHeader>
+              <DialogTitle>Edit Company Details</DialogTitle>
+              <DialogDescription>Update details for {editingCompany?.name}.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-name">Company Name</Label>
+                <Input id="edit-name" value={editCompanyName} onChange={(e) => setEditCompanyName(e.target.value)} required />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-industry">Industry</Label>
+                  <Input id="edit-industry" value={editCompanyIndustry} onChange={(e) => setEditCompanyIndustry(e.target.value)} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-location">Location</Label>
+                  <Input id="edit-location" value={editCompanyLocation} onChange={(e) => setEditCompanyLocation(e.target.value)} required />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-tier">Subscription Tier</Label>
+                <Select value={editCompanyTier} onValueChange={(v) => setEditCompanyTier(v as 'basic' | 'pro' | 'enterprise')}>
+                  <SelectTrigger id="edit-tier">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="basic">Basic</SelectItem>
+                    <SelectItem value="pro">Pro</SelectItem>
+                    <SelectItem value="enterprise">Enterprise</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button" variant="outline">Cancel</Button>
+              </DialogClose>
+              <Button type="submit" disabled={submitting}>{submitting ? 'Saving...' : 'Save Changes'}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
-        open={Boolean(pendingDeleteCompany)}
-        onOpenChange={(open) => { if (!open) setPendingDeleteId(null); }}
-        title={`Delete ${pendingDeleteCompany?.name ?? 'company'}?`}
-        description="The company profile will be removed from the platform. This action cannot be undone."
+        open={Boolean(pendingDeleteId)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDeleteId(null);
+        }}
+        title={pendingDeleteCompany ? `Delete ${pendingDeleteCompany.name}?` : 'Delete company?'}
+        description="This removes the company and its associated listings from Postgres."
         confirmLabel="Delete company"
+        destructive
         onConfirm={() => {
-          if (pendingDeleteId) handleDeleteCompany(pendingDeleteId);
-          setPendingDeleteId(null);
+          if (pendingDeleteId) void handleDeleteCompany(pendingDeleteId);
         }}
       />
     </div>

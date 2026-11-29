@@ -2,6 +2,8 @@ import { and, desc, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { applications, companies, db, ensureDb, jobs, users } from '@/db';
 import { authErrorResponse, requireAuth, requireCapability } from '@/lib/authz';
+import { isUuid } from '@/lib/ids';
+import { isJobExpired, isPgUniqueViolation } from '@/lib/query-utils';
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
@@ -54,15 +56,23 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
+    const jobIdParam = new URL(request.url).searchParams.get('jobId')?.trim();
+    if (jobIdParam && !isUuid(jobIdParam)) {
+      return NextResponse.json({ error: 'A valid jobId is required.' }, { status: 400 });
+    }
+
+    const ownConditions = [eq(applications.applicantId, context.user.id)];
+    if (jobIdParam) ownConditions.push(eq(applications.jobId, jobIdParam));
+
     const rows = await db
       .select({ application: applications, job: jobs, company: companies, applicant: users })
       .from(applications)
       .innerJoin(jobs, eq(applications.jobId, jobs.id))
       .innerJoin(companies, eq(applications.companyId, companies.id))
       .leftJoin(users, eq(applications.applicantId, users.id))
-      .where(eq(applications.applicantId, context.user.id))
+      .where(and(...ownConditions))
       .orderBy(desc(applications.appliedAt))
-      .limit(200);
+      .limit(jobIdParam ? 1 : 200);
 
     return NextResponse.json({ items: rows.map(shapeApplication), scope: 'own' });
   } catch (error) {
@@ -95,15 +105,21 @@ export async function POST(request: Request) {
     };
 
     const jobId = typeof body.jobId === 'string' ? body.jobId.trim() : '';
-    if (!jobId) {
-      return NextResponse.json({ error: 'A jobId is required.' }, { status: 400 });
+    if (!isUuid(jobId)) {
+      return NextResponse.json({ error: 'A valid jobId is required.' }, { status: 400 });
     }
 
     const coverLetter =
       typeof body.coverLetter === 'string' ? body.coverLetter.slice(0, 8000) : null;
 
     const [job] = await db
-      .select({ id: jobs.id, companyId: jobs.companyId, employerId: jobs.employerId, status: jobs.status })
+      .select({
+        id: jobs.id,
+        companyId: jobs.companyId,
+        employerId: jobs.employerId,
+        status: jobs.status,
+        expiresAt: jobs.expiresAt,
+      })
       .from(jobs)
       .where(eq(jobs.id, jobId))
       .limit(1);
@@ -111,7 +127,7 @@ export async function POST(request: Request) {
     if (!job) {
       return NextResponse.json({ error: 'Job not found.' }, { status: 404 });
     }
-    if (job.status !== 'active') {
+    if (job.status !== 'active' || isJobExpired(job.expiresAt)) {
       return NextResponse.json({ error: 'This job is not accepting applications.' }, { status: 409 });
     }
 
@@ -155,6 +171,12 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
+    if (isPgUniqueViolation(error)) {
+      return NextResponse.json(
+        { error: 'You have already applied for this role.' },
+        { status: 409 },
+      );
+    }
     const { status, body } = authErrorResponse(error);
     if (status === 500) console.error('[api/applications] POST failed:', error);
     return NextResponse.json(body, { status });

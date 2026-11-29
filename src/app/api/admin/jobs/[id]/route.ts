@@ -1,13 +1,17 @@
 import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { companies, db, ensureDb, jobs } from '@/db';
 import { authErrorResponse, requireAdmin } from '@/lib/authz';
+import { isUuid } from '@/lib/ids';
 import { jobMutationSchema, jobSlug, resolveJobCompany, shapeManagedJob } from '@/lib/job-management';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const jobStatusOnlySchema = z.object({
+  status: z.enum(['draft', 'active', 'closed', 'archived']),
+});
 
 export async function GET(
   request: Request,
@@ -15,7 +19,7 @@ export async function GET(
 ) {
   try {
     await requireAdmin(request);
-    if (!UUID_RE.test(params.id)) {
+    if (!isUuid(params.id)) {
       return NextResponse.json({ error: 'A valid job id is required.' }, { status: 400 });
     }
     await ensureDb();
@@ -40,11 +44,39 @@ export async function PATCH(
 ) {
   try {
     const context = await requireAdmin(request);
-    if (!UUID_RE.test(params.id)) {
+    if (!isUuid(params.id)) {
       return NextResponse.json({ error: 'A valid job id is required.' }, { status: 400 });
     }
     await ensureDb();
     const body = await request.json().catch(() => null);
+
+    // Allow partial status-only updates from moderation queue.
+    if (
+      body &&
+      typeof body === 'object' &&
+      !Array.isArray(body) &&
+      Object.keys(body).every((key) => key === 'status')
+    ) {
+      const statusOnly = jobStatusOnlySchema.safeParse(body);
+      if (!statusOnly.success) {
+        return NextResponse.json({ error: 'Invalid job status.' }, { status: 400 });
+      }
+      const [existingRow] = await db
+        .select({ job: jobs, company: companies })
+        .from(jobs)
+        .innerJoin(companies, eq(jobs.companyId, companies.id))
+        .where(eq(jobs.id, params.id))
+        .limit(1);
+      if (!existingRow) return NextResponse.json({ error: 'Job not found.' }, { status: 404 });
+
+      const [updated] = await db
+        .update(jobs)
+        .set({ status: statusOnly.data.status, updatedAt: new Date() })
+        .where(eq(jobs.id, params.id))
+        .returning();
+      return NextResponse.json({ item: shapeManagedJob(updated, existingRow.company) });
+    }
+
     const parsed = jobMutationSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -114,7 +146,7 @@ export async function DELETE(
 ) {
   try {
     await requireAdmin(request);
-    if (!UUID_RE.test(params.id)) {
+    if (!isUuid(params.id)) {
       return NextResponse.json({ error: 'A valid job id is required.' }, { status: 400 });
     }
     await ensureDb();

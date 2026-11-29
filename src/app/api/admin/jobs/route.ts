@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { applications, companies, db, ensureDb, jobs } from '@/db';
 import { authErrorResponse, requireAdmin } from '@/lib/authz';
 import { jobMutationSchema, jobSlug, resolveJobCompany, shapeManagedJob } from '@/lib/job-management';
+import { escapeLike } from '@/lib/query-utils';
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
@@ -22,7 +23,10 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Invalid listing status filter.' }, { status: 400 });
     }
     const conditions = [];
-    if (search) conditions.push(or(ilike(jobs.title, `%${search}%`), ilike(companies.name, `%${search}%`))!);
+    if (search) {
+      const pattern = `%${escapeLike(search)}%`;
+      conditions.push(or(ilike(jobs.title, pattern), ilike(companies.name, pattern))!);
+    }
     if (status && ['draft', 'active', 'closed', 'archived'].includes(status)) {
       conditions.push(eq(jobs.status, status as typeof jobs.$inferSelect.status));
     }

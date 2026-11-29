@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { applications, companies, db, ensureDb } from '@/db';
 import {
@@ -8,24 +8,20 @@ import {
   type AuthContext,
 } from '@/lib/authz';
 import { isUuid } from '@/lib/ids';
+import {
+  ALLOWED_APPLICATION_STATUSES,
+  canTransitionApplicationStatus,
+  type ApplicationStatusValue,
+} from '@/lib/query-utils';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ALLOWED_STATUSES = [
-  'APPLIED',
-  'UNDER_REVIEW',
-  'SHORTLISTED',
-  'INTERVIEW',
-  'OFFER',
-  'HIRED',
-  'REJECTED',
-] as const;
-
-type ApplicationStatus = (typeof ALLOWED_STATUSES)[number];
-
-function isStatus(value: unknown): value is ApplicationStatus {
-  return typeof value === 'string' && (ALLOWED_STATUSES as readonly string[]).includes(value);
+function isStatus(value: unknown): value is ApplicationStatusValue {
+  return (
+    typeof value === 'string' &&
+    (ALLOWED_APPLICATION_STATUSES as readonly string[]).includes(value)
+  );
 }
 
 /**
@@ -61,7 +57,7 @@ export async function PATCH(
 
     if (!isStatus(body.status)) {
       return NextResponse.json(
-        { error: `status must be one of: ${ALLOWED_STATUSES.join(', ')}` },
+        { error: `status must be one of: ${ALLOWED_APPLICATION_STATUSES.join(', ')}` },
         { status: 400 },
       );
     }
@@ -90,21 +86,26 @@ export async function PATCH(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
+    const currentStatus = row.application.status as ApplicationStatusValue;
+    if (!canTransitionApplicationStatus(currentStatus, body.status, context.isAdmin)) {
+      return NextResponse.json(
+        { error: `Cannot transition application from ${currentStatus} to ${body.status}.` },
+        { status: 409 },
+      );
+    }
+
     const note = typeof body.note === 'string' ? body.note.slice(0, 500) : undefined;
-    const timeline = [
-      ...(row.application.timelineEvents ?? []),
-      {
-        at: new Date().toISOString(),
-        label: `Status changed to ${body.status}`,
-        ...(note ? { note } : {}),
-      },
-    ];
+    const newEvent = {
+      at: new Date().toISOString(),
+      label: `Status changed to ${body.status}`,
+      ...(note ? { note } : {}),
+    };
 
     const [updated] = await db
       .update(applications)
       .set({
         status: body.status,
-        timelineEvents: timeline,
+        timelineEvents: sql`coalesce(${applications.timelineEvents}, '[]'::jsonb) || ${JSON.stringify([newEvent])}::jsonb`,
         updatedAt: new Date(),
       })
       .where(eq(applications.id, params.id))

@@ -2,12 +2,12 @@ import { and, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { companies, db, ensureDb, jobs, users } from '@/db';
 import { authErrorResponse, requireCapability } from '@/lib/authz';
+import { isUuid } from '@/lib/ids';
 import { canManageJob, jobMutationSchema, jobSlug, resolveJobCompany, shapeManagedJob } from '@/lib/job-management';
+import { notExpired } from '@/lib/query-utils';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Public job detail, resolved by UUID or slug.
@@ -17,14 +17,19 @@ export async function GET(
   request: Request,
   { params }: { params: { id: string } },
 ) {
-  const key = decodeURIComponent(params.id ?? '').trim();
+  let key = '';
+  try {
+    key = decodeURIComponent(params.id ?? '').trim();
+  } catch {
+    return NextResponse.json({ error: 'Invalid job identifier.' }, { status: 400 });
+  }
   if (!key) {
     return NextResponse.json({ error: 'A job id or slug is required.' }, { status: 400 });
   }
 
   try {
     const manage = new URL(request.url).searchParams.get('manage') === 'true';
-    if (manage && !UUID_RE.test(key)) {
+    if (manage && !isUuid(key)) {
       return NextResponse.json({ error: 'A valid job id is required for management.' }, { status: 400 });
     }
     const context = manage ? await requireCapability(request, 'jobs:write') : null;
@@ -40,8 +45,8 @@ export async function GET(
       .innerJoin(companies, eq(jobs.companyId, companies.id))
       .leftJoin(users, eq(jobs.employerId, users.id))
       .where(and(
-        UUID_RE.test(key) ? eq(jobs.id, key) : eq(jobs.slug, key),
-        ...(manage ? [] : [eq(jobs.status, 'active')]),
+        isUuid(key) ? eq(jobs.id, key) : eq(jobs.slug, key),
+        ...(manage ? [] : [eq(jobs.status, 'active'), notExpired(jobs.expiresAt)]),
       ))
       .limit(1);
 
@@ -101,7 +106,7 @@ export async function PATCH(
 ) {
   try {
     const context = await requireCapability(request, 'jobs:write');
-    if (!UUID_RE.test(params.id)) {
+    if (!isUuid(params.id)) {
       return NextResponse.json({ error: 'A valid job id is required.' }, { status: 400 });
     }
     await ensureDb();
@@ -178,7 +183,7 @@ export async function DELETE(
 ) {
   try {
     const context = await requireCapability(request, 'jobs:write');
-    if (!UUID_RE.test(params.id)) {
+    if (!isUuid(params.id)) {
       return NextResponse.json({ error: 'A valid job id is required.' }, { status: 400 });
     }
     await ensureDb();

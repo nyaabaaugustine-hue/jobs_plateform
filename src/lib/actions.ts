@@ -9,7 +9,9 @@ import {
 import {
   runCareerAssistant as runCareerAssistantFlow,
 } from '@/ai/flows/career-assistant-flow';
-import type { 
+import { getServerAuth } from './auth-session';
+import { rateLimit } from './rate-limit';
+import type {
   AiJobRecommendationsInput,
   AiJobRecommendationsOutput,
   ModerateJobPostInput,
@@ -36,21 +38,61 @@ export const fetchAiJobRecommendations = async (input: AiJobRecommendationsInput
     };
   }
 
+  const auth = await getServerAuth().catch(() => null);
+  const limitResult = await rateLimit({
+    key: `ai:recommendations:${auth?.user.id ?? 'anon'}`,
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (!limitResult.success) {
+    return {
+      shouldRecommend: false,
+      recommendedJobs: [],
+      skillGapSuggestions: ['Rate limit reached. Please try again in a minute.'],
+      resumeMatchingScore: 0,
+    };
+  }
+
   try {
     const recommendations = await getAiJobRecommendations(input);
     return recommendations;
   } catch (error) {
     console.error('Error fetching AI job recommendations:', error);
-    throw new Error('Failed to fetch AI recommendations.');
+    return {
+      shouldRecommend: false,
+      recommendedJobs: [],
+      skillGapSuggestions: [],
+      resumeMatchingScore: 0,
+    };
   }
 };
 
 export const runJobModeration = async (input: ModerateJobPostInput): Promise<ModerateJobPostOutput> => {
+  const auth = await getServerAuth().catch(() => null);
+  if (!auth?.isAdmin) {
+    return {
+      isSpam: false,
+      reason: 'Administrator sign-in is required to run AI moderation.',
+    };
+  }
+
   if (!checkAiConfig()) {
     console.warn("AI moderation skipped: API key not set.");
     return {
       isSpam: false,
       reason: 'AI moderation is not configured. Please add an API key to enable this feature.',
+    };
+  }
+
+  const limitResult = await rateLimit({
+    key: `ai:moderation:${auth.user.id}`,
+    limit: 30,
+    windowMs: 60_000,
+  });
+  if (!limitResult.success) {
+    return {
+      isSpam: false,
+      reason: 'Moderation rate limit reached. Please wait a moment and try again.',
     };
   }
 
@@ -71,6 +113,19 @@ export const runCareerAssistant = async (input: CareerAssistantInput): Promise<C
     return {
       text: "I'm sorry, my career intelligence services are currently being initialized. Please try again in a few moments!",
       suggestedActions: ["Try again later", "Sign In", "Get Started"]
+    };
+  }
+
+  const auth = await getServerAuth().catch(() => null);
+  const limitResult = await rateLimit({
+    key: `ai:assistant:${auth?.user.id ?? 'anon'}`,
+    limit: 25,
+    windowMs: 60_000,
+  });
+  if (!limitResult.success) {
+    return {
+      text: 'You have sent several requests in a short time. Please wait a moment before asking another question.',
+      suggestedActions: ['Browse Jobs', 'Try again shortly'],
     };
   }
 

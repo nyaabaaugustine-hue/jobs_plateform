@@ -5,18 +5,16 @@
  * Auth identity onto the `users` table and keeps the role in sync. Profiles and
  * roles are persisted in the `users` and `admin_roles` tables.
  */
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { NeonAuthIdentity } from '@/lib/neon-auth';
 import type { UserRole } from '@/lib/types';
 import { db, ensureDb } from './index';
 import { adminRoles, users } from './schema';
 
-/** Roles a user may assign to themselves. `admin` is intentionally excluded. */
+/** Roles a user may assign to themselves. Privileged org/admin roles are excluded. */
 const SELF_SERVICE_ROLES: UserRole[] = [
   'jobSeeker',
   'employer',
-  'recruiter',
-  'hiringManager',
 ];
 
 type UserRow = typeof users.$inferSelect;
@@ -95,16 +93,24 @@ export async function getOrCreateUser(
 
   let user = await findByAuthId(identity.uid);
 
-  // Seeded demo accounts (admin@example.com, employer@example.com, ...) have no
-  // Neon Auth user id yet. Claim them by email so the demo logins keep their role.
+  // Seeded demo accounts (employer@example.com, ...) have no Neon Auth user id yet.
+  // In production, never auto-claim an admin account by email to prevent account takeover.
   if (!user && identity.email) {
     const existing = await findByEmail(identity.email);
-    if (existing) {
-      [user] = await db
+    const canClaimByEmail =
+      existing &&
+      existing.authId === null &&
+      (existing.role !== 'admin' || process.env.NODE_ENV !== 'production');
+
+    if (canClaimByEmail) {
+      const [claimed] = await db
         .update(users)
         .set({ authId: identity.uid, updatedAt: new Date() })
-        .where(eq(users.id, existing.id))
+        .where(and(eq(users.id, existing.id), isNull(users.authId)))
         .returning();
+      if (claimed) {
+        user = claimed;
+      }
     }
   }
 

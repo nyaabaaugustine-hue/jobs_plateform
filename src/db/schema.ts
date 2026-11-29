@@ -211,6 +211,7 @@ export const jobs = pgTable(
   (table) => [
     uniqueIndex('jobs_slug_unique').on(table.slug),
     index('jobs_company_idx').on(table.companyId),
+    index('jobs_employer_idx').on(table.employerId),
     index('jobs_status_posted_idx').on(table.status, table.postedAt),
     index('jobs_category_idx').on(table.category),
     index('jobs_location_idx').on(table.location),
@@ -257,8 +258,9 @@ export const applications = pgTable(
   },
   (table) => [
     uniqueIndex('applications_job_applicant_unique').on(table.jobId, table.applicantId),
-    index('applications_applicant_idx').on(table.applicantId),
+    index('applications_applicant_applied_idx').on(table.applicantId, table.appliedAt),
     index('applications_job_idx').on(table.jobId),
+    index('applications_company_applied_idx').on(table.companyId, table.appliedAt),
     index('applications_company_status_idx').on(table.companyId, table.status),
   ],
 );
@@ -280,7 +282,8 @@ export const savedJobs = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.jobId] }),
-    index('saved_jobs_user_idx').on(table.userId),
+    index('saved_jobs_user_created_idx').on(table.userId, table.createdAt),
+    index('saved_jobs_job_idx').on(table.jobId),
   ],
 );
 
@@ -308,6 +311,7 @@ export const blogPosts = pgTable(
   },
   (table) => [
     uniqueIndex('blog_posts_slug_unique').on(table.slug),
+    index('blog_posts_author_idx').on(table.authorId),
     index('blog_posts_status_published_idx').on(table.status, table.publishedAt),
   ],
 );
@@ -328,7 +332,10 @@ export const reviews = pgTable(
     comment: text('comment'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('reviews_company_idx').on(table.companyId)],
+  (table) => [
+    index('reviews_company_idx').on(table.companyId),
+    index('reviews_user_idx').on(table.userId),
+  ],
 );
 
 /* -------------------------------------------------------------------------- */
@@ -355,6 +362,7 @@ export const messages = pgTable(
   (table) => [
     index('messages_recipient_created_idx').on(table.recipientId, table.createdAt),
     index('messages_sender_created_idx').on(table.senderId, table.createdAt),
+    index('messages_application_idx').on(table.applicationId),
   ],
 );
 
@@ -398,7 +406,10 @@ export const supportTickets = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('support_tickets_status_created_idx').on(table.status, table.createdAt)],
+  (table) => [
+    index('support_tickets_status_created_idx').on(table.status, table.createdAt),
+    index('support_tickets_user_idx').on(table.userId),
+  ],
 );
 
 /* -------------------------------------------------------------------------- */
@@ -419,6 +430,7 @@ export const jobViews = pgTable(
   (table) => [
     index('job_views_job_created_idx').on(table.jobId, table.createdAt),
     index('job_views_created_idx').on(table.createdAt),
+    index('job_views_user_idx').on(table.userId),
   ],
 );
 

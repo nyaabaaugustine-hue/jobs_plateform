@@ -27,28 +27,34 @@ export function useUrlFilterState<T extends Record<string, string>>(defaults: T)
   const [values, setValues] = useState<T>(() =>
     read(new URLSearchParams(searchParams.toString())),
   );
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
   const lastUrl = useRef(searchParams.toString());
 
   useEffect(() => {
     const current = searchParams.toString();
     if (current === lastUrl.current) return;
     lastUrl.current = current;
-    setValues(read(new URLSearchParams(current)));
+    const synced = read(new URLSearchParams(current));
+    valuesRef.current = synced;
+    setValues(synced);
   }, [searchParams, read]);
 
   const update = useCallback(
     (patch: Partial<T>) => {
-      setValues((current) => {
-        const next = { ...current, ...patch };
-        const params = new URLSearchParams();
-        for (const [key, value] of Object.entries(next)) {
-          if (value && value !== defaults[key]) params.set(key, String(value));
-        }
-        const query = params.toString();
+      const next = { ...valuesRef.current, ...patch };
+      valuesRef.current = next;
+      setValues(next);
+
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(next)) {
+        if (value && value !== defaults[key]) params.set(key, String(value));
+      }
+      const query = params.toString();
+      if (query !== lastUrl.current) {
         lastUrl.current = query;
         router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-        return next;
-      });
+      }
     },
     [defaults, pathname, router],
   );

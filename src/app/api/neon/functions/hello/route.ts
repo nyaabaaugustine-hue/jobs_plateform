@@ -16,7 +16,10 @@ export async function GET(request: Request) {
 
   try {
     const url = neonFunctionUrl('hello');
-    const response = await fetch(url, { cache: 'no-store' });
+    const response = await fetch(url, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    });
     const body = await response.text();
 
     return NextResponse.json({
