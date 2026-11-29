@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { verifyNeonAuthToken } from '@/lib/neon-auth';
 import { SESSION_COOKIE } from '@/lib/session-cookie';
+import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 /**
  * Bridges the Neon Auth JWT into a first-party, httpOnly cookie.
@@ -22,6 +23,14 @@ const cookieOptions = {
 };
 
 export async function POST(request: Request) {
+  // Brute-force / token-spam brake before any JWKS verification work.
+  const limitResult = await rateLimit({
+    key: `auth:session:${clientIp(request)}`,
+    limit: 30,
+    windowMs: 60_000,
+  });
+  if (!limitResult.success) return tooManyRequests(limitResult);
+
   const body = (await request.json().catch(() => null)) as { token?: unknown } | null;
   const token = typeof body?.token === 'string' ? body.token.trim() : '';
 

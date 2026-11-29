@@ -52,6 +52,19 @@ export async function GET() {
         configured: hasEnv('NEON_REALTIME_URL') && hasEnv('NEON_REALTIME_SECRET'),
         database: postgresConfigured ? neonDatabaseName() : null,
       },
+      // Upstash services (Redis backs the rate limiter; all fail open when unset).
+      redis: {
+        configured: hasEnv('UPSTASH_REDIS_REST_URL') && hasEnv('UPSTASH_REDIS_REST_TOKEN'),
+        urlConfigured: hasEnv('UPSTASH_REDIS_REST_URL'),
+      },
+      vector: {
+        configured: hasEnv('UPSTASH_VECTOR_REST_URL') && hasEnv('UPSTASH_VECTOR_REST_TOKEN'),
+      },
+      qstash: {
+        configured: hasEnv('QSTASH_URL') && hasEnv('QSTASH_TOKEN'),
+        signingKeysConfigured:
+          hasEnv('QSTASH_CURRENT_SIGNING_KEY') && hasEnv('QSTASH_NEXT_SIGNING_KEY'),
+      },
     },
   });
 }

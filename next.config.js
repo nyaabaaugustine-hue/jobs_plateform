@@ -6,52 +6,8 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
 
 const { withSentryConfig } = require('@sentry/nextjs/config');
 
-// Browser -> Neon service endpoints. `connect-src` must allow the cross-origin
-// Neon Auth server (sign-in/session/JWT), otherwise the CSP falls back to
-// default-src 'self' and blocks the identity flow entirely.
-// Public, non-secret fallback so a deployed build without the Vercel env var
-// still allows the browser to reach Neon Auth from `connect-src`.
-const FALLBACK_NEON_AUTH_URL =
-  'https://ep-small-moon-bevi35sd.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth';
-
-const authOrigins = [
-  process.env.NEXT_PUBLIC_NEON_AUTH_URL,
-  process.env.NEON_AUTH_BASE_URL,
-  FALLBACK_NEON_AUTH_URL,
-]
-  .filter(Boolean)
-  .map((value) => {
-    try {
-      return new URL(String(value)).origin;
-    } catch {
-      return null;
-    }
-  })
-  .filter(Boolean);
-
-const connectSrcEntries = [
-  "'self'",
-  ...authOrigins,
-  ...(process.env.NEON_REALTIME_URL ? [process.env.NEON_REALTIME_URL] : []),
-  ...(process.env.AWS_ENDPOINT_URL_S3 ? [process.env.AWS_ENDPOINT_URL_S3] : []),
-  "https://*.sentry.io",
-];
-const connectSrc = [...new Set(connectSrcEntries)].join(' ');
-
-const cspHeader = `
-    default-src 'self';
-    script-src 'self' 'unsafe-eval' 'unsafe-inline';
-    style-src 'self' 'unsafe-inline';
-    img-src 'self' blob: data: https://res.cloudinary.com https://images.unsplash.com https://picsum.photos;
-    font-src 'self';
-    connect-src ${connectSrc};
-    object-src 'none';
-    base-uri 'self';
-    form-action 'self';
-    frame-src https://www.google.com https://maps.google.com;
-    frame-ancestors 'none';
-    upgrade-insecure-requests;
-`.replace(/\s{2,}/g, ' ').trim();
+// CSP (including the Neon Auth `connect-src` origins) lives in
+// `src/lib/csp.ts` and is applied per request by `src/middleware.ts`.
 
 const nextConfig = {
   swcMinify: true,
@@ -73,7 +29,7 @@ const nextConfig = {
     ],
   },
   compiler: {
-    removeConsole: process.env.NODE_ENV === "production",
+    removeConsole: process.env.NODE_ENV === "production" ? { exclude: ["error", "warn"] } : false,
   },
   images: {
     remotePatterns: [
@@ -97,10 +53,6 @@ const nextConfig = {
       {
         source: '/(.*)',
         headers: [
-          {
-            key: 'Content-Security-Policy',
-            value: cspHeader,
-          },
           {
             key: 'X-Frame-Options',
             value: 'DENY',

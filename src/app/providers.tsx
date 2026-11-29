@@ -16,7 +16,15 @@ const DynamicWidgetsWrapper = dynamic(() => import('@/components/shared/dynamic-
   loading: () => null
 });
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({
+  children,
+  nonce,
+}: {
+  children: React.ReactNode;
+  /** CSP nonce from the root layout; next-themes stamps it on its
+   *  anti-flash theme script so CSP does not block it. */
+  nonce?: string;
+}) {
     return (
         <ThemeProvider
           attribute="class"
@@ -24,6 +32,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           themes={['light', 'dark', 'midnight']}
           enableSystem={false}
           disableTransitionOnChange
+          nonce={nonce}
         >
           <NeonAuthProvider>
             <LoadingProvider>
