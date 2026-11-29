@@ -1,8 +1,17 @@
-import { and, desc, eq, ilike, ne, or } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, ne, or } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { db, ensureDb, jobs, companies } from '@/db';
 import { authErrorResponse, requireCapability } from '@/lib/authz';
+import { isUuid } from '@/lib/ids';
 import { jobMutationSchema, jobSlug, resolveJobCompany, shapeManagedJob } from '@/lib/job-management';
+import {
+  ALLOWED_EXPERIENCE_LEVELS,
+  ALLOWED_JOB_TYPES,
+  escapeLike,
+  notExpired,
+  type ExperienceLevelValue,
+  type JobTypeValue,
+} from '@/lib/query-utils';
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
@@ -25,45 +34,70 @@ export async function GET(request: Request) {
     await ensureDb();
 
     const { searchParams } = new URL(request.url);
-    const q = searchParams.get('q')?.trim();
+    const q = (searchParams.get('q') ?? searchParams.get('keyword'))?.trim();
     const location = searchParams.get('location')?.trim();
     const type = searchParams.get('type')?.trim();
     const experience = searchParams.get('experience')?.trim();
     const companyId = searchParams.get('company')?.trim();
+    const excludeId = searchParams.get('exclude')?.trim();
     const limit = Math.min(
       Math.max(Number(searchParams.get('limit') ?? 20) || 20, 1),
       100,
     );
     const offset = Math.max(Number(searchParams.get('offset') ?? 0) || 0, 0);
 
-    const conditions = [eq(jobs.status, 'active')];
+    if (type && !(ALLOWED_JOB_TYPES as readonly string[]).includes(type)) {
+      return NextResponse.json(
+        { error: `Invalid job type. Expected one of: ${ALLOWED_JOB_TYPES.join(', ')}` },
+        { status: 400 },
+      );
+    }
+    if (experience && !(ALLOWED_EXPERIENCE_LEVELS as readonly string[]).includes(experience)) {
+      return NextResponse.json(
+        { error: `Invalid experience level. Expected one of: ${ALLOWED_EXPERIENCE_LEVELS.join(', ')}` },
+        { status: 400 },
+      );
+    }
+    if (companyId && !isUuid(companyId)) {
+      return NextResponse.json({ error: 'Invalid company id.' }, { status: 400 });
+    }
+    if (excludeId && !isUuid(excludeId)) {
+      return NextResponse.json({ error: 'Invalid exclude job id.' }, { status: 400 });
+    }
+
+    const conditions = [eq(jobs.status, 'active'), notExpired(jobs.expiresAt)];
     if (q) {
+      const pattern = `%${escapeLike(q)}%`;
       conditions.push(
         or(
-          ilike(jobs.title, `%${q}%`),
-          ilike(jobs.description, `%${q}%`),
+          ilike(jobs.title, pattern),
+          ilike(jobs.description, pattern),
         )!,
       );
     }
-    if (location) conditions.push(ilike(jobs.location, `%${location}%`));
-    if (type) conditions.push(eq(jobs.type, type as typeof jobs.$inferSelect.type));
+    if (location) conditions.push(ilike(jobs.location, `%${escapeLike(location)}%`));
+    if (type) conditions.push(eq(jobs.type, type as JobTypeValue));
     if (experience) {
-      conditions.push(
-        eq(jobs.experienceLevel, experience as typeof jobs.$inferSelect.experienceLevel),
-      );
+      conditions.push(eq(jobs.experienceLevel, experience as ExperienceLevelValue));
     }
     if (companyId) conditions.push(eq(jobs.companyId, companyId));
-    const excludeId = searchParams.get('exclude')?.trim();
     if (excludeId) conditions.push(ne(jobs.id, excludeId));
 
-    const rows = await db
-      .select({ job: jobs, company: companies })
-      .from(jobs)
-      .innerJoin(companies, eq(jobs.companyId, companies.id))
-      .where(and(...conditions))
-      .orderBy(desc(jobs.postedAt))
-      .limit(limit)
-      .offset(offset);
+    const whereClause = and(...conditions);
+    const [rows, totalRows] = await Promise.all([
+      db
+        .select({ job: jobs, company: companies })
+        .from(jobs)
+        .innerJoin(companies, eq(jobs.companyId, companies.id))
+        .where(whereClause)
+        .orderBy(desc(jobs.postedAt))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ total: count() })
+        .from(jobs)
+        .where(whereClause),
+    ]);
 
     const items = rows.map(({ job, company }) => ({
       id: job.id,
@@ -97,7 +131,13 @@ export async function GET(request: Request) {
       aiPriorityScore: job.aiPriorityScore ?? undefined,
     }));
 
-    return NextResponse.json({ items, count: items.length, limit, offset });
+    return NextResponse.json({
+      items,
+      count: items.length,
+      total: totalRows[0]?.total ?? items.length,
+      limit,
+      offset,
+    });
   } catch (error) {
     console.error('[api/jobs] GET failed:', error);
     return NextResponse.json({ error: 'Could not load jobs.' }, { status: 500 });

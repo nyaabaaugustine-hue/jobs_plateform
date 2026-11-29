@@ -15,6 +15,13 @@
       "when": 1795760000000,
       "tag": "0001_neon_auth_users",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795933493339,
+      "tag": "0002_late_blacklash",
+      "breakpoints": true
     }
   ]
 }
