@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
@@ -22,8 +22,19 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import type { Job } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const SLIDE_DURATION = 7200;
+
+/** Stored logos are placeholder ids; resolve them to small square Cloudinary logos. */
+function companyLogoUrl(logo: string) {
+  const url = /^https?:\/\//.test(logo)
+    ? logo
+    : PlaceHolderImages.find((image) => image.id === logo)?.imageUrl ?? '';
+  return url.includes('res.cloudinary.com/')
+    ? url.replace('/image/upload/', '/image/upload/c_thumb,w_96,h_96,q_auto:good/')
+    : url;
+}
 
 type HeroPhoto = { imageUrl: string; description: string; imageHint?: string };
 
@@ -124,7 +135,6 @@ export default function PremiumHeroSlider({
 }: PremiumHeroSliderProps) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const railRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion();
   const reduceMotion = Boolean(prefersReducedMotion);
   const slide = slides[index];
@@ -138,13 +148,6 @@ export default function PremiumHeroSlider({
     const timer = window.setTimeout(() => setIndex((current) => (current + 1) % slides.length), SLIDE_DURATION);
     return () => window.clearTimeout(timer);
   }, [index, paused, reduceMotion]);
-
-  const scrollRail = (direction: -1 | 1) => {
-    railRef.current?.scrollBy({
-      left: direction * 320,
-      behavior: reduceMotion ? 'auto' : 'smooth',
-    });
-  };
 
   const renderBody = () => {
     switch (slide.id) {
@@ -462,24 +465,13 @@ export default function PremiumHeroSlider({
               </p>
               <h2 className="text-lg font-black text-white sm:text-xl">Fresh roles, right now</h2>
             </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => scrollRail(-1)}
-                aria-label="Scroll to previous jobs"
-                className="rounded-full border border-white/20 bg-white/5 p-2 text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollRail(1)}
-                aria-label="Scroll to next jobs"
-                className="rounded-full border border-white/20 bg-white/5 p-2 text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
+            <Link
+              href="/jobs"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            >
+              Browse all roles
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
           </div>
 
           {jobs.length === 0 ? (
@@ -487,42 +479,61 @@ export default function PremiumHeroSlider({
               New roles are added regularly.
             </p>
           ) : (
-            <div
-              ref={railRef}
-              className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {jobs.map((job) => (
-                <Link
-                  key={job.id}
-                  href={`/jobs/${job.id}`}
-                  className="group min-w-[260px] max-w-[300px] snap-start rounded-2xl border border-white/10 bg-white/[0.06] p-4 transition duration-300 hover:-translate-y-1 hover:border-emerald-300/50 hover:bg-white/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-emerald-300/30 to-sky-300/20 text-sm font-black text-emerald-100 ring-1 ring-white/15">
-                      {job.company?.name?.slice(0, 2).toUpperCase() || 'CH'}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-black text-white">{job.title}</span>
-                      <span className="block truncate text-xs text-white/60">{job.company?.name}</span>
-                    </span>
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-white/70">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3 w-3" aria-hidden="true" />
-                      {job.location}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{job.type}</span>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
-                    <span className="truncate text-xs font-bold text-emerald-300">{job.salaryRange}</span>
-                    <ArrowUpRight
-                      className="h-4 w-4 shrink-0 text-white/60 transition group-hover:translate-x-0.5 group-hover:text-white"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </Link>
-              ))}
+            <div className="live-rail-mask relative overflow-hidden py-1">
+              <div className="live-rail-track flex w-max gap-0">
+                {[0, 1].flatMap((copy) =>
+                  jobs.map((job) => {
+                    const logoUrl = companyLogoUrl(job.company?.logo ?? '');
+                    return (
+                      <Link
+                        key={`${job.id}-${copy}`}
+                        href={`/jobs/${job.id}`}
+                        tabIndex={copy === 1 ? -1 : 0}
+                        aria-hidden={copy === 1 ? true : undefined}
+                        className="group mr-3 w-[260px] shrink-0 rounded-2xl border border-white/10 bg-white/[0.06] p-4 transition duration-300 hover:-translate-y-1 hover:border-emerald-300/50 hover:bg-white/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                      >
+                        <div className="flex items-center gap-3">
+                          {logoUrl ? (
+                            <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-white/95 ring-1 ring-white/20">
+                              <Image
+                                src={logoUrl}
+                                alt={`${job.company?.name ?? 'Company'} logo`}
+                                fill
+                                sizes="40px"
+                                unoptimized
+                                className="object-contain p-1"
+                              />
+                            </span>
+                          ) : (
+                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-emerald-300/30 to-sky-300/20 text-sm font-black text-emerald-100 ring-1 ring-white/15">
+                              {job.company?.name?.slice(0, 2).toUpperCase() || 'CH'}
+                            </span>
+                          )}
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-black text-white">{job.title}</span>
+                            <span className="block truncate text-xs text-white/60">{job.company?.name}</span>
+                          </span>
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-white/70">
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-3 w-3" aria-hidden="true" />
+                            {job.location}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{job.type}</span>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
+                          <span className="truncate text-xs font-bold text-emerald-300">{job.salaryRange}</span>
+                          <ArrowUpRight
+                            className="h-4 w-4 shrink-0 text-white/60 transition group-hover:translate-x-0.5 group-hover:text-white"
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </Link>
+                    );
+                  }),
+                )}
+              </div>
             </div>
           )}
         </div>

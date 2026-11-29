@@ -126,6 +126,8 @@ export default function RegisterPage() {
       eyebrow="Get started"
       title="Create your account"
       subtitle="Build a profile, save roles and apply to verified employers in minutes."
+      showcaseImage="https://res.cloudinary.com/z43ds8bn/image/upload/v1795938390/hands-young-african-american-male-applicant-passing-documents-passport_236854-55700.jpg"
+      showcaseAlt="Applicant handing documents to a recruiter"
       footer={
         <>
           Already have an account?{' '}

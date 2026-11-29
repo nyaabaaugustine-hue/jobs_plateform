@@ -51,7 +51,7 @@ export default function LinkedInFloatingButton() {
   const cancel = () => setPhase('idle');
 
   return (
-    <div className="pointer-events-none fixed bottom-[88px] right-3 z-[95] flex flex-col items-end gap-3 sm:bottom-[122px] sm:right-6">
+    <div className="pointer-events-none flex flex-col items-end gap-3">
       <AnimatePresence>
         {phase !== 'idle' && (
           <motion.div

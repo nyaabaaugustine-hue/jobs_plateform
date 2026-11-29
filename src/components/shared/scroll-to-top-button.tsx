@@ -37,8 +37,8 @@ export default function ScrollToTopButton() {
       size="icon"
       onClick={scrollToTop}
       className={cn(
-        'fixed bottom-[208px] right-3 z-40 h-11 w-11 rounded-full bg-primary-foreground text-primary shadow-lg transition-opacity hover:shadow-xl sm:bottom-[250px] sm:right-6 sm:h-12 sm:w-12',
-        isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        'pointer-events-auto h-11 w-11 rounded-full bg-primary-foreground text-primary shadow-lg transition-opacity hover:shadow-xl sm:h-12 sm:w-12',
+        isVisible ? 'opacity-100' : 'hidden'
       )}
     >
       <ArrowUp className="h-6 w-6" />

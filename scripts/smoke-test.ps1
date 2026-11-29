@@ -50,6 +50,27 @@ $isLight = $html -match '<html[^>]*class="[^"]*\blight\b[^"]*"'
 $hasDarkClass = $html -match '<html[^>]*class="[^"]*\bdark\b'
 Record "Light theme in server HTML" ($isLight -and -not $hasDarkClass) ("html class=light: " + $isLight + "; html has dark: " + $hasDarkClass)
 
+$ghanaRegions = @("Ahafo", "Ashanti", "Bono", "Bono East", "Central", "Eastern", "Greater Accra", "North East", "Northern", "Oti", "Savannah", "Upper East", "Upper West", "Volta", "Western", "Western North")
+$missingRegions = @($ghanaRegions | Where-Object { $html -notmatch [regex]::Escape($_) })
+Record "All 16 Ghana regions on homepage" ($missingRegions.Count -eq 0) ("missing: " + ($missingRegions -join ", "))
+
+$unwantedTiles = @()
+if ($html -match '>Remote</h3>') { $unwantedTiles += 'Remote' }
+if ($html -match '>All locations</h3>') { $unwantedTiles += 'All locations' }
+if ($html -match 'Explore everywhere') { $unwantedTiles += 'Explore everywhere' }
+Record "No Remote or summary location tiles" ($unwantedTiles.Count -eq 0) ("found: " + ($unwantedTiles -join ", "))
+
+Record "Why Chapel Hill graduation background" ($html -match 'celebration-education-graduation') "graduation image present"
+Record "Live now logo marquee" ($html -match 'live-rail-track' -and $html -match 'mPharma logo') "animated logo rail present"
+Record "Compact company logos in marquee" ($html -match 'c_thumb,w_96,h_96') "square optimized logos present"
+
+$loginResp = Get-Status "$BaseUrl/login"
+Record "Login graduate showcase image" ($loginResp.Code -eq 200 -and [string]$loginResp.Body -match "celebration-education-graduation") ("HTTP " + $loginResp.Code)
+$registerResp = Get-Status "$BaseUrl/register"
+Record "Register applicant showcase image" ($registerResp.Code -eq 200 -and [string]$registerResp.Body -match "hands-young-african-american-male-applicant") ("HTTP " + $registerResp.Code)
+$waIcon = Get-Status "$BaseUrl/whatsapp-channel-icon.png"
+Record "WhatsApp notice icon asset" ($waIcon.Code -eq 200) ("HTTP " + $waIcon.Code)
+
 # Theme provider defaults to light; manual theme switching stays available.
 $forced = $html -match 'forcedTheme' -or (Get-Content -Raw (Join-Path $PSScriptRoot "..\src\app\providers.tsx")) -match 'defaultTheme="light"'
 Record "defaultTheme=light configured" ([bool]$forced) ("defaultTheme light found: " + [bool]$forced)

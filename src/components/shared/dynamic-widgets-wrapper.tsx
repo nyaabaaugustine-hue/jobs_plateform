@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import ClientWidgets from '@/components/shared/client-widgets';
+import { useEffect, useState } from 'react';
+import AISupportWidget from '@/components/ai-support-widget';
+import HiredNotification from '@/components/hired-notification';
+import FloatingDock from './floating-dock';
 import ScrollToTopButton from './scroll-to-top-button';
 import AdSlider from './ad-slider';
 import LinkedInFloatingButton from './linkedin-floating-button';
@@ -13,6 +15,7 @@ const INTERACTIONS: InteractionEvent[] = ['pointerdown', 'keydown', 'scroll', 't
 /**
  * Chat, ad and support widgets are non-critical: wait for the first real user
  * interaction (or a short idle fallback) before loading their code and data.
+ * Every floating action shares one dock so none can cover another.
  */
 export default function DynamicWidgetsWrapper() {
   const [shouldLoad, setShouldLoad] = useState(false);
@@ -34,12 +37,15 @@ export default function DynamicWidgetsWrapper() {
 
   return (
     <>
-      <ScrollToTopButton />
-      <LinkedInFloatingButton />
-      <WhatsAppFloatingButton />
+      <FloatingDock>
+        <ScrollToTopButton />
+        {shouldLoad && <AISupportWidget />}
+        <LinkedInFloatingButton />
+        <WhatsAppFloatingButton />
+      </FloatingDock>
       {shouldLoad && (
         <>
-          <ClientWidgets />
+          <HiredNotification />
           <AdSlider />
         </>
       )}
