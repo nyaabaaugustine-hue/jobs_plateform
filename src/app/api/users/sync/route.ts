@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { syncUser, type SyncUserInput } from '@/db/users';
 import { getNeonAuthIdentityFromRequest } from '@/lib/neon-auth';
+import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,14 @@ export const dynamic = 'force-dynamic';
  * Neon Auth bearer token -> Postgres `users` row upsert.
  */
 export async function POST(request: Request) {
+  // IP-keyed so unauthenticated spam is rejected before any JWT work.
+  const limitResult = await rateLimit({
+    key: `auth:sync:${clientIp(request)}`,
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (!limitResult.success) return tooManyRequests(limitResult);
+
   const identity = await getNeonAuthIdentityFromRequest(request);
   if (!identity) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
-import { desc, eq } from 'drizzle-orm';
+import { Suspense, type ComponentType } from 'react';
+import { and, desc, eq } from 'drizzle-orm';
 import PageHero from '@/components/shared/page-hero';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 import JobListings from './job-listings';
+import JobsSkeleton from './jobs-skeleton';
 import { companies, db, ensureDb, jobs } from '@/db';
+import { notExpired } from '@/lib/query-utils';
 import type { Job } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -20,8 +23,26 @@ export const metadata: Metadata = {
  * The listing, its company cards and the "open positions" count all come from
  * the `jobs`/`companies` tables, so a link always points at a real listing UUID
  * (not a demo id) and the detail page can accept applications.
+ *
+ * The data load sits behind a `<Suspense>` so the list keeps its instant
+ * skeleton without a segment-level `loading.tsx` (which would also wrap
+ * `jobs/[id]` and pin its status at 200 — see `jobs-skeleton.tsx`).
  */
-export default async function JobSearchPage() {
+export default function JobSearchPage() {
+  return (
+    <Suspense fallback={<JobsSkeleton />}>
+      <JobSearchContent />
+    </Suspense>
+  );
+}
+
+// React 18's JSX types only describe synchronous components (async server
+// components became legal in React 19's types), but the RSC runtime renders
+// them normally. The assertion is type-level only — runtime behaviour is
+// unchanged.
+const JobSearchContent = loadJobSearchContent as unknown as ComponentType;
+
+async function loadJobSearchContent() {
   let rows: Awaited<ReturnType<typeof loadActiveJobs>> = [];
   let loadError = false;
   try {
@@ -107,6 +128,6 @@ async function loadActiveJobs() {
     .select({ job: jobs, company: companies })
     .from(jobs)
     .innerJoin(companies, eq(jobs.companyId, companies.id))
-    .where(eq(jobs.status, 'active'))
+    .where(and(eq(jobs.status, 'active'), notExpired(jobs.expiresAt)))
     .orderBy(desc(jobs.postedAt));
 }

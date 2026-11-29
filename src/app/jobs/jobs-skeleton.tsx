@@ -1,7 +1,16 @@
 import { Skeleton } from '@/components/ui/skeleton';
 
-/** Mirrors the job board's two-column layout (filters + results) while it loads. */
-export default function Loading() {
+/**
+ * Loading fallback for the `/jobs` list.
+ *
+ * Deliberately *not* `loading.tsx`: a segment-level `loading.tsx` at `jobs/`
+ * also wraps `jobs/[id]`, and its shell flushes with status 200 before the
+ * detail page can run `notFound()` — React then marks the boundary
+ * `data-dgst="NEXT_NOT_FOUND"` but keeps the skeleton, so a missing job
+ * answered 200 (the soft-404 defect). Backing a `<Suspense>` inside
+ * `jobs/page.tsx` keeps the instant skeleton for the list only.
+ */
+export default function JobsSkeleton() {
   return (
     <main id="main-content" className="flex flex-1 bg-secondary/30">
       <aside className="hidden w-80 border-r bg-background p-4 lg:block" aria-hidden="true">

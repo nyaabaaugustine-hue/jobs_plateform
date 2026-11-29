@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
+import { headers } from 'next/headers';
 import './globals.css';
 import { Providers } from './providers';
 import { SkipLink } from '@/components/shared/skip-link';
@@ -75,11 +76,16 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Per-request CSP nonce set by `src/middleware.ts`. Stamping it on <html>
+  // makes Next.js add it to every script it renders (see src/lib/csp.ts).
+  // Reading `headers()` opts every route into dynamic rendering.
+  const nonce = headers().get('x-nonce') ?? undefined;
+
   return (
-    <html lang="en" className="light" suppressHydrationWarning>
+    <html lang="en" className="light" nonce={nonce} suppressHydrationWarning>
       <body className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased`}>
         <SkipLink />
-        <Providers>{children}</Providers>
+        <Providers nonce={nonce}>{children}</Providers>
       </body>
     </html>
   );

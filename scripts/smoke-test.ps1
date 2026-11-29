@@ -50,9 +50,9 @@ $isLight = $html -match '<html[^>]*class="[^"]*\blight\b[^"]*"'
 $hasDarkClass = $html -match '<html[^>]*class="[^"]*\bdark\b'
 Record "Light theme in server HTML" ($isLight -and -not $hasDarkClass) ("html class=light: " + $isLight + "; html has dark: " + $hasDarkClass)
 
-# Theme provider forces light (client-side guard)
-$forced = $html -match 'forcedTheme' -or (Get-Content -Raw (Join-Path $PSScriptRoot "..\src\app\providers.tsx")) -match 'forcedTheme="light"'
-Record "forcedTheme=light configured" ([bool]$forced) ("forcedTheme found: " + [bool]$forced)
+# Theme provider defaults to light; manual theme switching stays available.
+$forced = $html -match 'forcedTheme' -or (Get-Content -Raw (Join-Path $PSScriptRoot "..\src\app\providers.tsx")) -match 'defaultTheme="light"'
+Record "defaultTheme=light configured" ([bool]$forced) ("defaultTheme light found: " + [bool]$forced)
 
 # --- 2. Neon Postgres ---
 $h = Get-Status "$BaseUrl/api/health/db"
@@ -78,7 +78,10 @@ $rt = Get-Status "$BaseUrl/api/neon/realtime?limit=3"
 $rtBody = [string]$rt.Body
 Record "GET /api/neon/realtime" ($rt.Code -eq 200 -and $rtBody.Length -gt 50) ("HTTP " + $rt.Code + ", capability chars: " + $rtBody.Length)
 
-# --- 7. Neon Object Storage upload / download / delete ---
+# --- 7. Neon Object Storage: anonymous uploads must be rejected (401) ---
+# The route requires an authenticated `storage:write` capability; anonymous
+# upload/download/delete must never reach the bucket. The happy-path
+# upload/presign/delete flow needs a real Neon Auth token and is not run here.
 $boundary = [System.Guid]::NewGuid().ToString()
 $payload = "smoke-test $([DateTime]::Now.ToString('o'))"
 $lf = "`r`n"
@@ -95,25 +98,7 @@ try {
   $resp = $_.Exception.Response
   $upCode = if ($resp) { [int]$resp.StatusCode } else { 0 }; $upBody = $_.Exception.Message
 }
-$upOk = $upCode -eq 200
-Record "POST /api/neon/storage (upload)" $upOk ("HTTP " + $upCode)
-
-if ($upOk) {
-  $key = $null
-  try { $key = ([regex]::Match($upBody, '"key"\s*:\s*"([^"]+)"')).Groups[1].Value } catch {}
-  if (-not $key) {
-    try { $key = ([regex]::Match($upBody, '"url"\s*:\s*"([^"]+)"')).Groups[1].Value } catch {}
-  }
-  if ($key) {
-    $dlUrl = $BaseUrl + "/api/neon/storage?key=" + [uri]::EscapeDataString($key)
-    $dl = Get-Status $dlUrl
-    Record "GET /api/neon/storage?key=... (presign)" ($dl.Code -eq 200) ("HTTP " + $dl.Code)
-    $del = Get-Status $dlUrl -Method DELETE
-    Record "DELETE /api/neon/storage?key=..." ($del.Code -eq 200) ("HTTP " + $del.Code)
-  } else {
-    Record "Storage key parsed" $false ("could not parse key from: " + $upBody.Substring(0, [Math]::Min(160, $upBody.Length)))
-  }
-}
+Record "POST /api/neon/storage (no token) -> 401" ($upCode -eq 401) ("HTTP " + $upCode)
 
 # --- 8. Auth: missing / invalid tokens must 401 ---
 $me = Get-Status "$BaseUrl/api/users/me"

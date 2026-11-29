@@ -18,9 +18,11 @@ import { count, desc, eq, inArray } from 'drizzle-orm';
 import { blogPosts, companies, db, ensureDb, jobs, users } from '@/db';
 import type { BlogPost, Company, Job } from '@/lib/types';
 
-// A job board homepage must reflect new listings quickly; ISR every 60s avoids
-// the 1-year s-maxage Next emits for a fully static page.
-export const revalidate = 60;
+// A job board homepage must reflect new listings quickly. The root layout
+// reads the per-request CSP nonce via `headers()`, which opts this route into
+// dynamic rendering anyway (the smoke report's "mark / dynamic" option): no
+// ISR window, and no 1-year s-maxage for a fully static page.
+export const dynamic = 'force-dynamic';
 
 async function loadHomepageJobs() {
   return db
