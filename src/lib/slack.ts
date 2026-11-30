@@ -345,6 +345,116 @@ export async function sendSlackInquiry(options: {
 }
 
 /**
+ * Send a job posted notification to Slack.
+ */
+export async function sendSlackJobPosted(options: {
+  title: string;
+  companyName: string;
+  location?: string;
+  type?: string;
+  experienceLevel?: string;
+  salaryRange?: string;
+  Urgent?: boolean;
+  environment?: string;
+  service?: string;
+}): Promise<boolean> {
+  const {
+    title,
+    companyName,
+    location,
+    type,
+    experienceLevel,
+    salaryRange,
+    Urgent,
+    environment = process.env.NODE_ENV || 'development',
+    service = 'Chapel Hill',
+  } = options;
+
+  const emoji = '📌';
+  const titleText = 'New Job Posted';
+
+  const blocks: SlackBlock[] = [
+    {
+      type: 'header',
+      text: {
+        type: 'plain_text',
+        text: `${emoji} ${titleText}`,
+      },
+    },
+    {
+      type: 'section',
+      fields: [
+        { type: 'mrkdwn', text: `*Title:*\n${title}` },
+        { type: 'mrkdwn', text: `*Company:*\n${companyName}` },
+      ],
+    },
+  ];
+
+  if (location) {
+    blocks.push({
+      type: 'section',
+      text: {
+        type: 'mrkdwn',
+        text: `*Location:* ${location}`,
+      },
+    });
+  }
+
+  if (type) {
+    blocks.push({
+      type: 'section',
+      text: {
+        type: 'mrkdwn',
+        text: `*Type:* ${type}`,
+      },
+    });
+  }
+
+  if (experienceLevel) {
+    blocks.push({
+      type: 'section',
+      text: {
+        type: 'mrkdwn',
+        text: `*Level:* ${experienceLevel}`,
+      },
+    });
+  }
+
+  if (salaryRange) {
+    blocks.push({
+      type: 'section',
+      text: {
+        type: 'mrkdwn',
+        text: `*Salary:* ${salaryRange}`,
+      },
+    });
+  }
+
+  if (Urgent) {
+    blocks.push({
+      type: 'section',
+      text: {
+        type: 'mrkdwn',
+        text: `*🚨 Urgent*`,
+      },
+    });
+  }
+
+  blocks.push({
+    type: 'context',
+    elements: [
+      { type: 'mrkdwn', text: `Chapel Hill Job Platform | ${new Date().toLocaleString()}` },
+    ],
+  });
+
+  return sendSlackMessage({
+    text: `${emoji} ${titleText}: ${title} at ${companyName}`,
+    blocks,
+    channel: process.env.SLACK_CHANNEL_ALERTS || '#alerts',
+  });
+}
+
+/**
  * Send a deployment notification to Slack.
  */
 export async function sendSlackDeployment(options: {

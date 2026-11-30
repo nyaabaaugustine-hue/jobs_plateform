@@ -5,6 +5,7 @@ import { authErrorResponse, requireAdmin } from '@/lib/authz';
 import { jobMutationSchema, jobSlug, resolveJobCompany, shapeManagedJob } from '@/lib/job-management';
 import { escapeLike } from '@/lib/query-utils';
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit';
+import { sendSlackJobPosted } from '@/lib/slack';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -128,6 +129,18 @@ export async function POST(request: Request) {
         expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
       })
       .returning();
+
+    // 📣 Notify Slack when a new job is posted
+    await sendSlackJobPosted({
+      title: job.title,
+      companyName: company.name,
+      location: job.location,
+      type: job.type,
+      experienceLevel: job.experienceLevel,
+      salaryRange: job.salaryRange || undefined,
+      Urgent: job.isUrgent,
+      environment: process.env.NODE_ENV,
+    });
 
     return NextResponse.json(
       { item: shapeManagedJob(job, company) },
