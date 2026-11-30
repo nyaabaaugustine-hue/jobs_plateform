@@ -27,6 +27,9 @@ const patchSchema = z.object({
   id: z.string().uuid(),
   name: z.string().trim().min(1).max(180).optional(),
   isDefault: z.boolean().optional(),
+  key: z.string().min(1).optional(),
+  contentType: z.string().max(120).optional(),
+  size: z.number().int().nonnegative().optional(),
 });
 
 const deleteSchema = z.object({ id: z.string().uuid() });
@@ -142,6 +145,15 @@ export async function PATCH(request: Request) {
       .limit(1);
     if (!existing) return NextResponse.json({ error: 'CV not found.' }, { status: 404 });
 
+    if (parsed.data.key && parsed.data.key !== existing.storageKey) {
+      if (!ownsStorageKey(context, parsed.data.key)) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      if (!(await getStorage().exists(parsed.data.key))) {
+        return NextResponse.json({ error: 'Uploaded file was not found.' }, { status: 404 });
+      }
+    }
+
     const updated = await db.transaction(async (tx) => {
       if (parsed.data.isDefault) {
         await tx
@@ -154,6 +166,9 @@ export async function PATCH(request: Request) {
         .set({
           ...(parsed.data.name ? { name: parsed.data.name } : {}),
           ...(parsed.data.isDefault !== undefined ? { isDefault: parsed.data.isDefault } : {}),
+          ...(parsed.data.key ? { storageKey: parsed.data.key } : {}),
+          ...(parsed.data.contentType ? { contentType: parsed.data.contentType } : {}),
+          ...(parsed.data.size !== undefined ? { size: parsed.data.size } : {}),
           updatedAt: new Date(),
         })
         .where(and(
@@ -163,6 +178,20 @@ export async function PATCH(request: Request) {
         .returning();
       return row;
     });
+
+    if (parsed.data.key && parsed.data.key !== existing.storageKey) {
+      // An application keeps its own point-in-time resumeKey. If this CV was
+      // submitted before, keep the old object so that historical application
+      // remains openable; otherwise remove the replaced file.
+      const [reference] = await db
+        .select({ id: applications.id })
+        .from(applications)
+        .where(eq(applications.resumeKey, existing.storageKey))
+        .limit(1);
+      if (!reference) {
+        await getStorage().delete(existing.storageKey).catch(() => undefined);
+      }
+    }
 
     return NextResponse.json({ resume: await shapeResume(updated) });
   } catch (error) {

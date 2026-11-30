@@ -117,7 +117,7 @@ export default function Header() {
           <Link href="/" className="shrink-0 rounded-lg" aria-label="Chapel Hill home">
             <Logo />
           </Link>
-          <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Main navigation" className="hidden items-center gap-1 xl:flex">
             {navLinks.map((link) => {
               const active = isActive(link.href) || link.subItems.some((item) => isActive(item.href));
               return (
@@ -165,7 +165,7 @@ export default function Header() {
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2 xl:flex">
             <ThemeToggle />
             <PostJobButton
               variant="outline"
@@ -238,7 +238,7 @@ export default function Header() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-2 xl:hidden">
             <ThemeToggle />
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>

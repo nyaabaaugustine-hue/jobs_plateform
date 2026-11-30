@@ -77,6 +77,8 @@ export async function GET(
           location: company.location,
           description: company.description ?? '',
           website: company.website ?? '',
+          contactEmail: company.contactEmail ?? '',
+          whatsappNumber: company.whatsappNumber ?? '',
           employerId: company.employerId ?? '',
           subscriptionTier: company.subscriptionTier,
         },

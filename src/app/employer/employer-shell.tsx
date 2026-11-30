@@ -4,7 +4,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BarChart, Briefcase, Building, MessageSquare, PlusCircle, Users, Home, Search, CreditCard, Bell } from 'lucide-react';
+import { BarChart, Briefcase, Building, Inbox, MessageSquare, PlusCircle, Users, Home, Search, CreditCard, Bell } from 'lucide-react';
 import {
   SidebarProvider,
   Sidebar,
@@ -64,6 +64,7 @@ function EmployerNav({
       group: 'Communication',
       items: [
         { href: '/employer/messages', label: 'Messages', icon: <MessageSquare /> },
+        { href: '/employer/inquiries', label: 'Inquiries', icon: <Inbox /> },
       ]
     },
      {

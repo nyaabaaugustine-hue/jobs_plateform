@@ -11,14 +11,13 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Mail,
   MapPin,
-  MessageCircle,
   ScanFace,
   UsersRound,
   Wallet,
 } from 'lucide-react';
 import HeroSearchForm from '@/components/hero-search-form';
+import { GmailIcon, WhatsAppIcon } from '@/components/brand-icons';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import type { Job } from '@/lib/types';
@@ -286,7 +285,7 @@ export default function PremiumHeroSlider({
                       className="h-10 rounded-[6%] border border-white/25 bg-white/15 px-5 font-black text-white backdrop-blur transition-colors hover:bg-white/25"
                     >
                       <a href={`mailto:${salaryEmail}`}>
-                        <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
+                        <GmailIcon className="mr-2 h-4 w-4" aria-hidden="true" />
                         Email us
                       </a>
                     </Button>
@@ -299,7 +298,7 @@ export default function PremiumHeroSlider({
                       className="h-10 rounded-[6%] border-emerald-300/50 bg-emerald-300/10 px-5 font-black text-white transition-colors hover:bg-emerald-300/20"
                     >
                       <a href={salaryWhatsappHref} target="_blank" rel="noopener noreferrer">
-                        <MessageCircle className="mr-2 h-4 w-4 text-emerald-300" aria-hidden="true" />
+                        <WhatsAppIcon className="mr-2 h-4 w-4 text-emerald-300" aria-hidden="true" />
                         Send WhatsApp message
                       </a>
                     </Button>

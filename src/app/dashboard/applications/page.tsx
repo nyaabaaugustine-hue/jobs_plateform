@@ -7,6 +7,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { FileText, Eye, MessageSquare, Award, CheckCircle, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -24,11 +33,28 @@ const statusColumnConfig = [
 type StatusColumnLabel = typeof statusColumnConfig[number]['label'];
 
 /** Shape returned by `GET /api/applications` (Neon Postgres rows). */
+type TimelineEvent = { at: string; label: string; note?: string };
+
 type ApplicationRow = {
   id: string;
   status: ApplicationStatus;
   appliedDate: string;
   jobId: string;
+  coverLetter?: string;
+  resumeName?: string | null;
+  hasResume?: boolean;
+  profileSnapshot?: {
+    name?: string;
+    email?: string;
+    headline?: string;
+    bio?: string;
+    location?: string;
+    phone?: string;
+    skills?: string[];
+    experience?: unknown[];
+    education?: unknown[];
+  } | null;
+  timelineEvents?: TimelineEvent[];
   job: {
     id: string;
     title: string;
@@ -37,9 +63,19 @@ type ApplicationRow = {
   };
 };
 
+function recordList(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is Record<string, unknown> =>
+        item !== null && typeof item === 'object' && !Array.isArray(item))
+    : [];
+}
+
+function displayText(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
 // A helper function to map data model status to UI column label
-const getStatusColumnLabel = (appStatus: ApplicationStatus): StatusColumnLabel => {
-    switch (appStatus) {
+const getStatusColumnLabel = (appStatus: ApplicationStatus): StatusColumnLabel => {    switch (appStatus) {
         case 'APPLIED':
             return 'Applied';
         case 'UNDER_REVIEW':
@@ -65,6 +101,7 @@ export default function ApplicationsPage() {
   const [loadError, setLoadError] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [mobileStatus, setMobileStatus] = useState<StatusColumnLabel | 'ALL'>('ALL');
+  const [selectedApplication, setSelectedApplication] = useState<ApplicationRow | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -235,6 +272,15 @@ export default function ApplicationsPage() {
                       <p className="text-sm font-medium">{app.job.company.name}</p>
                       <p className="text-xs text-muted-foreground">Applied: {new Date(app.appliedDate).toLocaleDateString()}</p>
                       <Badge variant="outline" className="mt-2">{app.job.location}</Badge>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="mt-1 h-8 px-2 text-xs"
+                        onClick={() => setSelectedApplication(app)}
+                      >
+                        <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> View details
+                      </Button>
                     </CardContent>
                   </Card>
                 ))}
@@ -248,6 +294,133 @@ export default function ApplicationsPage() {
           );
         })}
       </div>
+
+      <Dialog
+        open={Boolean(selectedApplication)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedApplication(null);
+        }}
+      >
+        <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-lg">
+          {selectedApplication && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{selectedApplication.job.title}</DialogTitle>
+                <DialogDescription>
+                  {selectedApplication.job.company.name} · Applied{' '}
+                  {new Date(selectedApplication.appliedDate).toLocaleDateString()}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4 py-2 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge>{getStatusColumnLabel(selectedApplication.status)}</Badge>
+                  <Badge variant="outline">{selectedApplication.job.location}</Badge>
+                </div>
+
+                <section className="space-y-1">
+                  <h3 className="font-semibold">CV submitted</h3>
+                  <p className="flex items-center gap-2 rounded-lg bg-secondary/60 p-3 text-muted-foreground">
+                    <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {selectedApplication.resumeName
+                      ?? (selectedApplication.hasResume ? 'CV attached' : 'No CV attached')}
+                  </p>
+                </section>
+
+                <section className="space-y-1">
+                  <h3 className="font-semibold">Cover letter</h3>
+                  {selectedApplication.coverLetter ? (
+                    <p className="whitespace-pre-line rounded-lg border bg-secondary/30 p-3 text-muted-foreground">
+                      {selectedApplication.coverLetter}
+                    </p>
+                  ) : (
+                    <p className="text-muted-foreground">No cover letter was submitted.</p>
+                  )}
+                </section>
+
+                {selectedApplication.profileSnapshot && (
+                  <section className="space-y-2">
+                    <h3 className="font-semibold">Profile snapshot</h3>
+                    <div className="space-y-2 rounded-lg border p-3 text-muted-foreground">
+                      {selectedApplication.profileSnapshot.headline && (
+                        <p className="font-medium text-foreground">
+                          {selectedApplication.profileSnapshot.headline}
+                        </p>
+                      )}
+                      {selectedApplication.profileSnapshot.location && (
+                        <p>{selectedApplication.profileSnapshot.location}</p>
+                      )}
+                      {selectedApplication.profileSnapshot.bio && (
+                        <p className="whitespace-pre-line">{selectedApplication.profileSnapshot.bio}</p>
+                      )}
+                      {(selectedApplication.profileSnapshot.skills ?? []).length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {(selectedApplication.profileSnapshot.skills ?? []).map((skill) => (
+                            <Badge key={skill} variant="secondary" className="text-[11px]">{skill}</Badge>
+                          ))}
+                        </div>
+                      )}
+                      {recordList(selectedApplication.profileSnapshot.experience).length > 0 && (
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wide">Experience</p>
+                          <ul className="mt-1 space-y-1">
+                            {recordList(selectedApplication.profileSnapshot.experience).map((entry, index) => (
+                              <li key={`experience-${index}`}>
+                                <span className="font-medium text-foreground">{displayText(entry.title)}</span>
+                                {displayText(entry.company) ? ` · ${displayText(entry.company)}` : ''}
+                                {displayText(entry.period) ? ` (${displayText(entry.period)})` : ''}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {recordList(selectedApplication.profileSnapshot.education).length > 0 && (
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wide">Education</p>
+                          <ul className="mt-1 space-y-1">
+                            {recordList(selectedApplication.profileSnapshot.education).map((entry, index) => (
+                              <li key={`education-${index}`}>
+                                <span className="font-medium text-foreground">{displayText(entry.institution)}</span>
+                                {displayText(entry.degree) ? ` · ${displayText(entry.degree)}` : ''}
+                                {displayText(entry.period) ? ` (${displayText(entry.period)})` : ''}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                )}
+
+                <section className="space-y-1">
+                  <h3 className="font-semibold">Status timeline</h3>
+                  {(selectedApplication.timelineEvents ?? []).length > 0 ? (
+                    <ol className="space-y-2 border-l pl-4 text-muted-foreground">
+                      {(selectedApplication.timelineEvents ?? []).map((event, index) => (
+                        <li key={`${event.at}-${index}`}>
+                          <p className="font-medium text-foreground">{event.label}</p>
+                          <p className="text-xs">
+                            {event.at ? new Date(event.at).toLocaleString() : ''}
+                            {event.note ? ` — ${event.note}` : ''}
+                          </p>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="text-muted-foreground">No timeline events yet.</p>
+                  )}
+                </section>
+              </div>
+
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type="button" variant="outline">Close</Button>
+                </DialogClose>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -16,12 +16,25 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   AlertCircle,
+  Download,
+  FileText,
+  MapPin,
+  Phone,
   MoreHorizontal,
   User,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -42,6 +55,20 @@ import {
 type ApplicantStatus = 'New' | 'Reviewed' | 'Shortlisted' | 'Interview' | 'Offer' | 'Hired' | 'Rejected';
 
 /** One row of `GET /api/applications?scope=company`, shaped for this table. */
+type Snapshot = {
+  name?: string;
+  email?: string;
+  headline?: string;
+  bio?: string;
+  location?: string;
+  phone?: string;
+  skills?: string[];
+  experience?: unknown[];
+  education?: unknown[];
+};
+
+type TimelineEvent = { at: string; label: string; note?: string };
+
 type ApplicantRow = {
   id: string;
   userId: string;
@@ -53,7 +80,24 @@ type ApplicantRow = {
   companyName: string;
   skillMatch: number | null;
   status: ApplicantStatus;
+  appliedDate: string;
+  resumeName: string | null;
+  hasResume: boolean;
+  coverLetter?: string;
+  profileSnapshot: Snapshot | null;
+  timelineEvents: TimelineEvent[];
 };
+
+function recordList(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is Record<string, unknown> =>
+        item !== null && typeof item === 'object' && !Array.isArray(item))
+    : [];
+}
+
+function displayText(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
 
 const STATUSES: ApplicantStatus[] = [
   'New', 'Reviewed', 'Shortlisted', 'Interview', 'Offer', 'Hired', 'Rejected',
@@ -127,6 +171,8 @@ export default function ApplicantsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [updatingIds, setUpdatingIds] = useState<string[]>([]);
   const [reloadCount, setReloadCount] = useState(0);
+  const [selectedApplicant, setSelectedApplicant] = useState<ApplicantRow | null>(null);
+  const [cvBusyId, setCvBusyId] = useState('');
   const debouncedSearchTerm = useDebouncedValue(searchTerm);
 
   // Applicants come from Neon Postgres (`GET /api/applications?scope=company`),
@@ -160,6 +206,12 @@ export default function ApplicantsPage() {
             id: string;
             status: string;
             jobId: string;
+            appliedDate: string;
+            coverLetter?: string;
+            resumeName?: string | null;
+            hasResume?: boolean;
+            profileSnapshot?: Snapshot | null;
+            timelineEvents?: TimelineEvent[];
             job: { title: string; company: { name: string } };
             applicant: { id: string; name: string; email: string; avatar: string | null } | null;
             skillMatch: number | null;
@@ -177,6 +229,12 @@ export default function ApplicantsPage() {
           companyName: item.job?.company?.name ?? '',
           skillMatch: item.skillMatch ?? null,
           status: UI_STATUS_BY_DB[item.status] ?? 'New',
+          appliedDate: item.appliedDate,
+          resumeName: item.resumeName ?? null,
+          hasResume: Boolean(item.hasResume),
+          coverLetter: item.coverLetter,
+          profileSnapshot: item.profileSnapshot ?? null,
+          timelineEvents: item.timelineEvents ?? [],
         }));
 
         if (!cancelled) setAllApplicants(rows);
@@ -227,6 +285,38 @@ export default function ApplicantsPage() {
       return false;
     } finally {
       setUpdatingIds((current) => current.filter((id) => id !== applicantId));
+    }
+  };
+
+  const handleOpenCv = async (applicant: ApplicantRow) => {
+    if (!applicant.hasResume || cvBusyId) return;
+    setCvBusyId(applicant.id);
+    try {
+      const client = (await getAuthClient()) as {
+        getSession: (...args: unknown[]) => Promise<unknown>;
+      };
+      const token = await resolveNeonJwt(client);
+      if (!token) throw new Error('Your session could not be verified.');
+      const response = await fetch(`/api/applications/${applicant.id}/resume`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      const data = (await response.json().catch(() => null)) as {
+        url?: string;
+        error?: string;
+      } | null;
+      if (!response.ok || !data?.url) {
+        throw new Error(data?.error ?? 'Could not open the submitted CV.');
+      }
+      window.open(data.url, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      toast({
+        title: 'Could not open the CV',
+        description: error instanceof Error ? error.message : 'Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setCvBusyId('');
     }
   };
 
@@ -475,6 +565,10 @@ export default function ApplicantsPage() {
                        <TableCell>
                          <p className="font-medium">{applicant.jobTitle}</p>
                          <p className="text-xs text-muted-foreground">{applicant.companyName}</p>
+                         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                           <FileText className="h-3 w-3" aria-hidden="true" />
+                           {applicant.resumeName ?? 'No CV attached'}
+                         </p>
                        </TableCell>
                      )}
                      {table.isColumnVisible('skillMatch') && (
@@ -510,6 +604,16 @@ export default function ApplicantsPage() {
                            </Button>
                          </DropdownMenuTrigger>
                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => setSelectedApplicant(applicant)}>
+                              <FileText className="mr-2 h-4 w-4" /> View application
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={!applicant.hasResume || cvBusyId === applicant.id}
+                              onSelect={() => void handleOpenCv(applicant)}
+                            >
+                              <Download className="mr-2 h-4 w-4" />
+                              {cvBusyId === applicant.id ? 'Opening CV…' : 'Open submitted CV'}
+                            </DropdownMenuItem>
                            <DropdownMenuItem asChild>
                              <Link href={`/candidate-profile/${applicant.userId}`}><User className="mr-2" /> View Profile</Link>
                            </DropdownMenuItem>
@@ -556,6 +660,164 @@ export default function ApplicantsPage() {
         confirmLabel="Reject selected"
         onConfirm={rejectSelected}
       />
+
+      <Dialog
+        open={Boolean(selectedApplicant)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedApplicant(null);
+        }}
+      >
+        <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-2xl">
+          {selectedApplicant && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{selectedApplicant.name}</DialogTitle>
+                <DialogDescription>
+                  {selectedApplicant.email} · Applied for {selectedApplicant.jobTitle}
+                  {selectedApplicant.appliedDate
+                    ? ` · ${new Date(selectedApplicant.appliedDate).toLocaleDateString()}`
+                    : ''}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-5 py-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className={cn('font-semibold', getStatusBadgeClass(selectedApplicant.status))}>
+                    {selectedApplicant.status}
+                  </Badge>
+                  {selectedApplicant.hasResume ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void handleOpenCv(selectedApplicant)}
+                      disabled={cvBusyId === selectedApplicant.id}
+                    >
+                      <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+                      {cvBusyId === selectedApplicant.id
+                        ? 'Opening…'
+                        : selectedApplicant.resumeName ?? 'Open submitted CV'}
+                    </Button>
+                  ) : (
+                    <Badge variant="secondary">No CV attached</Badge>
+                  )}
+                </div>
+
+                <section className="space-y-2">
+                  <h3 className="font-semibold">Profile snapshot</h3>
+                  {selectedApplicant.profileSnapshot ? (
+                    <div className="space-y-3 rounded-lg border p-4 text-sm">
+                      {selectedApplicant.profileSnapshot.headline && (
+                        <p className="font-medium text-foreground">{selectedApplicant.profileSnapshot.headline}</p>
+                      )}
+                      <div className="flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
+                        {selectedApplicant.profileSnapshot.location && (
+                          <span className="flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                            {selectedApplicant.profileSnapshot.location}
+                          </span>
+                        )}
+                        {selectedApplicant.profileSnapshot.phone && (
+                          <span className="flex items-center gap-1.5">
+                            <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                            {selectedApplicant.profileSnapshot.phone}
+                          </span>
+                        )}
+                      </div>
+                      {selectedApplicant.profileSnapshot.bio && (
+                        <p className="whitespace-pre-line text-muted-foreground">
+                          {selectedApplicant.profileSnapshot.bio}
+                        </p>
+                      )}
+                      {(selectedApplicant.profileSnapshot.skills ?? []).length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {(selectedApplicant.profileSnapshot.skills ?? []).map((skill) => (
+                            <Badge key={skill} variant="secondary" className="text-[11px]">{skill}</Badge>
+                          ))}
+                        </div>
+                      )}
+                      {recordList(selectedApplicant.profileSnapshot.experience).length > 0 && (
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Experience</p>
+                          <ul className="mt-1 space-y-2">
+                            {recordList(selectedApplicant.profileSnapshot.experience).map((entry, index) => (
+                              <li key={`experience-${index}`}>
+                                <p className="font-medium text-foreground">
+                                  {displayText(entry.title)}
+                                  {displayText(entry.company) ? ` · ${displayText(entry.company)}` : ''}
+                                </p>
+                                {displayText(entry.period) && <p className="text-xs text-muted-foreground">{displayText(entry.period)}</p>}
+                                {displayText(entry.description) && (
+                                  <p className="mt-1 text-muted-foreground">{displayText(entry.description)}</p>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {recordList(selectedApplicant.profileSnapshot.education).length > 0 && (
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Education</p>
+                          <ul className="mt-1 space-y-2">
+                            {recordList(selectedApplicant.profileSnapshot.education).map((entry, index) => (
+                              <li key={`education-${index}`}>
+                                <p className="font-medium text-foreground">{displayText(entry.institution)}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {[displayText(entry.degree), displayText(entry.period)].filter(Boolean).join(' · ')}
+                                </p>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                      This application was submitted before profile snapshots were introduced.
+                    </p>
+                  )}
+                </section>
+
+                <section className="space-y-2">
+                  <h3 className="font-semibold">Cover letter</h3>
+                  {selectedApplicant.coverLetter ? (
+                    <p className="whitespace-pre-line rounded-lg border bg-secondary/30 p-4 text-sm">
+                      {selectedApplicant.coverLetter}
+                    </p>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No cover letter was submitted.</p>
+                  )}
+                </section>
+
+                <section className="space-y-2">
+                  <h3 className="font-semibold">Status timeline</h3>
+                  {selectedApplicant.timelineEvents.length > 0 ? (
+                    <ol className="space-y-2 border-l pl-4 text-sm">
+                      {selectedApplicant.timelineEvents.map((event, index) => (
+                        <li key={`${event.at}-${index}`}>
+                          <p className="font-medium">{event.label}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {event.at ? new Date(event.at).toLocaleString() : ''}
+                            {event.note ? ` — ${event.note}` : ''}
+                          </p>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No timeline events yet.</p>
+                  )}
+                </section>
+              </div>
+
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type="button" variant="outline">Close</Button>
+                </DialogClose>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

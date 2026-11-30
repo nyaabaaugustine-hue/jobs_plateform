@@ -1,15 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { Upload, Trash2, Save, X, UserCircle, Briefcase, GraduationCap, ListChecks, FileText, Loader2, Download, PlusCircle } from "lucide-react"
+import { Trash2, Save, X, UserCircle, Briefcase, GraduationCap, ListChecks, Loader2, PlusCircle } from "lucide-react"
 import { useToast } from '@/hooks/use-toast';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import { CvLibrary } from './cv-library';
 
 
 type Experience = { id: string | number; title: string; company: string; period: string; description: string };
@@ -76,8 +77,6 @@ export default function ProfilePage() {
   const [loadError, setLoadError] = useState('');
   const [profileError, setProfileError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [isUploadingResume, setIsUploadingResume] = useState(false);
-  const resumeInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -194,75 +193,6 @@ export default function ProfilePage() {
       toast({ title: 'Profile not saved', description: message, variant: 'destructive' });
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const handleResumeUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    if (!/\.(pdf|docx?)$/i.test(file.name)) {
-      setProfileError('Choose a PDF, DOC, or DOCX resume.');
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      setProfileError('Resume files must be 10 MB or smaller.');
-      return;
-    }
-
-    setProfileError('');
-    setIsUploadingResume(true);
-    try {
-      const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
-      const token = await resolveNeonJwt(client);
-      if (!token) throw new Error('Your sign-in session could not be verified. Please sign in again.');
-
-      const formData = new FormData();
-      formData.append('file', file);
-      const uploadResponse = await fetch('/api/neon/storage', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
-      });
-      const uploadResult = await uploadResponse.json().catch(() => null) as {
-        key?: string;
-        error?: string;
-      } | null;
-      if (!uploadResponse.ok || !uploadResult?.key) {
-        throw new Error(uploadResult?.error ?? 'Could not upload your resume. Please try again.');
-      }
-
-      await persistProfile(token, uploadResult.key);
-      toast({
-        title: 'Resume saved',
-        description: `${file.name} is now linked to your profile.`,
-        variant: 'vibrant',
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Could not upload your resume.';
-      setProfileError(message);
-      toast({ title: 'Resume not saved', description: message, variant: 'destructive' });
-    } finally {
-      setIsUploadingResume(false);
-    }
-  };
-
-  const handleOpenResume = async () => {
-    if (!resumeKey) return;
-    setProfileError('');
-    try {
-      const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
-      const token = await resolveNeonJwt(client);
-      if (!token) throw new Error('Your sign-in session could not be verified. Please sign in again.');
-      const response = await fetch(`/api/neon/storage?key=${encodeURIComponent(resumeKey)}`, {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-      });
-      const result = await response.json().catch(() => null) as { url?: string; error?: string } | null;
-      if (!response.ok || !result?.url) throw new Error(result?.error ?? 'Could not open your resume.');
-      window.location.assign(result.url);
-    } catch (error) {
-      setProfileError(error instanceof Error ? error.message : 'Could not open your resume.');
     }
   };
 
@@ -493,47 +423,9 @@ export default function ProfilePage() {
 
         </div>
         <div className="space-y-8 lg:sticky lg:top-24 self-start">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><FileText /> Resume</CardTitle>
-                    <CardDescription>PDF, DOC, or DOCX, up to 10 MB.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <input
-                    ref={resumeInputRef}
-                    type="file"
-                    accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                    className="sr-only"
-                    aria-label="Choose a resume file"
-                    onChange={handleResumeUpload}
-                  />
-                  <div className="flex flex-col items-center justify-center w-full gap-3 p-6 border-2 border-dashed rounded-lg">
-                    {isUploadingResume ? (
-                      <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" aria-hidden="true" />
-                    ): (
-                      <Upload className="w-8 h-8 text-muted-foreground" aria-hidden="true" />
-                    )}
-                    <p className="text-sm text-muted-foreground">
-                      {resumeKey ? 'A resume is saved to your profile.' : 'No resume uploaded yet.'}
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => resumeInputRef.current?.click()}
-                      disabled={isUploadingResume}
-                    >
-                      {isUploadingResume ? 'Uploading…' : resumeKey ? 'Replace resume' : 'Upload resume'}
-                    </Button>
-                  </div>
-                  {resumeKey && (
-                    <Button type="button" variant="ghost" className="w-full" onClick={handleOpenResume}>
-                      <Download className="mr-2 h-4 w-4" aria-hidden="true" /> Open saved resume
-                    </Button>
-                  )}
-                </CardContent>
-            </Card>
+            <CvLibrary legacyResumeKey={resumeKey || undefined} />
              <div className="lg:col-span-3">
-                <Button size="lg" className="w-full bg-primary" onClick={handleSaveProfile} disabled={isSaving || isUploadingResume}>
+                <Button size="lg" className="w-full bg-primary" onClick={handleSaveProfile} disabled={isSaving}>
                   {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="mr-2 h-4 w-4" aria-hidden="true" />}
                   {isSaving ? 'Saving…' : 'Save Profile'}
                 </Button>
