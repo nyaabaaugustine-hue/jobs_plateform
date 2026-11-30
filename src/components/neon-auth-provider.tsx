@@ -280,11 +280,29 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
   const sendVerificationEmail = useCallback(async (email: string): Promise<{ error: Error | null }> => {
     try {
       const authClient = (await getAuthClient()) as any;
-      const { error } = (await authClient.emailOtp.sendVerificationOtp({ email, type: 'email-verification' })) as unknown as {
-        error: unknown;
-      };
-      if (error) {
-        return { error: explainAuthError(error, 'Could not send verification email.') };
+      // Try client method first
+      try {
+        const result = await authClient.emailOtp?.sendVerificationOtp?.({ email, type: 'email-verification' });
+        if (result?.error) {
+          return { error: explainAuthError(result.error, 'Could not send verification email.') };
+        }
+        if (result && !result.error) {
+          return { error: null };
+        }
+      } catch {
+        // Fall through to direct fetch
+      }
+
+      // Fall back to direct fetch
+      const res = await fetch(`${neonAuthBaseUrl}/email-otp/send-verification-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email, type: 'email-verification' }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null) as { error?: string; message?: string } | null;
+        return { error: new Error(data?.error || data?.message || 'Could not send verification email.') };
       }
       return { error: null };
     } catch (e) {
@@ -295,15 +313,29 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
   const verifyEmail = useCallback(async (code: string, email?: string): Promise<{ error: Error | null }> => {
     try {
       const authClient = (await getAuthClient()) as any;
-      // Better Auth email OTP verification
-      const { error } = (await authClient.emailOtp.verifyEmail({
-        email: email || '',
-        otp: code,
-      })) as unknown as {
-        error: unknown;
-      };
-      if (error) {
-        return { error: explainAuthError(error, 'Could not verify email.') };
+      // Try Better Auth client method first
+      try {
+        const result = await authClient.emailOtp?.verifyEmail?.({ email: email || '', otp: code });
+        if (result?.error) {
+          return { error: explainAuthError(result.error, 'Could not verify email.') };
+        }
+        if (result && !result.error) {
+          return { error: null };
+        }
+      } catch {
+        // Fall through to direct fetch
+      }
+
+      // Fall back to direct fetch to Neon Auth OTP endpoint
+      const res = await fetch(`${neonAuthBaseUrl}/email-otp/verify-email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email: email || '', otp: code }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null) as { error?: string; message?: string } | null;
+        return { error: new Error(data?.error || data?.message || 'Verification failed. Check your code and try again.') };
       }
       return { error: null };
     } catch (e) {
