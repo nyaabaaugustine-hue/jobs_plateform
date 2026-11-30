@@ -94,9 +94,9 @@ export default function AboutPage() {
                     <Image
                         src={missionLogo.imageUrl}
                         alt="Chapel Hill Logo Watermark"
-                        width={200}
-                        height={200}
-                        className="absolute inset-0 m-auto h-full w-auto object-contain opacity-5 z-0"
+                        width={429}
+                        height={80}
+                        className="absolute inset-0 m-auto max-h-full max-w-full object-contain opacity-5 z-0"
                     />
                 )}
                 <CardContent className="relative z-10 p-10 text-center">

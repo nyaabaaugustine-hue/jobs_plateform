@@ -82,7 +82,7 @@ export default function RootLayout({
   const nonce = headers().get('x-nonce') ?? undefined;
 
   return (
-    <html lang="en" className="light" nonce={nonce} suppressHydrationWarning>
+    <html lang="en" className="light" suppressHydrationWarning>
       <body className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased`}>
         <SkipLink />
         <Providers nonce={nonce}>{children}</Providers>

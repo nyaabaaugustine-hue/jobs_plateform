@@ -85,8 +85,20 @@ function DashboardNav({
               <SidebarGroupLabel>{group.group}</SidebarGroupLabel>
               {group.items.map((item) => (
                  <SidebarMenuItem key={item.label}>
-                  <SidebarMenuButton asChild isActive={pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))}>
-                    <Link href={item.href} onClick={handleLinkClick}>
+                  <SidebarMenuButton
+                    asChild
+                    tooltip={item.label}
+                    isActive={pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))}
+                  >
+                    <Link
+                      href={item.href}
+                      onClick={handleLinkClick}
+                      aria-current={
+                        pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
+                          ? 'page'
+                          : undefined
+                      }
+                    >
                       {item.icon}
                       <span>{item.label}</span>
                     </Link>
@@ -98,8 +110,12 @@ function DashboardNav({
            <SidebarGroup>
               <SidebarGroupLabel>Account</SidebarGroupLabel>
                <SidebarMenuItem>
-                  <SidebarMenuButton asChild isActive={pathname === '/dashboard/settings'}>
-                    <Link href="/dashboard/settings" onClick={handleLinkClick}>
+                  <SidebarMenuButton asChild tooltip="Settings" isActive={pathname === '/dashboard/settings'}>
+                    <Link
+                      href="/dashboard/settings"
+                      onClick={handleLinkClick}
+                      aria-current={pathname === '/dashboard/settings' ? 'page' : undefined}
+                    >
                       <Settings />
                       <span>Settings</span>
                     </Link>

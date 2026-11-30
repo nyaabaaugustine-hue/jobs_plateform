@@ -15,6 +15,7 @@ import LatestNews from '@/components/latest-news';
 import VolunteerSection from '@/components/volunteer-section';
 import Faq from '@/components/faq';
 import SubscriptionSection from '@/components/subscription-section';
+import PartnerLogos from '@/components/partner-logos';
 import JobSeekerSteps from '@/components/job-seeker-steps';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { getSiteContact, SALARY_CONTACT_KEY } from '@/lib/site-contact';
@@ -275,6 +276,9 @@ export default async function HomePage() {
 
       {/* 11. Subscription Section */}
       <SubscriptionSection />
+
+      {/* 12. Partner logos, immediately above the footer */}
+      <PartnerLogos />
     </main>
   );
 }

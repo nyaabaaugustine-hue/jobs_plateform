@@ -66,7 +66,7 @@ export default function WhatsAppFloatingButton() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-            className="pointer-events-auto max-h-[calc(100dvh_-_12rem)] w-[min(82vw,320px)] overflow-y-auto rounded-2xl border border-border bg-card shadow-elev-3"
+            className="pointer-events-auto max-h-[calc(100dvh-var(--floating-bottom-offset,0px)-12rem)] w-[min(calc(100vw-2rem),320px)] overflow-y-auto rounded-2xl border border-border bg-card shadow-elev-3"
           >
             <div className="h-1 w-full bg-whatsapp" />
             <div className="relative p-5">

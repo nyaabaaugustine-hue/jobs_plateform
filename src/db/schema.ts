@@ -71,6 +71,8 @@ export const applicationStatusEnum = pgEnum('application_status', [
   'REJECTED',
 ]);
 
+export const inquiryChannelEnum = pgEnum('inquiry_channel', ['email', 'whatsapp']);
+
 export const blogStatusEnum = pgEnum('blog_status', [
   'Published',
   'Draft',
@@ -118,6 +120,16 @@ export const users = pgTable(
       experience?: unknown[];
       resumeUrl?: string;
       resumeKey?: string;
+      /** Legacy single-resume key; new applications use candidate_resumes. */
+      resumes?: {
+        id: string;
+        name: string;
+        key: string;
+        contentType?: string;
+        size?: number;
+        isDefault?: boolean;
+        uploadedAt?: string;
+      }[];
       profileStrength?: number;
       bio?: string;
       location?: string;
@@ -262,6 +274,20 @@ export const applications = pgTable(
       .references(() => companies.id, { onDelete: 'cascade' }),
     status: applicationStatusEnum('status').notNull().default('APPLIED'),
     resumeUrl: text('resume_url'),
+    /** Snapshot of the CV selected at submit time; survives later CV edits. */
+    resumeKey: text('resume_key'),
+    resumeName: text('resume_name'),
+    profileSnapshot: jsonb('profile_snapshot').$type<{
+      name?: string;
+      email?: string;
+      headline?: string;
+      bio?: string;
+      location?: string;
+      phone?: string;
+      skills?: string[];
+      experience?: unknown[];
+      education?: unknown[];
+    }>(),
     coverLetter: text('cover_letter'),
     aiMatchScore: integer('ai_match_score'),
     screeningScore: integer('screening_score'),
@@ -281,6 +307,60 @@ export const applications = pgTable(
     index('applications_job_idx').on(table.jobId),
     index('applications_company_applied_idx').on(table.companyId, table.appliedAt),
     index('applications_company_status_idx').on(table.companyId, table.status),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Candidate CV library                                                        */
+/* -------------------------------------------------------------------------- */
+
+export const candidateResumes = pgTable(
+  'candidate_resumes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    storageKey: text('storage_key').notNull(),
+    contentType: text('content_type'),
+    size: integer('size'),
+    isDefault: boolean('is_default').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('candidate_resumes_user_idx').on(table.userId, table.createdAt),
+    uniqueIndex('candidate_resumes_storage_key_unique').on(table.storageKey),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Employer contact inquiries                                                  */
+/* -------------------------------------------------------------------------- */
+
+export const jobInquiries = pgTable(
+  'job_inquiries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    candidateId: uuid('candidate_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => jobs.id, { onDelete: 'cascade' }),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
+    channel: inquiryChannelEnum('channel').notNull(),
+    note: text('note'),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('job_inquiries_candidate_created_idx').on(table.candidateId, table.createdAt),
+    index('job_inquiries_company_created_idx').on(table.companyId, table.createdAt),
+    index('job_inquiries_job_created_idx').on(table.jobId, table.createdAt),
   ],
 );
 
@@ -463,6 +543,8 @@ export const usersRelations = relations(users, ({ one, many }) => ({
     references: [companies.id],
   }),
   applications: many(applications),
+  resumes: many(candidateResumes),
+  inquiries: many(jobInquiries),
   savedJobs: many(savedJobs),
 }));
 
@@ -473,6 +555,7 @@ export const companiesRelations = relations(companies, ({ one, many }) => ({
   }),
   jobs: many(jobs),
   reviews: many(reviews),
+  inquiries: many(jobInquiries),
 }));
 
 export const jobsRelations = relations(jobs, ({ one, many }) => ({
@@ -481,6 +564,7 @@ export const jobsRelations = relations(jobs, ({ one, many }) => ({
     references: [companies.id],
   }),
   applications: many(applications),
+  inquiries: many(jobInquiries),
 }));
 
 export const applicationsRelations = relations(applications, ({ one }) => ({
@@ -491,6 +575,25 @@ export const applicationsRelations = relations(applications, ({ one }) => ({
   }),
   company: one(companies, {
     fields: [applications.companyId],
+    references: [companies.id],
+  }),
+}));
+
+export const candidateResumesRelations = relations(candidateResumes, ({ one }) => ({
+  user: one(users, {
+    fields: [candidateResumes.userId],
+    references: [users.id],
+  }),
+}));
+
+export const jobInquiriesRelations = relations(jobInquiries, ({ one }) => ({
+  candidate: one(users, {
+    fields: [jobInquiries.candidateId],
+    references: [users.id],
+  }),
+  job: one(jobs, { fields: [jobInquiries.jobId], references: [jobs.id] }),
+  company: one(companies, {
+    fields: [jobInquiries.companyId],
     references: [companies.id],
   }),
 }));

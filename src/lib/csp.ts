@@ -51,17 +51,21 @@ const connectSrc = [...new Set(connectSrcEntries)].join(' ');
 export function buildCspHeader(nonce: string): string {
   // React Refresh (dev only) evaluates strings to refresh modules. Keeping this
   // behind NODE_ENV prevents the directive from weakening deployed responses.
-  const devEval = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
+  const scriptSrc = process.env.NODE_ENV === 'development'
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+    : `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`;
 
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${devEval}`,
+    scriptSrc,
     // Radix UI and next-themes write style attributes at runtime.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data: https://res.cloudinary.com https://images.unsplash.com https://picsum.photos",
     "font-src 'self'",
     `connect-src ${connectSrc}`,
     "object-src 'none'",
+    // Sentry Replay and other bundled workers start from a blob URL.
+    "worker-src 'self' blob:",
     "base-uri 'self'",
     "form-action 'self'",
     'frame-src https://www.google.com https://maps.google.com',

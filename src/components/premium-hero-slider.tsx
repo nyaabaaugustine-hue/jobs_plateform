@@ -26,7 +26,7 @@ import { whatsappDeepLink } from '@/lib/company-contact';
 import { cn } from '@/lib/utils';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
-const SLIDE_DURATION = 3000;
+const SLIDE_DURATION = 4000;
 
 /** Stored logos are placeholder ids; resolve them to small square Cloudinary logos. */
 function companyLogoUrl(logo: string) {
@@ -167,7 +167,7 @@ export default function PremiumHeroSlider({
               popularKeywords={popularKeywords}
               popularLocations={popularLocations}
             />
-            <div className="mt-7 flex justify-center animate-in fade-in duration-1000 delay-500">
+            <div className="mt-4 hidden justify-center animate-in fade-in duration-1000 delay-500 sm:mt-7 sm:flex">
               <Link
                 href="/jobs"
                 className="group inline-flex items-center gap-3 rounded-[6%] border border-white/25 bg-white/10 px-4 py-2 backdrop-blur transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
@@ -383,7 +383,7 @@ export default function PremiumHeroSlider({
       className="relative isolate w-full overflow-hidden bg-[#06141b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300"
     >
       {/* Stage: rotating photography, scrim and ambient light */}
-      <div className="relative flex min-h-[640px] flex-col justify-center overflow-hidden py-24 lg:min-h-[700px]">
+      <div className="relative flex min-h-[560px] flex-col justify-center overflow-hidden py-12 sm:min-h-[640px] sm:py-24 lg:min-h-[700px]">
         <AnimatePresence initial={false}>
           <motion.div
             key={slide.id}
@@ -423,19 +423,19 @@ export default function PremiumHeroSlider({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16 }}
               transition={{ duration: reduceMotion ? 0 : 0.55, ease: 'easeOut' }}
-              className="flex flex-col items-center space-y-6"
+              className="flex flex-col items-center space-y-4 sm:space-y-6"
             >
               <span className="inline-flex items-center gap-2 rounded-[6%] border border-emerald-300/30 bg-emerald-300/10 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.22em] text-emerald-200 backdrop-blur">
                 <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {slide.eyebrow}
               </span>
-              <h1 className="font-headline text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-7xl">
+              <h1 className="font-headline text-3xl font-black leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-7xl">
                 {slide.title}{' '}
                 <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-white bg-clip-text text-transparent">
                   {slide.accent}
                 </span>
               </h1>
-              <p className="max-w-2xl text-base font-bold text-white/80 sm:text-xl">
+              <p className="max-w-2xl text-sm font-bold text-white/80 sm:text-xl">
                 {slide.description}
               </p>
               <div className="w-full">{renderBody()}</div>

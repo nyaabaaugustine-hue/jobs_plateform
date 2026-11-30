@@ -23,6 +23,8 @@ async function main(): Promise<void> {
         support_tickets,
         saved_jobs,
         reviews,
+        job_inquiries,
+        candidate_resumes,
         applications,
         blog_posts,
         jobs,

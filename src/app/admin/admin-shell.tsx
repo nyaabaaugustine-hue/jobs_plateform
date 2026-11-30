@@ -108,8 +108,20 @@ function AdminNav({
               <SidebarGroupLabel>{group.group}</SidebarGroupLabel>
               {group.items.map((item) => (
                 <SidebarMenuItem key={item.label}>
-                  <SidebarMenuButton asChild isActive={pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))}>
-                    <Link href={item.href} onClick={handleLinkClick}>
+                  <SidebarMenuButton
+                    asChild
+                    tooltip={item.label}
+                    isActive={pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))}
+                  >
+                    <Link
+                      href={item.href}
+                      onClick={handleLinkClick}
+                      aria-current={
+                        pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))
+                          ? 'page'
+                          : undefined
+                      }
+                    >
                       {item.icon}
                       <span>{item.label}</span>
                     </Link>

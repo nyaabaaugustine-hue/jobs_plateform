@@ -38,10 +38,10 @@ export default function DynamicWidgetsWrapper() {
   return (
     <>
       <FloatingDock>
-        <ScrollToTopButton />
-        {shouldLoad && <AISupportWidget />}
-        <LinkedInFloatingButton />
         <WhatsAppFloatingButton />
+        <LinkedInFloatingButton />
+        {shouldLoad && <AISupportWidget />}
+        <ScrollToTopButton />
       </FloatingDock>
       {shouldLoad && (
         <>

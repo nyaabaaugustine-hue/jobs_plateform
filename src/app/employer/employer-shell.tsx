@@ -94,8 +94,16 @@ function EmployerNav({
                  const isGeneralActive = pathname === item.href || (item.href !== '/employer' && pathname.startsWith(item.href) && !item.href.startsWith('/employer/settings'));
                 return (
                  <SidebarMenuItem key={item.label}>
-                  <SidebarMenuButton asChild isActive={isSettingsActive || isGeneralActive}>
-                    <Link href={item.href} onClick={handleLinkClick}>
+                  <SidebarMenuButton
+                    asChild
+                    tooltip={item.label}
+                    isActive={isSettingsActive || isGeneralActive}
+                  >
+                    <Link
+                      href={item.href}
+                      onClick={handleLinkClick}
+                      aria-current={isSettingsActive || isGeneralActive ? 'page' : undefined}
+                    >
                       {item.icon}
                       <span>{item.label}</span>
                     </Link>
