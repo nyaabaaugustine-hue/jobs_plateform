@@ -10,6 +10,7 @@ import { isJobExpired } from '@/lib/query-utils';
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit';
 import { resolveCompanyScope } from '@/lib/tenant';
 import { sendSlackInquiry } from '@/lib/slack';
+import { sendInquiryConfirmationEmail } from '@/lib/email';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -211,6 +212,15 @@ export async function POST(request: Request) {
       companyName: row.companyName,
       note: parsed.data.note,
     }).catch((err) => console.error('[slack] Inquiry notification failed:', err));
+
+    // Send email confirmation to candidate (fire-and-forget)
+    void sendInquiryConfirmationEmail({
+      to: context.user.email,
+      candidateName: context.user.name,
+      jobTitle: row.title,
+      companyName: row.companyName,
+      channel: parsed.data.channel,
+    }).catch((err) => console.error('[email] Inquiry confirmation email failed:', err));
 
     return NextResponse.json(
       {

@@ -7,6 +7,7 @@ import { isJobExpired, isPgUniqueViolation } from '@/lib/query-utils';
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit';
 import { resolveCompanyScope } from '@/lib/tenant';
 import { sendSlackApplicationEvent } from '@/lib/slack';
+import { sendApplicationReceivedEmail, sendNewApplicationEmailToEmployer } from '@/lib/email';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -128,9 +129,17 @@ export async function POST(request: Request) {
         employerId: jobs.employerId,
         status: jobs.status,
         expiresAt: jobs.expiresAt,
+        title: jobs.title,
       })
       .from(jobs)
       .where(eq(jobs.id, jobId))
+      .limit(1);
+
+    // Fetch company details for employer notification
+    const [company] = await db
+      .select({ name: companies.name, contactEmail: companies.contactEmail })
+      .from(companies)
+      .where(eq(companies.id, job?.companyId))
       .limit(1);
 
     if (!job) {
@@ -215,11 +224,33 @@ export async function POST(request: Request) {
     void sendSlackApplicationEvent({
       event: 'submitted',
       applicantName: context.user.name,
-      jobTitle: 'Job Application',
-      companyName: 'Chapel Hill',
+      jobTitle: job?.title ?? 'Unknown Job',
+      companyName: company?.name ?? 'Chapel Hill',
       applicationId: created.id,
       resumeName: resume.name,
     }).catch((err) => console.error('[slack] Application notification failed:', err));
+
+    // Send email notification to candidate (fire-and-forget)
+    void sendApplicationReceivedEmail({
+      to: context.user.email,
+      applicantName: context.user.name,
+      jobTitle: job?.title ?? 'Unknown Job',
+      companyName: company?.name ?? 'Chapel Hill',
+    }).catch((err) => console.error('[email] Application received email failed:', err));
+
+    // Send email notification to employer (if contact email available)
+    if (company?.contactEmail) {
+      void sendNewApplicationEmailToEmployer({
+        to: company.contactEmail,
+        employerName: 'Hiring Team',
+        applicantName: context.user.name,
+        applicantEmail: context.user.email,
+        jobTitle: job?.title ?? 'Unknown Job',
+        companyName: company.name,
+        resumeName: resume.name,
+        applicationId: created.id,
+      }).catch((err) => console.error('[email] Employer notification email failed:', err));
+    }
 
     return NextResponse.json(
       {
