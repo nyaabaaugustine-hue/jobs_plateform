@@ -183,6 +183,13 @@ export default function LoginPage() {
           >
             Create one
           </Link>
+          <span className="mx-2 text-muted-foreground">·</span>
+          <Link
+            href="/verify-email"
+            className="font-semibold text-primary hover:underline"
+          >
+            Verify email
+          </Link>
         </>
       }
     >

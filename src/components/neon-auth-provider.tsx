@@ -39,6 +39,10 @@ interface NeonAuthContextValue {
     avatar?: string;
   }) => Promise<{ error: Error | null; token: string | null }>;
   signOut: () => Promise<{ error: Error | null }>;
+  requestPasswordReset: (email: string) => Promise<{ error: Error | null }>;
+  resetPassword: (token: string, newPassword: string) => Promise<{ error: Error | null }>;
+  sendVerificationEmail: (email: string) => Promise<{ error: Error | null }>;
+  verifyEmail: (token: string) => Promise<{ error: Error | null }>;
 }
 
 const NeonAuthContext = createContext<NeonAuthContextValue | undefined>(undefined);
@@ -243,6 +247,66 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
     return { error: null };
   }, []);
 
+  const requestPasswordReset = useCallback(async (email: string): Promise<{ error: Error | null }> => {
+    try {
+      const authClient = (await getAuthClient()) as any;
+      const { error } = (await authClient.requestPasswordReset({ email })) as unknown as {
+        error: unknown;
+      };
+      if (error) {
+        return { error: explainAuthError(error, 'Could not send reset email.') };
+      }
+      return { error: null };
+    } catch (e) {
+      return { error: explainAuthError(e, 'Could not send reset email.') };
+    }
+  }, []);
+
+  const resetPassword = useCallback(async (token: string, newPassword: string): Promise<{ error: Error | null }> => {
+    try {
+      const authClient = (await getAuthClient()) as any;
+      const { error } = (await authClient.resetPassword({ newPassword, token })) as unknown as {
+        error: unknown;
+      };
+      if (error) {
+        return { error: explainAuthError(error, 'Could not reset password.') };
+      }
+      return { error: null };
+    } catch (e) {
+      return { error: explainAuthError(e, 'Could not reset password.') };
+    }
+  }, []);
+
+  const sendVerificationEmail = useCallback(async (email: string): Promise<{ error: Error | null }> => {
+    try {
+      const authClient = (await getAuthClient()) as any;
+      const { error } = (await authClient.sendVerificationEmail({ email })) as unknown as {
+        error: unknown;
+      };
+      if (error) {
+        return { error: explainAuthError(error, 'Could not send verification email.') };
+      }
+      return { error: null };
+    } catch (e) {
+      return { error: explainAuthError(e, 'Could not send verification email.') };
+    }
+  }, []);
+
+  const verifyEmail = useCallback(async (token: string): Promise<{ error: Error | null }> => {
+    try {
+      const authClient = (await getAuthClient()) as any;
+      const { error } = (await authClient.verifyEmail({ token })) as unknown as {
+        error: unknown;
+      };
+      if (error) {
+        return { error: explainAuthError(error, 'Could not verify email.') };
+      }
+      return { error: null };
+    } catch (e) {
+      return { error: explainAuthError(e, 'Could not verify email.') };
+    }
+  }, []);
+
   const value = useMemo<NeonAuthContextValue>(
     () => ({
       user,
@@ -254,8 +318,12 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
       signIn,
       signUp,
       signOut,
+      requestPasswordReset,
+      resetPassword,
+      sendVerificationEmail,
+      verifyEmail,
     }),
-    [user, role, isUserLoading, userError, isSigningIn, isSigningUp, signIn, signUp, signOut],
+    [user, role, isUserLoading, userError, isSigningIn, isSigningUp, signIn, signUp, signOut, requestPasswordReset, resetPassword, sendVerificationEmail, verifyEmail],
   );
 
   return <NeonAuthContext.Provider value={value}>{children}</NeonAuthContext.Provider>;

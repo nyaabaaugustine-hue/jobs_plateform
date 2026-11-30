@@ -36,6 +36,10 @@ let authClientPromise: Promise<{
   signIn: { email: (...args: any[]) => Promise<unknown> };
   signUp: { email: (...args: any[]) => Promise<unknown> };
   signOut: (...args: any[]) => Promise<unknown>;
+  requestPasswordReset: (...args: any[]) => Promise<unknown>;
+  resetPassword: (...args: any[]) => Promise<unknown>;
+  sendVerificationEmail: (...args: any[]) => Promise<unknown>;
+  verifyEmail: (...args: any[]) => Promise<unknown>;
 }> | undefined;
 
 export function getAuthClient(): Promise<unknown> {
