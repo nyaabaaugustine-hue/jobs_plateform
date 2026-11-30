@@ -18,7 +18,6 @@ import {
     GraduationCap, 
     DollarSign, 
     Handshake, 
-    HeartHandshake, 
     BarChart, 
     PieChart 
 } from 'lucide-react';
@@ -86,13 +85,6 @@ export default function AboutPage() {
       icon: PieChart,
       title: "People Analytics And Insights",
       description: "Make data-driven decisions about your workforce with our powerful people analytics and insights.",
-    },
-    {
-      icon: HeartHandshake,
-      title: "Workplace Wellbeing & EAP",
-      description: "Support employee mental health and workplace wellbeing through confidential counselling and the Employee Assistance Program (EAP).",
-      image: "https://res.cloudinary.com/z43ds8bn/image/upload/v1796045524/corporate-culture_1098-14343.jpg",
-      backgroundImage: "https://res.cloudinary.com/dx1nrew3h/image/upload/v1796017824/2a-scaled_bahola.jpg",
     }
   ];
 
