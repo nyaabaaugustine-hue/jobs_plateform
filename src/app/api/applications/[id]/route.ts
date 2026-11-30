@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
-import { applications, companies, db, ensureDb } from '@/db';
+import { applications, companies, db, ensureDb, jobs, users } from '@/db';
 import {
   authErrorResponse,
   canManageApplication,
@@ -8,6 +8,7 @@ import {
   type AuthContext,
 } from '@/lib/authz';
 import { isUuid } from '@/lib/ids';
+import { sendApplicationStatusEmail } from '@/lib/email';
 import {
   ALLOWED_APPLICATION_STATUSES,
   canTransitionApplicationStatus,
@@ -63,10 +64,23 @@ export async function PATCH(
     }
 
     const [row] = await db
-      .select({ application: applications, employerId: companies.employerId })
+      .select({ application: applications, employerId: companies.employerId, companyName: companies.name })
       .from(applications)
       .innerJoin(companies, eq(applications.companyId, companies.id))
       .where(eq(applications.id, params.id))
+      .limit(1);
+
+    // Fetch applicant and job details for email notification
+    const [applicant] = await db
+      .select({ name: users.name, email: users.email })
+      .from(users)
+      .where(eq(users.id, row.application.applicantId))
+      .limit(1);
+
+    const [job] = await db
+      .select({ title: jobs.title })
+      .from(jobs)
+      .where(eq(jobs.id, row.application.jobId))
       .limit(1);
 
     if (!row) {
@@ -110,6 +124,18 @@ export async function PATCH(
       })
       .where(eq(applications.id, params.id))
       .returning();
+
+    // Send email notification to candidate (fire-and-forget)
+    if (applicant?.email) {
+      void sendApplicationStatusEmail({
+        to: applicant.email,
+        applicantName: applicant.name,
+        jobTitle: job?.title ?? 'Unknown Job',
+        companyName: row.companyName,
+        newStatus: body.status,
+        note,
+      }).catch((err) => console.error('[email] Application status email failed:', err));
+    }
 
     return NextResponse.json({ item: updated });
   } catch (error) {
