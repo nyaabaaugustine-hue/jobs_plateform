@@ -7,7 +7,8 @@ import KpiCard, { KpiCardSkeleton } from '@/app/admin/components/kpi-card';
 import JobInsights from '@/app/admin/components/job-insights';
 import LocationBreakdown from '@/app/admin/components/location-breakdown';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 
 const RevenueChart = dynamic(() => import('@/app/admin/components/revenue-chart'), { 
   ssr: false, 
@@ -19,11 +20,43 @@ const UserDistributionChart = dynamic(() => import('@/app/admin/components/user-
 });
 
 
+type AdminOverview = {
+  users: number;
+  companies: number;
+  activeJobs: number;
+  applications: number;
+  openTickets: number;
+  postsAwaitingReview: number;
+};
+
 export default function AdminAnalyticsPage() {
   const [isClient, setIsClient] = useState(false);
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(true);
+
   useEffect(() => {
     setIsClient(true);
   }, []);
+
+  const loadOverview = useCallback(async () => {
+    setOverviewLoading(true);
+    try {
+      const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
+      const token = await resolveNeonJwt(client);
+      if (!token) return;
+      const response = await fetch('/api/admin/overview', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+      if (!response.ok) return;
+      setOverview((await response.json()) as AdminOverview);
+    } catch {
+      // Keep the empty state until the next refresh.
+    } finally {
+      setOverviewLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isClient) void loadOverview();
+  }, [isClient, loadOverview]);
 
   return (
     <div className="space-y-8">
@@ -34,7 +67,7 @@ export default function AdminAnalyticsPage() {
 
       {/* KPI Cards */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        {!isClient ? (
+        {!isClient || overviewLoading ? (
             <>
                 <KpiCardSkeleton />
                 <KpiCardSkeleton />
@@ -45,27 +78,26 @@ export default function AdminAnalyticsPage() {
             <>
                 <KpiCard
                   title="Total Revenue"
-                  value="GH₵12,450"
-                  trend="+15.2% from last month"
+                  value="—"
+                  trend="No billing data yet"
                   icon={<DollarSign />}
                 />
                 <KpiCard
                   title="Active Users"
-                  value="2,834"
-                  trend="+5.8% from last month"
+                  value={overview ? overview.users.toLocaleString() : '—'}
+                  trend="—"
                   icon={<Users />}
                 />
                 <KpiCard
                   title="Active Jobs"
-                  value="842"
-                  trend="-2.1% from last month"
-                  trendDirection="down"
+                  value={overview ? overview.activeJobs.toLocaleString() : '—'}
+                  trend="—"
                   icon={<Briefcase />}
                 />
                 <KpiCard
                   title="Pending Moderation"
-                  value="8"
-                  trend="3 new today"
+                  value={overview ? overview.postsAwaitingReview.toLocaleString() : '—'}
+                  trend="—"
                   icon={<Shield />}
                 />
             </>
