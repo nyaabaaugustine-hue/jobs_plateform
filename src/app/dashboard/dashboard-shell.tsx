@@ -20,6 +20,7 @@ import {
 import Logo from '@/components/shared/logo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import DashboardHeader from '@/components/shared/dashboard-header';
+import { DashboardTopBar } from '@/components/shared/dashboard-top-bar';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { RoleSwitcher } from '@/components/shared/role-switcher';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
@@ -158,7 +159,8 @@ export default function DashboardShell({
       <div className="flex min-h-screen bg-background">
         <DashboardNav user={user} role={role} roles={roles} />
         <SidebarInset>
-            <DashboardHeader />
+            <DashboardTopBar user={user} />
+<DashboardHeader />
             <div className="mx-auto w-full max-w-[1400px] flex-1 bg-secondary/50 p-4 pb-20 sm:p-6 md:pb-8 lg:p-8">
                 <Breadcrumbs />
                 {children}
