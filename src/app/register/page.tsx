@@ -35,7 +35,7 @@ export default function RegisterPage() {
     const [returnTo, setReturnTo] = useState<string | null>(null);
     
     const { toast } = useToast();
-    const { signUp } = useNeonAuth();
+    const { signUp, sendVerificationEmail } = useNeonAuth();
 
     useEffect(() => {
         setReturnTo(safeNextPath(new URLSearchParams(window.location.search).get('next')));
@@ -87,6 +87,11 @@ export default function RegisterPage() {
             setIsLoading(false);
             return;
         }
+
+        // Send verification email (fire-and-forget)
+        void sendVerificationEmail(email).catch(() => {
+            // Silently fail — user can request resend from login page
+        });
 
         if (token) {
             try {

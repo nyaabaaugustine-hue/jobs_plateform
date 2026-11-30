@@ -34,13 +34,15 @@ export default function LoginPage() {
     const [formError, setFormError] = useState('');
     const [emailError, setEmailError] = useState('');
     const [passwordError, setPasswordError] = useState('');
+    const [needsVerification, setNeedsVerification] = useState(false);
+    const [isResendingVerification, setIsResendingVerification] = useState(false);
     // Set when the middleware bounced the user here with ?next=..., so we can
     // tell them where they'll land after signing in.
     const [returnTo, setReturnTo] = useState<string | null>(null);
     const resumeAttempted = useRef(false);
 
     const { toast } = useToast();
-    const { signIn } = useNeonAuth();
+    const { signIn, sendVerificationEmail } = useNeonAuth();
 
     const validateEmail = (value: string) => {
         if (!value.trim()) return 'Email is required.';
@@ -85,6 +87,38 @@ export default function LoginPage() {
         })();
     }, []);
 
+    const handleResendVerification = async () => {
+        if (!email) {
+            setFormError('Enter your email address first.');
+            return;
+        }
+        setIsResendingVerification(true);
+        try {
+            const result = await sendVerificationEmail(email);
+            if (result.error) {
+                toast({
+                    title: 'Could not resend',
+                    description: result.error.message,
+                    variant: 'destructive',
+                });
+            } else {
+                toast({
+                    title: 'Verification email sent',
+                    description: 'Check your inbox for the verification link.',
+                    variant: 'vibrant',
+                });
+            }
+        } catch (err) {
+            toast({
+                title: 'Could not resend',
+                description: err instanceof Error ? err.message : 'Please try again.',
+                variant: 'destructive',
+            });
+        } finally {
+            setIsResendingVerification(false);
+        }
+    };
+
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setFormError('');
@@ -93,6 +127,10 @@ export default function LoginPage() {
         const { error, token } = await signIn(email, password);
         if (error) {
             const message = error.message || 'Unable to sign in. Please check your details and try again.';
+            // Detect email verification required
+            if (/verif|verify/i.test(message)) {
+                setNeedsVerification(true);
+            }
             setFormError(message);
             toast({
                 title: 'Login Failed',
@@ -235,6 +273,34 @@ export default function LoginPage() {
             <FormError id="login-password-error">{passwordError}</FormError>
           </div>
           <FormError id="login-error">{formError}</FormError>
+          {needsVerification && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950">
+              <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                Your email needs to be verified before you can sign in.
+              </p>
+              <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                Check your inbox for a verification link, or request a new one below.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleResendVerification}
+                  disabled={isResendingVerification}
+                >
+                  {isResendingVerification && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isResendingVerification ? 'Sending…' : 'Resend verification email'}
+                </Button>
+                <Link
+                  href="/verify-email"
+                  className="inline-flex h-8 items-center rounded-md border border-input bg-background px-3 text-xs font-medium text-primary hover:bg-accent"
+                >
+                  Enter verification code
+                </Link>
+              </div>
+            </div>
+          )}
           {returnTo && (
             <p className="text-xs text-muted-foreground">
               You&apos;ll be taken back to the page you were viewing after signing in.
