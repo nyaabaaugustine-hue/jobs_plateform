@@ -272,9 +272,6 @@ export default async function HomePage() {
       {/* 9. Our News and Stories */}
       <LatestNews posts={latestPosts} />
 
-      {/* 9.5. Premium Map Location */}
-      <PremiumMapLocation />
-
       {/* 10. FAQ Section */}
       <Faq />
 
@@ -283,6 +280,9 @@ export default async function HomePage() {
 
       {/* 12. Partner logos, immediately above the footer */}
       <PartnerLogos />
+
+      {/* 13. Premium Map Location - at the very bottom before footer */}
+      <PremiumMapLocation />
     </main>
   );
 }
