@@ -8,10 +8,10 @@ import { cn } from '@/lib/utils';
 import React from 'react';
 
 const insights = [
-    { icon: FileText, title: 'Most Applied Job', value: 'Senior React Developer', meta: '342 Applications', color: 'primary' },
-    { icon: Eye, title: 'Most Viewed Job', value: 'Full-stack Engineer', meta: '2.1k Views', color: 'purple' },
-    { icon: Briefcase, title: 'Top Category', value: 'Software Development', meta: '450 Listings', color: 'green' },
-    { icon: Wallet, title: 'Average Salary', value: 'GH₵115k/year', meta: 'Across all jobs', color: 'orange' },
+    { icon: FileText, title: 'Most Applied Job', value: '—', meta: 'Awaiting application data', color: 'primary' },
+    { icon: Eye, title: 'Most Viewed Job', value: '—', meta: 'Awaiting view data', color: 'purple' },
+    { icon: Briefcase, title: 'Top Category', value: '—', meta: 'Awaiting listing data', color: 'green' },
+    { icon: Wallet, title: 'Average Salary', value: '—', meta: 'Awaiting salary data', color: 'orange' },
 ]
 
 const colorClasses = {
