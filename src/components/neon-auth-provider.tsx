@@ -8,7 +8,7 @@
  * bearer token -> Postgres row + role).
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import { getAuthClient, resolveNeonJwt, neonAuthBaseUrl } from '@/lib/auth-client';
 import type { UserRole } from '@/lib/types';
 
 export interface NeonAuthUser {
@@ -250,7 +250,7 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
   const requestPasswordReset = useCallback(async (email: string): Promise<{ error: Error | null }> => {
     try {
       const authClient = (await getAuthClient()) as any;
-      const { error } = (await authClient.requestPasswordReset({ email })) as unknown as {
+      const { error } = (await authClient.requestPasswordReset({ email, redirectTo: `${window.location.origin}/reset-password` })) as unknown as {
         error: unknown;
       };
       if (error) {
@@ -280,7 +280,7 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
   const sendVerificationEmail = useCallback(async (email: string): Promise<{ error: Error | null }> => {
     try {
       const authClient = (await getAuthClient()) as any;
-      const { error } = (await authClient.sendVerificationEmail({ email })) as unknown as {
+      const { error } = (await authClient.sendVerificationEmail({ email, callbackURL: `${window.location.origin}/verify-email` })) as unknown as {
         error: unknown;
       };
       if (error) {
@@ -295,11 +295,15 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
   const verifyEmail = useCallback(async (token: string): Promise<{ error: Error | null }> => {
     try {
       const authClient = (await getAuthClient()) as any;
-      const { error } = (await authClient.verifyEmail({ token })) as unknown as {
-        error: unknown;
-      };
-      if (error) {
-        return { error: explainAuthError(error, 'Could not verify email.') };
+      // Better Auth verifyEmail is a GET endpoint at /verify-email?token=xxx
+      // The client method may use query params differently
+      const res = await fetch(`${neonAuthBaseUrl}/verify-email?token=${encodeURIComponent(token)}`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null) as { error?: string; message?: string } | null;
+        return { error: new Error(data?.error || data?.message || 'Verification failed.') };
       }
       return { error: null };
     } catch (e) {
