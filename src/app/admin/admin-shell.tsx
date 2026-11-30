@@ -37,6 +37,7 @@ import Logo from '@/components/shared/logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import DashboardHeader from '@/components/shared/dashboard-header';
+import { DashboardTopBar } from '@/components/shared/dashboard-top-bar';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { RoleSwitcher } from '@/components/shared/role-switcher';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
@@ -169,7 +170,8 @@ export default function AdminShell({
       <div className="flex min-h-screen bg-background">
         <AdminNav user={user} role={role} roles={roles} />
         <SidebarInset>
-             <DashboardHeader />
+             <DashboardTopBar user={user} />
+<DashboardHeader />
              <div
                role="status"
                aria-label="Admin mode active"
