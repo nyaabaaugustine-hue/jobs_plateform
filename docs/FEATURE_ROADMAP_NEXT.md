@@ -17,7 +17,7 @@
 | **#104** | Employer hiring pipeline — stage progression + interview scheduling panel | UI_TESTER #71–75 |
 | **#105** | Candidate onboarding wizard — profile completeness meter + "what's missing" | UI_100_NEXT #56, #58; MASTER WP1 |
 
-### Batch 101 — Implementation plan (started)
+### Batch 101 — Implementation plan (completed)
 
 **Goal:** make every match score the platform shows **derivable and honest**, starting with the job detail page.
 
@@ -30,6 +30,12 @@
    - Derive match via `calculateJobMatch`.
    - Render honest "Profile match" block: score, matched/missing skills, copy that it's skill-overlap based.
 3. **Verify** with `npm run typecheck`; commit; push.
+
+**Status:** ✅ Implemented in commit `d79289e` — honest skill-overlap scoring live on the job detail page.
+
+### Batch 102 — Queued next
+
+- **#102** Wire real dashboard KPIs to APIs (jobs/applications/users/saved-jobs) and retire dummy aggregates.
 
 ### Batch 102+ (queued)
 - Real KPI wiring across shells (admin/employer/dashboard).
@@ -47,6 +53,6 @@
 ## Next actions
 
 1. ✅ Write plan doc (this file).
-2. ⬜ Implement Batch 101 (#101) — honest job match scoring.
+2. ✅ Implement Batch 101 (#101) — honest job match scoring (commit `d79289e`).
 3. ⬜ Implement Batch 101 (#102) — real dashboard KPI wiring.
 4. ⬜ Implement Batch 102 (#103) — job alerts.
