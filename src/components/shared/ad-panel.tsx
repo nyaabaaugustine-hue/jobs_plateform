@@ -34,10 +34,12 @@ export default function AdPanel({ isOpen, onClose, ad }: AdPanelProps) {
     return null;
   }
 
+  // Hidden below xl so the sponsored panel never covers hero content or the
+  // shared floating dock on home/jobs layouts. Same behavior on every page.
   return (
     <aside
       className={cn(
-        'fixed bottom-[calc(var(--dock-top-clearance,0px)_+_1.5rem)] left-4 z-[90] max-h-[calc(100dvh_-_var(--dock-top-clearance,0px)_-_5rem)] w-[calc(100vw-2rem)] max-w-[26rem] overflow-y-auto transition-all duration-300 ease-out md:bottom-4 md:max-h-none',
+        'fixed bottom-[calc(var(--dock-top-clearance,0px)_+_1.5rem)] left-4 z-[90] hidden max-h-[calc(100dvh_-_var(--dock-top-clearance,0px)_-_5rem)] w-[calc(100vw-2rem)] max-w-[26rem] overflow-y-auto transition-all duration-300 ease-out xl:bottom-4 xl:block xl:max-h-none',
         isOpen
           ? 'visible translate-y-0 opacity-100'
           : 'invisible pointer-events-none translate-y-3 opacity-0'

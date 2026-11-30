@@ -89,9 +89,9 @@ export const REGION_IMAGE_IDS: Record<GhanaRegion, string> = {
   Northern: 'location-tamale',
   Oti: 'location-tema',
   Savannah: 'location-tamale',
-  'Upper East': 'location-tamale',
-  'Upper West': 'location-tamale',
-  Volta: 'location-tema',
+  'Upper East': 'location-upper-east',
+  'Upper West': 'location-upper-west',
+  Volta: 'location-volta',
   Western: 'location-takoradi',
   'Western North': 'location-takoradi',
 };

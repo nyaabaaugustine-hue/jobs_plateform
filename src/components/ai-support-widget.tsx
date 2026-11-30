@@ -155,7 +155,7 @@ export default function AISupportWidget() {
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.94, y: 16 }}
                         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                        className="pointer-events-auto mb-3 flex h-[min(520px,calc(100dvh_-_16rem))] w-[min(88vw,360px)] flex-col overflow-hidden rounded-[1.75rem] border border-[#222B3A] bg-[#0B0F17] shadow-[0_24px_60px_rgba(2,6,23,0.45)] sm:h-[min(520px,calc(100dvh_-_20rem))]"
+                        className="pointer-events-auto mb-3 flex h-[min(520px,calc(100dvh-var(--floating-bottom-offset,0px)-10rem))] max-h-[calc(100dvh-var(--floating-bottom-offset,0px)-10rem)] w-[min(calc(100vw-1.5rem),360px)] flex-col overflow-hidden rounded-[1.75rem] border border-[#222B3A] bg-[#0B0F17] shadow-[0_24px_60px_rgba(2,6,23,0.45)] sm:h-[min(520px,calc(100dvh-var(--floating-bottom-offset,0px)-12rem))] sm:max-h-[calc(100dvh-var(--floating-bottom-offset,0px)-12rem)]"
                     >
                         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#222B3A] bg-[#111725] px-4 py-3">
                             <div className="flex items-center gap-3">

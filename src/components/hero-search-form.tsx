@@ -1,10 +1,9 @@
+// From Uiverse.io by emmanuelh-dev - https://uiverse.io/emmanuelh-dev/plastic-rattlesnake-49
+// MIT License, Copyright (c) emmanuelh-dev (Emmanuel Hernandez)
 'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, MapPin, Search, X } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 
 const DEFAULT_KEYWORDS = ['Engineering', 'Design', 'Internship'];
 
@@ -34,10 +33,9 @@ export default function HeroSearchForm({
 }: HeroSearchFormProps) {
   const router = useRouter();
   const [keyword, setKeyword] = useState('');
-  const [location, setLocation] = useState('');
 
-  const submitSearch = (nextKeyword = keyword, nextLocation = location) => {
-    router.push(jobsUrl({ keyword: nextKeyword, location: nextLocation }));
+  const submitSearch = (nextKeyword = keyword) => {
+    router.push(jobsUrl({ keyword: nextKeyword }));
   };
 
   // "Remote" is a job-type filter on /jobs, not a keyword, so it must pass
@@ -60,78 +58,34 @@ export default function HeroSearchForm({
           event.preventDefault();
           submitSearch();
         }}
-        className="rounded-2xl border border-white/60 bg-card/95 p-2 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.65)] backdrop-blur-xl"
+        className="flex w-full items-center justify-center px-2 py-3 sm:p-5"
       >
-        <div className="grid gap-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-stretch sm:gap-0">
-          <div className="min-w-0 rounded-xl px-3 py-2 transition-colors hover:bg-accent/40 focus-within:bg-accent/60">
-            <label
-              htmlFor="hero-keyword"
-              className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
-            >
-              <Search className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              Job title or keyword
-            </label>
-            <div className="flex items-center gap-2">
-              <Input
-                id="hero-keyword"
-                placeholder="e.g. Product designer"
-                autoComplete="off"
-                className="h-8 border-0 bg-transparent px-0 text-base font-semibold text-foreground placeholder:font-medium placeholder:text-muted-foreground focus-visible:ring-0"
-                value={keyword}
-                onChange={(event) => setKeyword(event.target.value)}
-              />
-              {keyword && (
-                <button
-                  type="button"
-                  onClick={() => setKeyword('')}
-                  className="shrink-0 rounded-[6%] p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label="Clear job title"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
+        <div className="w-full max-w-sm rounded-lg bg-gray-200 p-3 sm:p-5">
+          <div className="flex w-full items-stretch">
+            <div className="relative flex w-10 shrink-0 items-center justify-center rounded-tl-lg rounded-bl-lg border-r border-gray-200 bg-white p-4 sm:p-5">
+              <svg
+                viewBox="0 0 20 20"
+                aria-hidden="true"
+                className="pointer-events-none absolute w-5 fill-gray-500 transition"
+              >
+                <path d="M16.72 17.78a.75.75 0 1 0 1.06-1.06l-1.06 1.06ZM9 14.5A5.5 5.5 0 0 1 3.5 9H2a7 7 0 0 0 7 7v-1.5ZM3.5 9A5.5 5.5 0 0 1 9 3.5V2a7 7 0 0 0-7 7h1.5ZM9 3.5A5.5 5.5 0 0 1 14.5 9H16a7 7 0 0 0-7-7v1.5Zm3.89 10.45 3.83 3.83 1.06-1.06-3.83-3.83-1.06 1.06ZM14.5 9a5.48 5.48 0 0 1-1.61 3.89l1.06 1.06A6.98 6.98 0 0 0 16 9h-1.5Zm-1.61 3.89A5.48 5.48 0 0 1 9 14.5V16a6.98 6.98 0 0 0 4.95-2.05l-1.06-1.06Z" />
+              </svg>
             </div>
-          </div>
-
-          <div className="min-w-0 rounded-xl border-t border-border px-3 py-2 transition-colors hover:bg-accent/40 focus-within:bg-accent/60 sm:border-l sm:border-t-0">
-            <label
-              htmlFor="hero-location"
-              className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
-            >
-              <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              City or zip code
-            </label>
-            <div className="flex items-center gap-2">
-              <Input
-                id="hero-location"
-                placeholder="e.g. Accra"
-                autoComplete="off"
-                className="h-8 border-0 bg-transparent px-0 text-base font-semibold text-foreground placeholder:font-medium placeholder:text-muted-foreground focus-visible:ring-0"
-                value={location}
-                onChange={(event) => setLocation(event.target.value)}
-              />
-              {location && (
-                <button
-                  type="button"
-                  onClick={() => setLocation('')}
-                  className="shrink-0 rounded-[6%] p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label="Clear location"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="p-1 sm:pl-2">
-            <Button
+            <input
+              type="text"
+              value={keyword}
+              onChange={(event) => setKeyword(event.target.value)}
+              aria-label="Search jobs"
+              autoComplete="off"
+              placeholder=""
+              className="w-full min-w-0 max-w-[160px] flex-1 bg-white pl-2 text-sm font-semibold text-gray-900 outline-0 sm:text-base"
+            />
+            <button
               type="submit"
-              size="lg"
-              className="h-12 w-full rounded-xl bg-primary px-8 font-black tracking-wide text-primary-foreground shadow-lg transition-all hover:brightness-110 sm:h-full sm:min-h-12 sm:w-auto"
+              className="shrink-0 whitespace-nowrap rounded-tr-lg rounded-br-lg bg-blue-500 px-3 py-2 font-semibold text-white transition-colors hover:bg-blue-800 sm:px-4"
             >
-              Find Jobs
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-            </Button>
+              Search
+            </button>
           </div>
         </div>
       </form>

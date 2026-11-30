@@ -60,8 +60,8 @@ export default function GlobalLoader() {
                   <Image
                     src={logoImage.imageUrl}
                     alt="Chapel Hill Logo"
-                    width={180}
-                    height={60}
+                    width={215}
+                    height={40}
                     className="object-contain"
                     priority
                   />

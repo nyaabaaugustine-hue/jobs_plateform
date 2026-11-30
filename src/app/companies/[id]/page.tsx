@@ -161,27 +161,27 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
                 )}
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="font-headline text-3xl font-bold">{company.name}</h1>
+                    <h1 className="font-headline text-3xl font-bold text-foreground">{company.name}</h1>
                     {/* Verified badge reflects a paid/verified account tier — never shown for basic listings. */}
                     {(company.subscriptionTier === 'pro' || company.subscriptionTier === 'enterprise') && (
-                      <Badge variant="secondary" className="gap-1">
+                      <Badge variant="secondary" className="gap-1 border-primary/20 bg-primary/10 text-foreground">
                         <BadgeCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                         Verified employer
                       </Badge>
                     )}
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-muted-foreground">
+                  <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-foreground/80 dark:text-muted-foreground">
                     <div className="flex items-center gap-2">
-                      <Building className="h-4 w-4" />
-                      <span>{company.industry}</span>
+                      <Building className="h-4 w-4 text-primary/80" aria-hidden="true" />
+                      <span className="font-medium">{company.industry}</span>
                     </div>
                      <div className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4" />
-                      <span>{company.location}</span>
+                      <MapPin className="h-4 w-4 text-primary/80" aria-hidden="true" />
+                      <span className="font-medium">{company.location}</span>
                     </div>
                      <div className="flex items-center gap-2">
-                      <Globe className="h-4 w-4" />
-                      <span>{displayWebsite(company.website, company.name)}</span>
+                      <Globe className="h-4 w-4 text-primary/80" aria-hidden="true" />
+                      <span className="font-medium break-all">{displayWebsite(company.website, company.name)}</span>
                     </div>
                   </div>
                 </div>
@@ -229,60 +229,69 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
                 </Card>
             </div>
             <div className="space-y-6 lg:sticky lg:top-24 self-start">
-                <Card>
+                <Card className="border-border bg-card shadow-sm">
                     <CardHeader>
-                        <h3 className="font-semibold">Company Info</h3>
+                        <h3 className="font-semibold text-foreground">Company Info</h3>
                     </CardHeader>
-                    <CardContent className="space-y-4 text-sm">
-                         <div className="flex justify-between">
-                            <span className="text-muted-foreground">Industry</span>
-                            <span className="font-medium">{company.industry}</span>
+                    <CardContent className="space-y-4 text-sm text-foreground">
+                         <div className="flex items-center justify-between gap-3">
+                            <span className="text-foreground/70 dark:text-muted-foreground">Industry</span>
+                            <span className="font-medium text-foreground">{company.industry}</span>
                          </div>
                          <Separator />
-                         <div className="flex justify-between">
-                            <span className="text-muted-foreground">Location</span>
-                            <span className="font-medium">{company.location}</span>
+                         <div className="flex items-center justify-between gap-3">
+                            <span className="text-foreground/70 dark:text-muted-foreground">Location</span>
+                            <span className="font-medium text-foreground">{company.location}</span>
                          </div>
                          <Separator />
-                         <div className="flex justify-between">
-                            <span className="text-muted-foreground">Active Jobs</span>
-                            <span className="font-medium">{company.activeJobs}</span>
+                         <div className="flex items-center justify-between gap-3">
+                            <span className="text-foreground/70 dark:text-muted-foreground">Active Jobs</span>
+                            <span className="font-medium text-foreground">{company.activeJobs}</span>
                          </div>
                          <Separator />
-                         <div className="flex justify-between">
-                            <span className="text-muted-foreground">Rating</span>
-                            <span className="font-medium">{company.rating ?? 0} / 5.0</span>
+                         <div className="flex items-center justify-between gap-3">
+                            <span className="text-foreground/70 dark:text-muted-foreground">Rating</span>
+                            <span className="font-medium text-foreground">{company.rating ?? 0} / 5.0</span>
                          </div>
                          <Separator />
                          <CompanyHires hiredCount={hiredTotal} />
-                          {(contactEmail || whatsappHref) && (
-                            <>
-                              <Separator />
-                              <div className="space-y-2">
-                                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                  Contact this employer
-                                </p>
-                                <div className="grid gap-2 sm:grid-cols-2">
-                                  {contactEmail && (
-                                    <Button asChild className="h-11 rounded-[6%] bg-primary text-primary-foreground">
-                                      <a href={`mailto:${contactEmail}`}>
-                                        <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
-                                        Email
-                                      </a>
-                                    </Button>
-                                  )}
-                                  {whatsappHref && (
-                                    <Button asChild variant="outline" className="h-11 rounded-[6%] border-whatsapp/40 text-whatsapp hover:bg-whatsapp/10">
-                                      <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
-                                        <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
-                                        WhatsApp
-                                      </a>
-                                    </Button>
-                                  )}
-                                </div>
-                              </div>
-                            </>
-                          )}
+                          <Separator />
+                          <div className="space-y-2">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-foreground/70 dark:text-muted-foreground">
+                              Contact this employer
+                            </p>
+                            <div className="grid gap-2">
+                              {contactEmail ? (
+                                <Button asChild className="h-11 w-full rounded-[6%] bg-primary text-primary-foreground shadow-sm">
+                                  <a href={`mailto:${contactEmail}`}>
+                                    <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
+                                    Email us
+                                  </a>
+                                </Button>
+                              ) : (
+                                <Button type="button" disabled variant="outline" className="h-11 w-full rounded-[6%]">
+                                  <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
+                                  Email us
+                                </Button>
+                              )}
+                              {whatsappHref ? (
+                                <Button asChild variant="outline" className="h-11 w-full rounded-[6%] border-whatsapp/40 bg-whatsapp/5 text-whatsapp hover:bg-whatsapp/10">
+                                  <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
+                                    <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+                                    Send WhatsApp message
+                                  </a>
+                                </Button>
+                              ) : (
+                                <Button type="button" disabled variant="outline" className="h-11 w-full rounded-[6%]">
+                                  <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+                                  Send WhatsApp message
+                                </Button>
+                              )}
+                              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                                Managed by Chapel Hill admin for this company profile.
+                              </p>
+                            </div>
+                          </div>
                     </CardContent>
                 </Card>
             </div>

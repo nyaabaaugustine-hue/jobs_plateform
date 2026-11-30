@@ -32,7 +32,7 @@ export function Providers({
           themes={['light', 'dark', 'midnight']}
           enableSystem={false}
           disableTransitionOnChange
-          nonce={nonce}
+          nonce={process.env.NODE_ENV === 'production' ? nonce : undefined}
         >
           <NeonAuthProvider>
             <LoadingProvider>

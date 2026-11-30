@@ -3,7 +3,7 @@
     {
       "id": "main-logo",
       "description": "The Chapel Hill logo.",
-      "imageUrl": "https://res.cloudinary.com/dwsl2ktt2/image/upload/v1771097592/lllogo_zqlrsm.png",
+      "imageUrl": "https://res.cloudinary.com/z43ds8bn/image/upload/v1795975169/LOGO-e1595851503519.png",
       "imageHint": "Chapel Hill logo"
     },
     {
@@ -305,6 +305,24 @@
       "description": "The port of Tema, Ghana.",
       "imageUrl": "https://res.cloudinary.com/dwsl2ktt2/image/upload/v1771012630/tema_xleug8.jpg",
       "imageHint": "Tema port"
+    },
+    {
+      "id": "location-upper-east",
+      "description": "Upper East Region, Ghana.",
+      "imageUrl": "https://res.cloudinary.com/z43ds8bn/image/upload/v1795970102/images_1.jpg",
+      "imageHint": "Upper East Ghana"
+    },
+    {
+      "id": "location-upper-west",
+      "description": "Upper West Region, Ghana.",
+      "imageUrl": "https://res.cloudinary.com/z43ds8bn/image/upload/v1795970261/images_2.jpg",
+      "imageHint": "Upper West Ghana"
+    },
+    {
+      "id": "location-volta",
+      "description": "Volta Region, Ghana.",
+      "imageUrl": "https://res.cloudinary.com/z43ds8bn/image/upload/v1795970540/volta_river.jpg",
+      "imageHint": "Volta River Ghana"
     },
     {
       "id": "hiring-main",

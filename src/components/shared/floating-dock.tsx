@@ -57,7 +57,7 @@ export default function FloatingDock({
     <div
       ref={dockRef}
       className={cn(
-        'pointer-events-none fixed bottom-[calc(var(--floating-bottom-offset,0px)_+_0.75rem)] right-3 z-[95] flex flex-col items-end gap-3 sm:bottom-[calc(var(--floating-bottom-offset,0px)_+_1.5rem)] sm:right-6',
+        'pointer-events-none fixed bottom-[calc(var(--floating-bottom-offset,0px)_+_0.75rem)] right-3 z-[95] flex max-h-[calc(100dvh-var(--floating-bottom-offset,0px)-1.5rem)] flex-col-reverse items-end gap-3 overflow-visible sm:bottom-[calc(var(--floating-bottom-offset,0px)_+_1.5rem)] sm:right-6 sm:max-h-[calc(100dvh-var(--floating-bottom-offset,0px)-3rem)]',
         className,
       )}
     >

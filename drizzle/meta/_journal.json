@@ -36,6 +36,13 @@
       "when": 1795966900000,
       "tag": "0004_backfill_company_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795971682250,
+      "tag": "0005_wide_shinobi_shaw",
+      "breakpoints": true
     }
   ]
 }

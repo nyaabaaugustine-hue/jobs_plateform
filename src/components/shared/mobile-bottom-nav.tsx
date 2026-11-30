@@ -33,12 +33,13 @@ export function MobileBottomNav({ items = DEFAULT_ITEMS }: { items?: MobileNavIt
             <li key={item.href}>
               <Link
                 href={item.href}
+                aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex flex-col items-center gap-0.5 rounded-md py-1.5 text-[10px] font-medium text-muted-foreground',
-                  active && 'bg-secondary text-foreground',
+                  'group flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] font-medium text-muted-foreground transition-colors duration-200 hover:bg-secondary/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98]',
+                  active && 'bg-primary/10 font-semibold text-primary',
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className={cn('h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110', active && 'text-primary')} />
                 {item.label}
               </Link>
             </li>

@@ -47,14 +47,14 @@ export default function CompanyCard({ company }: CompanyCardProps) {
                         {company.name}
                     </Link>
                 </CardTitle>
-                 <div className="text-sm text-muted-foreground flex items-center gap-1.5">
-                    <Building className="h-4 w-4" /> {company.industry}
+                 <div className="flex items-center gap-1.5 text-sm text-foreground/80 dark:text-muted-foreground">
+                    <Building className="h-4 w-4 text-primary/80" aria-hidden="true" /> <span className="font-medium">{company.industry}</span>
                 </div>
             </div>
         </CardHeader>
         <CardContent className="flex-grow space-y-3 px-6 pb-4">
-             <div className="text-sm text-muted-foreground flex items-center gap-1.5">
-                <MapPin className="h-4 w-4" /> {company.location}
+             <div className="flex items-center gap-1.5 text-sm text-foreground/80 dark:text-muted-foreground">
+                <MapPin className="h-4 w-4 text-primary/80" aria-hidden="true" /> <span className="font-medium">{company.location}</span>
             </div>
             <div className="flex justify-start">
                 {company.rating != null ? (

@@ -23,9 +23,9 @@ export default function Logo({ className }: LogoProps) {
       <Image
         src={logoImage.imageUrl}
         alt="Chapel Hill Logo"
-        width={122}
-        height={40}
-        className="object-contain"
+        width={429}
+        height={80}
+        className="h-10 w-auto max-w-full object-contain"
         priority
       />
     </div>
