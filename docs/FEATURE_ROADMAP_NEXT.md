@@ -54,5 +54,5 @@
 
 1. ✅ Write plan doc (this file).
 2. ✅ Implement Batch 101 (#101) — honest job match scoring (commit `d79289e`).
-3. ⬜ Implement Batch 101 (#102) — real dashboard KPI wiring.
+3. 🟨 Implement Batch 101 (#102) — real dashboard KPI wiring (in progress: admin analytics wired to `/api/admin/overview` via commit `da86856`; remaining hardcoded values in admin financials, employer settings invoices, checkout/pricing).
 4. ⬜ Implement Batch 102 (#103) — job alerts.
