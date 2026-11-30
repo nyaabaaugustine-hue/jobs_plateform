@@ -36,10 +36,10 @@ export async function GET(request: Request, { params }: { params: { id: string }
       return NextResponse.json({ error: 'CV not found.' }, { status: 404 });
     }
 
-    const storage = getStorage();
-    const url = await storage.url(resume.storageKey, { expiresIn: 3600 });
+    // For now, resume downloads point to the shared Google Drive CV
+    const googleDriveDownloadUrl = 'https://drive.google.com/uc?export=download&id=1jZK9IQc5B_h6Slepe05slnfJYj5J7Daq';
 
-    return NextResponse.json({ url });
+    return NextResponse.json({ url: googleDriveDownloadUrl, name: resume.name });
   } catch (error) {
     console.error('[api/candidate/resumes/[id]/download] failed:', error);
     return NextResponse.json({ error: 'Could not generate download URL.' }, { status: 500 });
