@@ -4,75 +4,43 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Loader2, MailCheck } from 'lucide-react';
 import { FormError } from '@/components/shared/form-error';
 import { AuthShell } from '@/components/shared/auth-shell';
 import { useNeonAuth } from '@/components/neon-auth-provider';
-import { neonAuthBaseUrl } from '@/lib/auth-client';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
 export default function VerifyEmailPage() {
-    const [token, setToken] = useState('');
+    const [email, setEmail] = useState('');
+    const [code, setCode] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [formError, setFormError] = useState('');
     const [success, setSuccess] = useState(false);
 
-    const { verifyEmail } = useNeonAuth();
+    const { verifyEmail, sendVerificationEmail } = useNeonAuth();
     const { toast } = useToast();
     const router = useRouter();
-    const searchParams = useSearchParams();
-
-    // Auto-fill token from URL query param (Neon Auth sends ?token=xxx)
-    useEffect(() => {
-        const urlToken = searchParams.get('token');
-        if (urlToken) {
-            setToken(urlToken);
-            // Auto-verify if token is in URL
-            void (async () => {
-                setIsLoading(true);
-                try {
-                    const res = await fetch(`${neonAuthBaseUrl}/verify-email?token=${encodeURIComponent(urlToken)}`, {
-                        method: 'GET',
-                        credentials: 'include',
-                    });
-                    if (res.ok) {
-                        setSuccess(true);
-                        toast({
-                            title: 'Email verified',
-                            description: 'Your email has been verified successfully.',
-                            variant: 'vibrant',
-                        });
-                        setTimeout(() => {
-                            router.push('/login');
-                        }, 2000);
-                    } else {
-                        const data = await res.json().catch(() => null) as { error?: string; message?: string } | null;
-                        setFormError(data?.error || data?.message || 'Verification failed. The token may be expired or invalid.');
-                    }
-                } catch (err) {
-                    setFormError(err instanceof Error ? err.message : 'Could not verify email.');
-                } finally {
-                    setIsLoading(false);
-                }
-            })();
-        }
-    }, [searchParams]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setFormError('');
 
-        if (!token) {
-            setFormError('Verification token is required. Check your email for the verification link.');
+        if (!email) {
+            setFormError('Email is required.');
+            return;
+        }
+
+        if (!code || code.length < 6) {
+            setFormError('Enter the 6-digit verification code from your email.');
             return;
         }
 
         setIsLoading(true);
 
         try {
-            const result = await verifyEmail(token);
+            const result = await verifyEmail(code, email);
             if (result.error) {
                 setFormError(result.error.message);
                 toast({
@@ -90,7 +58,6 @@ export default function VerifyEmailPage() {
                 variant: 'vibrant',
             });
 
-            // Redirect to login after 2 seconds
             setTimeout(() => {
                 router.push('/login');
             }, 2000);
@@ -107,6 +74,38 @@ export default function VerifyEmailPage() {
         }
     };
 
+    const handleResend = async () => {
+        if (!email) {
+            setFormError('Enter your email address first.');
+            return;
+        }
+        setIsLoading(true);
+        try {
+            const result = await sendVerificationEmail(email);
+            if (result.error) {
+                toast({
+                    title: 'Could not resend',
+                    description: result.error.message,
+                    variant: 'destructive',
+                });
+            } else {
+                toast({
+                    title: 'Verification code sent',
+                    description: 'Check your inbox for the 6-digit code.',
+                    variant: 'vibrant',
+                });
+            }
+        } catch (err) {
+            toast({
+                title: 'Could not resend',
+                description: err instanceof Error ? err.message : 'Please try again.',
+                variant: 'destructive',
+            });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     return (
       <AuthShell
         eyebrow="Email verification"
@@ -114,11 +113,11 @@ export default function VerifyEmailPage() {
         subtitle={
           success
             ? 'Your email has been verified. Redirecting to sign in…'
-            : 'Enter the verification token from your email to verify your account.'
+            : 'Enter the 6-digit code sent to your email to verify your account.'
         }
         footer={
           <>
-            Need a new verification email?{' '}
+            Need a new code?{' '}
             <Link href="/login" className="font-semibold text-primary hover:underline">
               Sign in
             </Link>
@@ -135,64 +134,60 @@ export default function VerifyEmailPage() {
             </div>
           </div>
         ) : (
-          <div className="space-y-5">
-            {isLoading && !token && (
-              <div className="flex items-center gap-2 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Verifying your email…
+          <form onSubmit={handleSubmit}>
+            <div className="grid gap-5">
+              <div className="grid gap-2">
+                <Label htmlFor="email">Email address</Label>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  required
+                  value={email}
+                  aria-invalid={Boolean(formError)}
+                  onChange={e => { setEmail(e.target.value); setFormError(''); }}
+                  disabled={isLoading}
+                />
               </div>
-            )}
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950">
-              <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                How to verify your email
-              </p>
-              <p className="mt-1 text-xs text-blue-700 dark:text-blue-300">
-                1. Check your inbox for a verification email from Neon Auth
-              </p>
-              <p className="text-xs text-blue-700 dark:text-blue-300">
-                2. Click the verification link in the email
-              </p>
-              <p className="text-xs text-blue-700 dark:text-blue-300">
-                3. You will be automatically redirected here and verified
-              </p>
-              <p className="mt-2 text-xs text-blue-700 dark:text-blue-300">
-                If you didn't receive an email, you can request a new one from the login page.
-              </p>
-            </div>
-            <form onSubmit={handleSubmit}>
-              <div className="grid gap-5">
-                <div className="grid gap-2">
-                  <Label htmlFor="token">Verification token (optional)</Label>
-                  <Input
-                    id="token"
-                    name="token"
-                    type="text"
-                    placeholder="Paste the token from your email link"
-                    value={token}
-                    aria-invalid={Boolean(formError)}
-                    onChange={e => { setToken(e.target.value); setFormError(''); }}
-                    disabled={isLoading}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    This is usually filled automatically when you click the link in your email.
-                  </p>
-                </div>
-                <FormError id="verify-error">{formError}</FormError>
-                <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={isLoading || !token}>
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                  {isLoading ? 'Verifying…' : 'Verify email'}
-                </Button>
+              <div className="grid gap-2">
+                <Label htmlFor="code">6-digit verification code</Label>
+                <Input
+                  id="code"
+                  name="code"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  placeholder="123456"
+                  required
+                  value={code}
+                  aria-invalid={Boolean(formError)}
+                  onChange={e => { setCode(e.target.value.replace(/\D/g, '')); setFormError(''); }}
+                  disabled={isLoading}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Check your inbox for the 6-digit code sent by Neon Auth.
+                </p>
               </div>
-            </form>
-            <div className="text-center">
-              <Link
-                href="/login"
-                className="text-sm font-medium text-primary hover:underline"
+              <FormError id="verify-error">{formError}</FormError>
+              <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={isLoading || !email || code.length < 6}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                {isLoading ? 'Verifying…' : 'Verify email'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full text-sm font-semibold"
+                onClick={handleResend}
+                disabled={isLoading || !email}
               >
-                Back to sign in
-              </Link>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Resend verification code
+              </Button>
             </div>
-          </div>
+          </form>
         )}
       </AuthShell>
     )
