@@ -12,6 +12,7 @@ import EventsShowcase from '@/components/events-showcase';
 import { upcomingEvents, pastEvents } from '@/lib/events';
 import JobsByLocation from '@/components/jobs-by-location';
 import LatestNews from '@/components/latest-news';
+import { PremiumMapLocation } from '@/components/premium-map-location';
 import VolunteerSection from '@/components/volunteer-section';
 import Faq from '@/components/faq';
 import SubscriptionSection from '@/components/subscription-section';
@@ -270,6 +271,9 @@ export default async function HomePage() {
 
       {/* 9. Our News and Stories */}
       <LatestNews posts={latestPosts} />
+
+      {/* 9.5. Premium Map Location */}
+      <PremiumMapLocation />
 
       {/* 10. FAQ Section */}
       <Faq />
