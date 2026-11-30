@@ -13,8 +13,9 @@ import {
     LayoutGrid,
     Headset,
     Search,
-    MessageCircle
+    type LucideIcon
 } from 'lucide-react';
+import { WhatsAppIcon } from '@/components/brand-icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -29,11 +30,20 @@ type Message = {
     isWhatsApp?: boolean;
 };
 
-const QUICK_ACTIONS = [
+type QuickAction = {
+    id: string;
+    label: string;
+    icon: LucideIcon | typeof WhatsAppIcon;
+    category: string;
+    color: string;
+    isWhatsApp?: boolean;
+};
+
+const QUICK_ACTIONS: QuickAction[] = [
     { id: 'smart_job_match', label: 'Smart Job Match', icon: Search, category: 'Search', color: 'text-blue-300' },
     { id: 'optimize_cv', label: 'Optimize My CV', icon: FileText, category: 'Resume', color: 'text-violet-300' },
     { id: 'interview_prep', label: 'Interview Prep', icon: Target, category: 'Growth', color: 'text-emerald-300' },
-    { id: 'whatsapp_chat', label: 'WhatsApp Chat', icon: MessageCircle, category: 'Direct', color: 'text-green-300', isWhatsApp: true },
+    { id: 'whatsapp_chat', label: 'WhatsApp Chat', icon: WhatsAppIcon, category: 'Direct', color: 'text-green-300', isWhatsApp: true },
     { id: 'salary_insights', label: 'Salary Insights', icon: TrendingUp, category: 'Market', color: 'text-amber-300' },
     { id: 'career_roadmap', label: 'Career Roadmap', icon: Briefcase, category: 'Growth', color: 'text-cyan-300' },
 ];

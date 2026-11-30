@@ -5,7 +5,8 @@ import { applications, companies, db, ensureDb, jobs } from '@/db';
 import type { Company, Job } from '@/lib/types';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Building, Globe, MapPin, BadgeCheck, Mail, MessageCircle } from 'lucide-react';
+import { Building, Globe, MapPin, BadgeCheck } from 'lucide-react';
+import { GmailIcon, WhatsAppIcon } from '@/components/brand-icons';
 import { notFound } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -264,26 +265,26 @@ export default async function CompanyDetailPage({ params }: CompanyDetailPagePro
                               {contactEmail ? (
                                 <Button asChild className="h-11 w-full rounded-[6%] bg-primary text-primary-foreground shadow-sm">
                                   <a href={`mailto:${contactEmail}`}>
-                                    <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
+                                    <GmailIcon className="mr-2 h-4 w-4" aria-hidden="true" />
                                     Email us
                                   </a>
                                 </Button>
                               ) : (
                                 <Button type="button" disabled variant="outline" className="h-11 w-full rounded-[6%]">
-                                  <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
+                                  <GmailIcon className="mr-2 h-4 w-4" aria-hidden="true" />
                                   Email us
                                 </Button>
                               )}
                               {whatsappHref ? (
                                 <Button asChild variant="outline" className="h-11 w-full rounded-[6%] border-whatsapp/40 bg-whatsapp/5 text-whatsapp hover:bg-whatsapp/10">
                                   <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
-                                    <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+                                    <WhatsAppIcon className="mr-2 h-4 w-4" aria-hidden="true" />
                                     Send WhatsApp message
                                   </a>
                                 </Button>
                               ) : (
                                 <Button type="button" disabled variant="outline" className="h-11 w-full rounded-[6%]">
-                                  <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+                                  <WhatsAppIcon className="mr-2 h-4 w-4" aria-hidden="true" />
                                   Send WhatsApp message
                                 </Button>
                               )}

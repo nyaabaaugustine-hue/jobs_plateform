@@ -10,7 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Briefcase, CheckCircle2, Clock, Wallet, MapPin, Zap, Send } from 'lucide-react';
+import { ArrowLeft, Briefcase, CheckCircle2, Clock, Wallet, MapPin, Zap, Send, ExternalLink, Building2, FileText, ChevronLeft, ChevronRight, Loader2, Star, Upload } from 'lucide-react';
+import { GmailIcon, WhatsAppIcon } from '@/components/brand-icons';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import type { Job } from '@/lib/types';
@@ -33,6 +34,7 @@ import { homePathForRole, isEmployerRole } from '@/lib/role-home';
 import { useFloatingBottomSurface } from '@/lib/floating-bottom';
 import { FormError } from '@/components/shared/form-error';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
+import { cn } from '@/lib/utils';
 
 interface JobDetailPageProps {
   params: { id: string };
@@ -45,6 +47,64 @@ async function authToken(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+type CandidateResume = {
+  id: string;
+  name: string;
+  contentType: string;
+  size: number;
+  isDefault: boolean;
+  uploadedAt: string;
+};
+
+type ApplyProfile = {
+  name: string;
+  email: string;
+  headline: string;
+  bio: string;
+  location: string;
+  skills: string[];
+};
+
+type ExistingApplication = {
+  id: string;
+  status: string;
+  resumeName?: string | null;
+};
+
+function formatCvSize(size: number): string {
+  if (!Number.isFinite(size) || size <= 0) return 'Size unknown';
+  if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatCvDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function friendlyStatus(status: string): string {
+  return status
+    .toLowerCase()
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function inferCvType(file: File): File {
+  if (file.type) return file;
+  const extension = file.name.split('.').pop()?.toLowerCase();
+  const type =
+    extension === 'pdf'
+      ? 'application/pdf'
+      : extension === 'doc'
+        ? 'application/msword'
+        : extension === 'docx'
+          ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          : '';
+  return type ? new File([file], file.name, { type }) : file;
 }
 
 /**
@@ -67,12 +127,25 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
   const [isDemoListing, setIsDemoListing] = useState(false);
 
   const [isApplied, setIsApplied] = useState(false);
+  const [existingApplication, setExistingApplication] = useState<ExistingApplication | null>(null);
   const [coverLetter, setCoverLetter] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [applyError, setApplyError] = useState('');
+  const [applyStep, setApplyStep] = useState<1 | 2 | 3>(1);
+  const [resumes, setResumes] = useState<CandidateResume[]>([]);
+  const [resumesLoading, setResumesLoading] = useState(false);
+  const [resumeError, setResumeError] = useState('');
+  const [selectedResumeId, setSelectedResumeId] = useState('');
+  const [isUploadingCv, setIsUploadingCv] = useState(false);
+  const [applyProfile, setApplyProfile] = useState<ApplyProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [appliedResumeName, setAppliedResumeName] = useState('');
+  const [contactBusy, setContactBusy] = useState<'email' | 'whatsapp' | ''>('');
+  const [contactError, setContactError] = useState('');
   const [backHref, setBackHref] = useState('/jobs');
   const [relatedJobs, setRelatedJobs] = useState<Job[]>([]);
+  const cvInputRef = React.useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     try {
@@ -134,8 +207,18 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
         cache: 'no-store',
       });
       if (!response.ok) return;
-      const data = (await response.json()) as { items?: { jobId: string }[] };
-      setIsApplied(Boolean(data.items?.some((item) => item.jobId === job.id)));
+      const data = (await response.json()) as {
+        items?: Array<{
+          id: string;
+          jobId: string;
+          status: string;
+          resumeName?: string | null;
+        }>;
+      };
+      const application = data.items?.find((item) => item.jobId === job.id) ?? null;
+      setIsApplied(Boolean(application));
+      setExistingApplication(application);
+      if (application?.resumeName) setAppliedResumeName(application.resumeName);
     } catch {
       // Leave the previous state in place; the POST path re-checks server-side.
     }
@@ -144,6 +227,208 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
   useEffect(() => {
     void refreshApplicationState();
   }, [refreshApplicationState]);
+
+  const loadApplyData = useCallback(async () => {
+    setResumesLoading(true);
+    setProfileLoading(true);
+    setResumeError('');
+    setApplyError('');
+
+    const token = await authToken();
+    if (!token) {
+      setResumesLoading(false);
+      setProfileLoading(false);
+      setApplyError('Your sign-in session could not be verified. Please sign in again.');
+      return;
+    }
+
+    try {
+      const [resumeResponse, profileResponse] = await Promise.all([
+        fetch('/api/candidate/resumes', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        }),
+        fetch('/api/users/me', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        }),
+      ]);
+
+      if (resumeResponse.ok) {
+        const data = (await resumeResponse.json().catch(() => null)) as {
+          resumes?: CandidateResume[];
+        } | null;
+        const list = data?.resumes ?? [];
+        setResumes(list);
+        setSelectedResumeId((current) => {
+          if (current && list.some((resume) => resume.id === current)) return current;
+          return (list.find((resume) => resume.isDefault) ?? list[0])?.id ?? '';
+        });
+      } else {
+        setResumeError('Your CV library could not be loaded. Upload a CV to continue.');
+      }
+
+      if (profileResponse.ok) {
+        const data = (await profileResponse.json().catch(() => null)) as {
+          user?: {
+            name?: string | null;
+            email?: string | null;
+            professionalTitle?: string | null;
+            profileData?: unknown;
+          };
+        } | null;
+        const user = data?.user;
+        const profileData =
+          user?.profileData !== null && typeof user?.profileData === 'object'
+            ? (user.profileData as Record<string, unknown>)
+            : {};
+        setApplyProfile({
+          name: user?.name ?? '',
+          email: user?.email ?? '',
+          headline: user?.professionalTitle ?? '',
+          bio: typeof profileData.bio === 'string' ? profileData.bio : '',
+          location: typeof profileData.location === 'string' ? profileData.location : '',
+          skills: Array.isArray(profileData.skills)
+            ? profileData.skills.filter((skill): skill is string => typeof skill === 'string').slice(0, 8)
+            : [],
+        });
+      }
+    } catch {
+      setResumeError('Your application details could not be loaded. Please try again.');
+    } finally {
+      setResumesLoading(false);
+      setProfileLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isDialogOpen) void loadApplyData();
+  }, [isDialogOpen, loadApplyData]);
+
+  const handleCvSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = event.target.files?.[0];
+    event.target.value = '';
+    if (!selected) return;
+
+    const file = inferCvType(selected);
+    if (!/\.(pdf|docx?)$/i.test(file.name)) {
+      setResumeError('Choose a PDF, DOC, or DOCX file.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setResumeError('CV files must be 10 MB or smaller.');
+      return;
+    }
+
+    setIsUploadingCv(true);
+    setResumeError('');
+    try {
+      const token = await authToken();
+      if (!token) throw new Error('Your sign-in session could not be verified. Please sign in again.');
+
+      const formData = new FormData();
+      formData.append('file', file);
+      const uploadResponse = await fetch('/api/neon/storage', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      const uploadResult = (await uploadResponse.json().catch(() => null)) as
+        | { key?: string; error?: string }
+        | null;
+      if (!uploadResponse.ok || !uploadResult?.key) {
+        throw new Error(uploadResult?.error ?? 'Could not upload the CV.');
+      }
+
+      const response = await fetch('/api/candidate/resumes', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          key: uploadResult.key,
+          name: file.name,
+          contentType: file.type,
+          size: file.size,
+          isDefault: resumes.length === 0,
+        }),
+      });
+      const result = (await response.json().catch(() => null)) as {
+        resume?: CandidateResume;
+        error?: string;
+      } | null;
+      if (!response.ok || !result?.resume) {
+        throw new Error(result?.error ?? 'Could not save the CV.');
+      }
+
+      setResumes((current) => [...current, result.resume as CandidateResume]);
+      setSelectedResumeId(result.resume.id);
+      toast({
+        title: 'CV added',
+        description: `${file.name} is ready to attach to this application.`,
+        variant: 'vibrant',
+      });
+    } catch (error) {
+      setResumeError(error instanceof Error ? error.message : 'Could not upload the CV.');
+    } finally {
+      setIsUploadingCv(false);
+    }
+  };
+
+  const handleContact = async (channel: 'email' | 'whatsapp') => {
+    if (!job || contactBusy) return;
+    if (isUserLoading) return;
+    if (!user) {
+      toast({
+        title: 'Sign in required',
+        description: 'Sign in to contact this employer.',
+        variant: 'destructive',
+      });
+      router.push(`/login?next=${encodeURIComponent(`/jobs/${id}`)}`);
+      return;
+    }
+    if (isEmployerRole(role) || role === 'admin') {
+      toast({
+        title: 'Candidate account required',
+        description: 'Employer and admin accounts cannot contact employers as candidates.',
+      });
+      return;
+    }
+
+    setContactBusy(channel);
+    setContactError('');
+    try {
+      const token = await authToken();
+      if (!token) throw new Error('Your session expired. Sign in again to continue.');
+
+      const response = await fetch('/api/job-inquiries', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ jobId: job.id, channel }),
+      });
+      const data = (await response.json().catch(() => null)) as {
+        deepLink?: string;
+        error?: string;
+      } | null;
+      if (!response.ok || !data?.deepLink) {
+        throw new Error(data?.error ?? 'Could not start this conversation.');
+      }
+
+      toast({
+        title: channel === 'email' ? 'Opening your email app' : 'Opening WhatsApp',
+        description: `Your inquiry was shared with ${job.company.name}.`,
+      });
+      window.location.assign(data.deepLink);
+    } catch (error) {
+      setContactError(error instanceof Error ? error.message : 'Please try again.');
+    } finally {
+      setContactBusy('');
+    }
+  };
 
   // "More from this company" rail. Best-effort: a failure here must never
   // block the listing itself from rendering.
@@ -183,7 +468,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
       router.push(`/login?next=${encodeURIComponent(`/jobs/${id}`)}`);
       return;
     }
-    if (isEmployerRole(role)) {
+    if (isEmployerRole(role) || role === 'admin') {
       toast({
         title: 'Job seeker account required',
         description: 'Employer accounts cannot apply to jobs. Taking you to your dashboard.',
@@ -191,11 +476,19 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
       router.push(homePathForRole(role));
       return;
     }
+    setApplyStep(1);
+    setApplyError('');
+    setResumeError('');
     setIsDialogOpen(true);
   };
 
   const handleApply = async () => {
     if (!job || isSubmitting) return;
+    if (!selectedResumeId) {
+      setApplyStep(2);
+      setApplyError('Choose or upload a CV before applying.');
+      return;
+    }
     setApplyError('');
     setIsSubmitting(true);
 
@@ -219,12 +512,32 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ jobId: job.id, coverLetter }),
+        body: JSON.stringify({
+          jobId: job.id,
+          resumeId: selectedResumeId,
+          coverLetter,
+        }),
       });
+
+      const data = (await response.json().catch(() => null)) as {
+        error?: string;
+        code?: string;
+        applicationId?: string;
+        item?: { id: string; status: string };
+        snapshot?: { resumeName?: string };
+      } | null;
 
       if (response.status === 409) {
         setIsApplied(true);
         setIsDialogOpen(false);
+        const applicationId = data?.applicationId ?? data?.item?.id;
+        if (applicationId) {
+          setExistingApplication({
+            id: applicationId,
+            status: data?.item?.status ?? 'APPLIED',
+            resumeName: data?.snapshot?.resumeName ?? null,
+          });
+        }
         toast({
           title: 'Already applied',
           description: 'You already have an application for this role.',
@@ -244,10 +557,24 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
       }
 
       if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as { error?: string } | null;
+        if (data?.code === 'RESUME_REQUIRED') {
+          setApplyStep(2);
+          setResumeError(data.error ?? 'Add a CV before applying.');
+          return;
+        }
         throw new Error(data?.error ?? 'Could not submit your application.');
       }
 
+      const resumeName =
+        data?.snapshot?.resumeName ??
+        resumes.find((resume) => resume.id === selectedResumeId)?.name ??
+        '';
+      setAppliedResumeName(resumeName);
+      setExistingApplication(
+        data?.item
+          ? { id: data.item.id, status: data.item.status, resumeName }
+          : null,
+      );
       setIsApplied(true);
       setIsDialogOpen(false);
       setCoverLetter('');
@@ -435,15 +762,25 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                 ) : isApplied ? (
                   // Post-submit confirmation: tell the applicant exactly what happens next.
                   <div className="space-y-3 text-sm">
-                    <div className="flex items-center gap-2 font-semibold text-foreground">
+                    <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
                       <CheckCircle2 className="h-5 w-5 text-primary" aria-hidden="true" />
                       Application submitted
+                      <Badge variant="info">{friendlyStatus(existingApplication?.status ?? 'APPLIED')}</Badge>
                     </div>
                     <p className="text-muted-foreground">
                       Thanks for applying to {job.title} at {job.company.name}.
                     </p>
+                    {appliedResumeName && (
+                      <p className="flex items-start gap-2 rounded-lg bg-secondary/60 p-3 text-muted-foreground">
+                        <FileText className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>
+                          CV submitted: <span className="font-medium text-foreground">{appliedResumeName}</span>
+                        </span>
+                      </p>
+                    )}
                     <p className="text-muted-foreground">
-                      The employer can now review your application. Track its status from your dashboard.
+                      Your profile and CV were saved with this application, so later edits will not
+                      change what the employer received.
                     </p>
                     <Button asChild variant="outline" className="w-full">
                       <Link href="/dashboard/applications">View my applications</Link>
@@ -451,7 +788,16 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                   </div>
                 ) : (
                   <>
-                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                    <Dialog
+                      open={isDialogOpen}
+                      onOpenChange={(open) => {
+                        setIsDialogOpen(open);
+                        if (!open) {
+                          setApplyError('');
+                          setResumeError('');
+                        }
+                      }}
+                    >
                       <Button
                         disabled={isApplied || isUserLoading}
                         variant="secondary"
@@ -461,53 +807,317 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                       >
                         {isApplied ? 'Applied' : 'Apply Now'}
                       </Button>
-                      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+                      <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-xl">
                         <DialogHeader>
                           <DialogTitle>Apply to {job.title}</DialogTitle>
                           <DialogDescription>
-                            Your profile will be submitted to {job.company.name}. You can add an
-                            optional cover letter below.
+                            Review your profile, choose a CV, then add an optional cover letter.
                           </DialogDescription>
                         </DialogHeader>
+
+                        <ol className="flex items-center gap-2 pt-2 text-xs" aria-label="Application steps">
+                          {(['Profile', 'CV', 'Cover letter'] as const).map((label, index) => {
+                            const number = (index + 1) as 1 | 2 | 3;
+                            const isActive = applyStep === number;
+                            const isDone = applyStep > number;
+                            return (
+                              <li key={label} className="flex flex-1 items-center gap-2">
+                                <span
+                                  className={cn(
+                                    'flex h-7 w-7 shrink-0 items-center justify-center rounded-[6%] border text-xs font-semibold',
+                                    isActive && 'border-primary bg-primary text-primary-foreground',
+                                    isDone && 'border-primary/40 bg-primary/10 text-primary',
+                                    !isActive && !isDone && 'border-border text-muted-foreground',
+                                  )}
+                                  aria-current={isActive ? 'step' : undefined}
+                                >
+                                  {isDone ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : number}
+                                </span>
+                                <span
+                                  className={cn(
+                                    'hidden truncate sm:inline',
+                                    isActive ? 'font-semibold text-foreground' : 'text-muted-foreground',
+                                  )}
+                                >
+                                  {label}
+                                </span>
+                                {index < 2 && <span className="h-px flex-1 bg-border" aria-hidden="true" />}
+                              </li>
+                            );
+                          })}
+                        </ol>
+
                         <div className="grid gap-4 py-4">
-                          <div className="grid w-full gap-2">
-                            <Label htmlFor="cover-letter">Cover Letter (Optional)</Label>
-                            <Textarea
-                              id="cover-letter"
-                              placeholder="Briefly explain why you're a great fit for this role..."
-                              rows={8}
-                              maxLength={8000}
-                              value={coverLetter}
-                              aria-invalid={Boolean(applyError)}
-                              aria-describedby={applyError ? 'apply-error' : undefined}
-                              onChange={(e) => { setCoverLetter(e.target.value); setApplyError(''); }}
-                            />
-                            <p className="text-right text-xs text-muted-foreground" aria-live="polite">
-                              {coverLetter.length}/8000 characters
-                            </p>
-                          </div>
+                          {applyStep === 1 && (
+                            <div className="space-y-3">
+                              {profileLoading ? (
+                                <div className="flex items-center gap-2 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                  Loading your profile…
+                                </div>
+                              ) : applyProfile ? (
+                                <div className="rounded-lg border bg-secondary/40 p-4">
+                                  <div className="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                      <p className="font-semibold text-foreground">{applyProfile.name || 'Your profile'}</p>
+                                      {applyProfile.headline && (
+                                        <p className="text-sm text-muted-foreground">{applyProfile.headline}</p>
+                                      )}
+                                    </div>
+                                    <Button asChild variant="ghost" size="sm">
+                                      <Link href="/dashboard/profile">Edit profile</Link>
+                                    </Button>
+                                  </div>
+                                  <div className="mt-3 space-y-1 text-sm text-muted-foreground">
+                                    {applyProfile.email && <p>{applyProfile.email}</p>}
+                                    {applyProfile.location && <p>{applyProfile.location}</p>}
+                                  </div>
+                                  {applyProfile.bio && (
+                                    <p className="mt-3 line-clamp-3 text-sm text-muted-foreground">{applyProfile.bio}</p>
+                                  )}
+                                  {applyProfile.skills.length > 0 && (
+                                    <div className="mt-3 flex flex-wrap gap-1.5">
+                                      {applyProfile.skills.map((skill) => (
+                                        <Badge key={skill} variant="secondary" className="text-[11px]">
+                                          {skill}
+                                        </Badge>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                                  Your profile could not be loaded. You can still apply, but please{' '}
+                                  <Link href="/dashboard/profile" className="font-medium text-primary underline-offset-4 hover:underline">
+                                    review your profile
+                                  </Link>{' '}
+                                  first.
+                                </div>
+                              )}
+                              <p className="text-xs text-muted-foreground">
+                                The employer receives a snapshot of this profile with your application.
+                              </p>
+                            </div>
+                          )}
+
+                          {applyStep === 2 && (
+                            <div className="space-y-3">
+                              <input
+                                ref={cvInputRef}
+                                type="file"
+                                accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                className="sr-only"
+                                aria-label="Upload a CV"
+                                onChange={(event) => void handleCvSelected(event)}
+                              />
+                              {resumesLoading ? (
+                                <div className="flex items-center gap-2 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                  Loading your CVs…
+                                </div>
+                              ) : resumes.length > 0 ? (
+                                <div className="space-y-2">
+                                  {resumes.map((resume) => {
+                                    const selected = selectedResumeId === resume.id;
+                                    return (
+                                      <label
+                                        key={resume.id}
+                                        className={cn(
+                                          'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors',
+                                          selected ? 'border-primary bg-primary/5' : 'hover:bg-secondary/50',
+                                        )}
+                                      >
+                                        <input
+                                          type="radio"
+                                          name="application-cv"
+                                          className="mt-1 h-4 w-4 accent-primary"
+                                          checked={selected}
+                                          onChange={() => setSelectedResumeId(resume.id)}
+                                        />
+                                        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                                        <span className="min-w-0 flex-1">
+                                          <span className="flex flex-wrap items-center gap-2">
+                                            <span className="truncate text-sm font-medium">{resume.name}</span>
+                                            {resume.isDefault && (
+                                              <Badge variant="info" className="gap-1 text-[10px]">
+                                                <Star className="h-2.5 w-2.5 fill-current" aria-hidden="true" /> Default
+                                              </Badge>
+                                            )}
+                                          </span>
+                                          <span className="mt-0.5 block text-xs text-muted-foreground">
+                                            {formatCvSize(resume.size)}
+                                            {formatCvDate(resume.uploadedAt) ? ` · ${formatCvDate(resume.uploadedAt)}` : ''}
+                                          </span>
+                                        </span>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              ) : (
+                                <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                                  You need a CV before applying. Upload one below, or manage your CV library
+                                  from your{' '}
+                                  <Link href="/dashboard/profile" className="font-medium text-primary underline-offset-4 hover:underline">
+                                    profile
+                                  </Link>
+                                  .
+                                </div>
+                              )}
+
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className="w-full"
+                                onClick={() => cvInputRef.current?.click()}
+                                disabled={isUploadingCv}
+                              >
+                                {isUploadingCv ? (
+                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
+                                )}
+                                {isUploadingCv ? 'Uploading…' : 'Upload a new CV'}
+                              </Button>
+                              {resumeError && (
+                                <p role="alert" className="text-sm text-destructive">{resumeError}</p>
+                              )}
+                            </div>
+                          )}
+
+                          {applyStep === 3 && (
+                            <div className="space-y-4">
+                              <div className="flex items-start gap-2 rounded-lg bg-secondary/60 p-3 text-sm">
+                                <FileText className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                                <div>
+                                  <p className="font-medium text-foreground">
+                                    You&apos;ll apply with:{' '}
+                                    {resumes.find((resume) => resume.id === selectedResumeId)?.name ?? 'your selected CV'}
+                                  </p>
+                                  <p className="mt-1 text-xs text-muted-foreground">
+                                    Your profile and this CV are saved as a snapshot with the application.
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="grid w-full gap-2">
+                                <Label htmlFor="cover-letter">Cover Letter (Optional)</Label>
+                                <Textarea
+                                  id="cover-letter"
+                                  placeholder="Briefly explain why you're a great fit for this role..."
+                                  rows={7}
+                                  maxLength={8000}
+                                  value={coverLetter}
+                                  aria-invalid={Boolean(applyError)}
+                                  aria-describedby={applyError ? 'apply-error' : undefined}
+                                  onChange={(e) => { setCoverLetter(e.target.value); setApplyError(''); }}
+                                />
+                                <p className="text-right text-xs text-muted-foreground" aria-live="polite">
+                                  {coverLetter.length}/8000 characters
+                                </p>
+                              </div>
+                            </div>
+                          )}
+
                           <FormError id="apply-error">{applyError}</FormError>
                         </div>
-                        <DialogFooter>
+
+                        <DialogFooter className="flex-col gap-2 sm:flex-row">
                           <DialogClose asChild>
                             <Button type="button" variant="outline">
                               Cancel
                             </Button>
                           </DialogClose>
-                          <Button type="button" onClick={handleApply} disabled={isSubmitting}>
-                            <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-                            {isSubmitting ? 'Submitting…' : 'Submit Application'}
-                          </Button>
+                          {applyStep > 1 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              onClick={() => setApplyStep((step) => (step === 3 ? 2 : 1))}
+                              disabled={isSubmitting}
+                            >
+                              <ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" /> Back
+                            </Button>
+                          )}
+                          {applyStep < 3 ? (
+                            <Button
+                              type="button"
+                              onClick={() => setApplyStep((step) => (step === 1 ? 2 : 3))}
+                              disabled={applyStep === 2 && !selectedResumeId}
+                            >
+                              Continue <ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" />
+                            </Button>
+                          ) : (
+                            <Button
+                              type="button"
+                              onClick={handleApply}
+                              disabled={isSubmitting || !selectedResumeId}
+                            >
+                              <Send className="mr-2 h-4 w-4" aria-hidden="true" />
+                              {isSubmitting ? 'Submitting…' : 'Submit Application'}
+                            </Button>
+                          )}
                         </DialogFooter>
                       </DialogContent>
                     </Dialog>
-                    <p className="text-xs text-center text-muted-foreground mt-2">
-                      Your profile will be shared with {job.company.name}.
+                    <p className="mt-2 text-center text-xs text-muted-foreground">
+                      Your profile and chosen CV will be shared with {job.company.name}.
                     </p>
                   </>
                 )}
               </CardContent>
             </Card>
+
+            {!isDemoListing && !isEmployerRole(role) && role !== 'admin' && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Contact {job.company.name}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Button
+                    type="button"
+                    className="h-11 w-full rounded-[6%]"
+                    onClick={() => void handleContact('email')}
+                    disabled={!job.company.contactEmail || contactBusy === 'email'}
+                  >
+                    {contactBusy === 'email' ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <GmailIcon className="mr-2 h-4 w-4" aria-hidden="true" />
+                    )}
+                    Email us
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 w-full rounded-[6%] border-whatsapp/40 bg-whatsapp/5 text-whatsapp hover:bg-whatsapp/10"
+                    onClick={() => void handleContact('whatsapp')}
+                    disabled={!job.company.whatsappNumber || contactBusy === 'whatsapp'}
+                  >
+                    {contactBusy === 'whatsapp' ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <WhatsAppIcon className="mr-2 h-4 w-4" aria-hidden="true" />
+                    )}
+                    Send WhatsApp message
+                  </Button>
+                  <Button asChild variant="ghost" className="h-11 w-full rounded-[6%]">
+                    <Link href={`/companies/${job.company.id}`}>
+                      <Building2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                      See openings
+                      <ExternalLink className="ml-2 h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    Email and WhatsApp clicks are logged for {job.company.name} and Chapel Hill admin
+                    before your app opens.
+                  </p>
+                  {!job.company.contactEmail && !job.company.whatsappNumber && (
+                    <p className="text-xs text-muted-foreground">
+                      This employer has not added contact details yet.
+                    </p>
+                  )}
+                  <FormError id="contact-error">{contactError}</FormError>
+                </CardContent>
+              </Card>
+            )}
 
             <Card>
               <CardContent className="p-6">
@@ -606,7 +1216,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
               <p className="truncate text-sm font-semibold text-foreground">{job.title}</p>
               <p className="truncate text-xs text-muted-foreground">{job.salaryRange}</p>
             </div>
-            <Button onClick={() => setIsDialogOpen(true)} className="shrink-0">
+            <Button onClick={handleApplyClick} className="shrink-0">
               Apply Now
             </Button>
           </div>
