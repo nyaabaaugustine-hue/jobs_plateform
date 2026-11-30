@@ -134,8 +134,7 @@ function DashboardNav({
             <p className="text-sm font-semibold">{user?.name ?? 'My account'}</p>
             <p className="text-xs text-muted-foreground">{user?.email ?? ''}</p>
           </div>
-          <ThemeToggle />
-          <SignOutButton />
+
         </div>
       </SidebarFooter>
     </Sidebar>
@@ -160,7 +159,7 @@ export default function DashboardShell({
         <DashboardNav user={user} role={role} roles={roles} />
         <SidebarInset>
             <DashboardTopBar user={user} />
-<DashboardHeader />
+
             <div className="mx-auto w-full max-w-[1400px] flex-1 bg-secondary/50 p-4 pb-20 sm:p-6 md:pb-8 lg:p-8">
                 <Breadcrumbs />
                 {children}

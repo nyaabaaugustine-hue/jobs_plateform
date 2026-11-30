@@ -146,8 +146,7 @@ function AdminNav({
             <p className="text-sm font-semibold">{user?.name ?? 'Admin User'}</p>
             <p className="text-xs text-muted-foreground">{user?.email ?? user?.label ?? 'Administrator'}</p>
           </div>
-          <ThemeToggle />
-          <SignOutButton />
+
         </div>
       </SidebarFooter>
     </Sidebar>
@@ -171,7 +170,7 @@ export default function AdminShell({
         <AdminNav user={user} role={role} roles={roles} />
         <SidebarInset>
              <DashboardTopBar user={user} />
-<DashboardHeader />
+
              <div
                role="status"
                aria-label="Admin mode active"
