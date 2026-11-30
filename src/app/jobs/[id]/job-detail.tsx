@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -8,13 +8,15 @@ import { findLegacyDemoJob } from '@/lib/legacy-demo-jobs';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, Briefcase, CheckCircle2, Clock, Wallet, MapPin, Zap, Send, ExternalLink, Building2, FileText, ChevronLeft, ChevronRight, Loader2, Star, Upload } from 'lucide-react';
 import { GmailIcon, WhatsAppIcon } from '@/components/brand-icons';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import type { Job } from '@/lib/types';
+import { calculateJobMatch, type JobMatchResult } from '@/lib/job-match';
 import {
   Dialog,
   DialogContent,
@@ -145,6 +147,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
   const [contactError, setContactError] = useState('');
   const [backHref, setBackHref] = useState('/jobs');
   const [relatedJobs, setRelatedJobs] = useState<Job[]>([]);
+  const [candidateSkills, setCandidateSkills] = useState<string[]>([]);
   const cvInputRef = React.useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -227,6 +230,52 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
   useEffect(() => {
     void refreshApplicationState();
   }, [refreshApplicationState]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadCandidateSkills() {
+      const token = await authToken();
+      if (!token) {
+        if (!cancelled) setCandidateSkills([]);
+        return;
+      }
+      try {
+        const response = await fetch('/api/users/me', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        if (!response.ok) {
+          if (!cancelled) setCandidateSkills([]);
+          return;
+        }
+        const data = (await response.json().catch(() => null)) as {
+          user?: { profileData?: unknown } | null;
+        } | null;
+        const profileData =
+          data?.user?.profileData && typeof data.user.profileData === 'object'
+            ? (data.user.profileData as Record<string, unknown>)
+            : {};
+        const skills = Array.isArray(profileData.skills)
+          ? (profileData.skills as unknown[]).filter((skill): skill is string => typeof skill === 'string')
+          : [];
+        if (!cancelled) {
+          setCandidateSkills(skills.map((skill) => skill.trim()).filter(Boolean));
+        }
+      } catch {
+        if (!cancelled) setCandidateSkills([]);
+      }
+    }
+    if (job && role === 'jobSeeker') void loadCandidateSkills();
+    return () => {
+      cancelled = true;
+    };
+  }, [job, user?.id, role]);
+
+  const jobMatch: JobMatchResult | null = useMemo(
+    () => (job ? calculateJobMatch(candidateSkills, job.skills ?? []) : null),
+    [job, candidateSkills]
+  );
+  const showJobMatch = Boolean(job) && role === 'jobSeeker' && jobMatch !== null;
 
   const loadApplyData = useCallback(async () => {
     setResumesLoading(true);
@@ -713,6 +762,38 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
           </div>
 
           <div className="space-y-6 lg:sticky lg:top-24 self-start">
+            {showJobMatch && jobMatch && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Your Profile Match</CardTitle>
+                  <CardDescription>Based on skill overlap with this role&apos;s requirements.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-3xl font-bold text-primary">{jobMatch.score}%</span>
+                    <span className="text-xs font-medium text-muted-foreground">skill overlap</span>
+                  </div>
+                  <Progress value={jobMatch.score} className="h-2" />
+                  <div className="space-y-1 text-sm">
+                    {jobMatch.matchedSkills.length > 0 && (
+                      <p className="text-muted-foreground">
+                        <span className="font-semibold text-foreground">Matched skills:</span>{' '}
+                        {jobMatch.matchedSkills.join(', ')}
+                      </p>
+                    )}
+                    {jobMatch.missingSkills.length > 0 && (
+                      <p className="text-muted-foreground">
+                        <span className="font-semibold text-foreground">Skill gaps:</span>{' '}
+                        {jobMatch.missingSkills.join(', ')}
+                      </p>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Estimated from the skills listed in this role. It is not a guarantee of suitability.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
             <Card>
               <CardHeader>
                 <CardTitle>Job Overview</CardTitle>
