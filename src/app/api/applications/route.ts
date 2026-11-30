@@ -6,6 +6,7 @@ import { isUuid } from '@/lib/ids';
 import { isJobExpired, isPgUniqueViolation } from '@/lib/query-utils';
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit';
 import { resolveCompanyScope } from '@/lib/tenant';
+import { sendSlackApplicationEvent } from '@/lib/slack';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -209,6 +210,16 @@ export async function POST(request: Request) {
         ],
       })
       .returning();
+
+    // Send Slack notification (fire-and-forget, don't block response)
+    void sendSlackApplicationEvent({
+      event: 'submitted',
+      applicantName: context.user.name,
+      jobTitle: 'Job Application',
+      companyName: 'Chapel Hill',
+      applicationId: created.id,
+      resumeName: resume.name,
+    }).catch((err) => console.error('[slack] Application notification failed:', err));
 
     return NextResponse.json(
       {

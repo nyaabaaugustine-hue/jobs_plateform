@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Globe, Briefcase, Users, Shield, KeyRound, Bell, Save, MessageCircle, Mail, Loader2 } from 'lucide-react';
+import { Globe, Briefcase, Users, Shield, KeyRound, Bell, Save, MessageCircle, Mail, Loader2, Slack } from 'lucide-react';
 import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -294,6 +294,12 @@ export default function AdminSettingsPage() {
                               <Label htmlFor="stripe-key">Stripe API Key</Label>
                               <Input id="stripe-key" type="password" placeholder="••••••••••••••••••••" />
                               <p className="text-xs text-muted-foreground">Used for processing payments for job postings and subscriptions.</p>
+                           <Separator />
+                           <div className="rounded-lg border p-4">
+                               <Label className="flex items-center gap-2"><Slack className="h-4 w-4" /> Slack Integration</Label>
+                               <p className="text-xs text-muted-foreground mt-1">Send real-time alerts to Slack. Configure SLACK_WEBHOOK_URL in .env.local first.</p>
+                               <Button type="button" size="sm" variant="outline" className="mt-3" onClick={async () => { try { const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> }; const token = await resolveNeonJwt(client); if (!token) throw new Error('Your sign-in session could not be verified.'); const response = await fetch('/api/admin/slack-test', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }); const data = (await response.json().catch(() => null)) as { error?: string; message?: string } | null; if (!response.ok) throw new Error(data?.error ?? 'Could not send test alert.'); toast({ title: 'Test alert sent', description: 'Check your Slack channel for the message.', variant: 'vibrant' }); } catch (error) { toast({ title: 'Test alert failed', description: error instanceof Error ? error.message : 'Could not send test alert.', variant: 'destructive' }); } }}><Slack className="mr-2 h-4 w-4" /> Send test alert</Button>
+                           </div>
                           </div>
                       </CardContent>
                   </Card>
