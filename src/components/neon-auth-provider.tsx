@@ -42,7 +42,7 @@ interface NeonAuthContextValue {
   requestPasswordReset: (email: string) => Promise<{ error: Error | null }>;
   resetPassword: (token: string, newPassword: string) => Promise<{ error: Error | null }>;
   sendVerificationEmail: (email: string) => Promise<{ error: Error | null }>;
-  verifyEmail: (token: string) => Promise<{ error: Error | null }>;
+  verifyEmail: (code: string, email?: string) => Promise<{ error: Error | null }>;
 }
 
 const NeonAuthContext = createContext<NeonAuthContextValue | undefined>(undefined);
@@ -280,7 +280,7 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
   const sendVerificationEmail = useCallback(async (email: string): Promise<{ error: Error | null }> => {
     try {
       const authClient = (await getAuthClient()) as any;
-      const { error } = (await authClient.sendVerificationEmail({ email, callbackURL: `${window.location.origin}/verify-email` })) as unknown as {
+      const { error } = (await authClient.emailOtp.sendVerificationOtp({ email, type: 'email-verification' })) as unknown as {
         error: unknown;
       };
       if (error) {
@@ -292,18 +292,18 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const verifyEmail = useCallback(async (token: string): Promise<{ error: Error | null }> => {
+  const verifyEmail = useCallback(async (code: string, email?: string): Promise<{ error: Error | null }> => {
     try {
       const authClient = (await getAuthClient()) as any;
-      // Better Auth verifyEmail is a GET endpoint at /verify-email?token=xxx
-      // The client method may use query params differently
-      const res = await fetch(`${neonAuthBaseUrl}/verify-email?token=${encodeURIComponent(token)}`, {
-        method: 'GET',
-        credentials: 'include',
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => null) as { error?: string; message?: string } | null;
-        return { error: new Error(data?.error || data?.message || 'Verification failed.') };
+      // Better Auth email OTP verification
+      const { error } = (await authClient.emailOtp.verifyEmail({
+        email: email || '',
+        otp: code,
+      })) as unknown as {
+        error: unknown;
+      };
+      if (error) {
+        return { error: explainAuthError(error, 'Could not verify email.') };
       }
       return { error: null };
     } catch (e) {
