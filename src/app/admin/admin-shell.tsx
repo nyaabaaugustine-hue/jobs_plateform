@@ -36,13 +36,10 @@ import {
 import Logo from '@/components/shared/logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import DashboardHeader from '@/components/shared/dashboard-header';
 import { DashboardTopBar } from '@/components/shared/dashboard-top-bar';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { RoleSwitcher } from '@/components/shared/role-switcher';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 import { MobileBottomNav } from '@/components/shared/mobile-bottom-nav';
-import { SignOutButton } from '@/components/shared/sign-out-button';
 import type { UserRole } from '@/lib/types';
 
 type ShellUser = { name?: string | null; email?: string | null; label?: string };
