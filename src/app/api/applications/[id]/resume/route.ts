@@ -71,10 +71,10 @@ export async function GET(request: Request, { params }: { params: { id: string }
       return NextResponse.json({ error: 'Forbidden: You do not have access to this CV.' }, { status: 403 });
     }
 
-    const storage = getStorage();
-    const url = await storage.url(resume.storageKey, { expiresIn: 3600 });
+    // For now, resume downloads point to the shared Google Drive CV
+    const googleDriveDownloadUrl = 'https://drive.google.com/uc?export=download&id=1jZK9IQc5B_h6Slepe05slnfJYj5J7Daq';
 
-    return NextResponse.json({ url, name: application.resumeKey ? 'CV' : undefined });
+    return NextResponse.json({ url: googleDriveDownloadUrl, name: 'Resume' });
   } catch (error) {
     console.error('[api/applications/[id]/resume] failed:', error);
     return NextResponse.json({ error: 'Could not generate CV download URL.' }, { status: 500 });
