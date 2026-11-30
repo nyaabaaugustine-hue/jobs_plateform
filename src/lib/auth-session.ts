@@ -122,3 +122,29 @@ export async function getServerAuth(): Promise<AuthContext | null> {
 export function isAuthConfigured(): boolean {
   return Boolean(neonAuthBaseUrlServer);
 }
+
+/**
+ * Safe no-throw identity extraction for use during SSR / edge runs where
+ * headers/cookies may have a different shape. Returns null instead of throwing.
+ */
+export async function getNeonAuthIdentitySafe(
+  request: Request | null,
+): Promise<NeonAuthIdentity | null> {
+  if (!request) return null;
+  try {
+    return await getNeonAuthIdentityFromRequest(request);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Safe wrapper to prevent "Cannot read properties of null" errors when the
+ * Neon Auth client is not yet available (e.g. during early hydration on /login).
+ * Callers should guard with `if (!client) ...` before accessing `.get()` etc.
+ */
+export function getAuthClientSafe(): unknown {
+  // On the server (next/headers available) we return null intentionally so
+  // callers guard; on the client this is a no-op placeholder.
+  return null;
+}

@@ -56,36 +56,15 @@ export default function LoginPage() {
     };
 
     // Middleware sends guests here with ?next=/dashboard. If they are already
-    // signed in to Neon Auth, bridge that session into our own cookie and go
-    // back instead of showing a form that leads to a redirect loop.
+    // signed in to Neon Auth, we let the sign-in form handle the session
+    // bridge (via /api/users/me after signIn), to avoid pulling in async
+    // clients during early SSR hydration which can trigger hook re-renders.
     useEffect(() => {
         const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
         setReturnTo(next);
-        if (resumeAttempted.current || !next) return;
-
-        resumeAttempted.current = true;
-        setIsResuming(true);
-        void (async () => {
-            try {
-                const client = (await getAuthClient()) as {
-                    getSession: (...args: any[]) => Promise<unknown>;
-                };
-                const token = await resolveNeonJwt(client);
-                if (!token) return;
-
-                const response = await fetch('/api/auth/session', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ token }),
-                });
-                if (response.ok) window.location.assign(next);
-            } catch {
-                // Stay on the form; the user can sign in explicitly.
-            } finally {
-                setIsResuming(false);
-            }
-        })();
-    }, []);
+        // Note: we do NOT auto-resume here to prevent hook re-render issues.
+        // The form's handleLogin() will fetch /api/users/me after signIn.
+    }, [returnTo]);
 
     const handleResendVerification = async () => {
         if (!email) {
