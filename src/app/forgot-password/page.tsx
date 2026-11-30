@@ -52,12 +52,12 @@ export default function ForgotPasswordPage() {
 
             setSubmitted(true);
             toast({
-                title: 'Reset link sent',
-                description: 'Check your inbox for a password reset link.',
+                title: 'Reset code sent',
+                description: 'Check your inbox for a password reset code.',
                 variant: 'vibrant',
             });
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Could not send reset email. Please try again.';
+            const message = err instanceof Error ? err.message : 'Could not send reset code. Please try again.';
             setFormError(message);
             toast({
                 title: 'Reset request failed',
@@ -75,8 +75,8 @@ export default function ForgotPasswordPage() {
         title={submitted ? 'Check your inbox' : 'Reset your password'}
         subtitle={
           submitted
-            ? 'We’ve sent a password reset link to your email. Follow the link to choose a new password.'
-            : 'Enter the email associated with your account and we’ll send you a reset link.'
+            ? 'We’ve sent a password reset code to your email. Enter the code and choose a new password.'
+            : 'Enter the email associated with your account and we’ll send you a reset code.'
         }
         footer={
           <>
@@ -92,8 +92,8 @@ export default function ForgotPasswordPage() {
             <div className="flex items-start gap-3 rounded-lg border border-success-border bg-success-bg p-4">
               <MailCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
               <p role="status" className="text-sm text-foreground">
-                If an account exists for <span className="font-semibold">{email}</span>, a reset link will be
-                sent to your email. Check your inbox (and spam folder) for the reset link.
+                If an account exists for <span className="font-semibold">{email}</span>, a reset code will be
+                sent to your email. Check your inbox (and spam folder) for the reset code.
               </p>
             </div>
             <Button
@@ -104,6 +104,14 @@ export default function ForgotPasswordPage() {
             >
               Use a different email
             </Button>
+            <div className="text-center">
+              <Link
+                href={`/reset-password?email=${encodeURIComponent(email)}`}
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                Enter reset code →
+              </Link>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
@@ -129,7 +137,7 @@ export default function ForgotPasswordPage() {
               <FormError id="forgot-error">{formError}</FormError>
               <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                {isLoading ? 'Sending…' : 'Send reset link'}
+                {isLoading ? 'Sending…' : 'Send reset code'}
               </Button>
             </div>
           </form>

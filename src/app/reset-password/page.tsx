@@ -14,7 +14,8 @@ import { PasswordInput } from '@/components/shared/password-input';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 export default function ResetPasswordPage() {
-    const [token, setToken] = useState('');
+    const [email, setEmail] = useState('');
+    const [code, setCode] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -27,10 +28,10 @@ export default function ResetPasswordPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
 
-    // Auto-fill token from URL query param (Neon Auth sends ?token=xxx)
+    // Auto-fill email from URL query param
     useEffect(() => {
-        const urlToken = searchParams.get('token');
-        if (urlToken) setToken(urlToken);
+        const urlEmail = searchParams.get('email');
+        if (urlEmail) setEmail(urlEmail);
     }, [searchParams]);
 
     const validatePassword = (value: string) => {
@@ -43,6 +44,16 @@ export default function ResetPasswordPage() {
         e.preventDefault();
         setFormError('');
 
+        if (!email) {
+            setFormError('Email is required.');
+            return;
+        }
+
+        if (!code || code.length < 6) {
+            setFormError('Enter the 6-digit reset code from your email.');
+            return;
+        }
+
         const pwError = validatePassword(newPassword);
         if (pwError) {
             setPasswordError(pwError);
@@ -54,15 +65,10 @@ export default function ResetPasswordPage() {
             return;
         }
 
-        if (!token) {
-            setFormError('Reset token is required. Check your email for the reset link.');
-            return;
-        }
-
         setIsLoading(true);
 
         try {
-            const result = await resetPassword(token, newPassword);
+            const result = await resetPassword(code, newPassword, email);
             if (result.error) {
                 setFormError(result.error.message);
                 toast({
@@ -80,7 +86,6 @@ export default function ResetPasswordPage() {
                 variant: 'vibrant',
             });
 
-            // Redirect to login after 2 seconds
             setTimeout(() => {
                 router.push('/login');
             }, 2000);
@@ -104,7 +109,7 @@ export default function ResetPasswordPage() {
         subtitle={
           success
             ? 'Your password has been updated. Redirecting to sign in…'
-            : 'Enter your reset token and choose a new password.'
+            : 'Enter the reset code from your email and choose a new password.'
         }
         footer={
           <>
@@ -128,20 +133,38 @@ export default function ResetPasswordPage() {
           <form onSubmit={handleSubmit}>
             <div className="grid gap-5">
               <div className="grid gap-2">
-                <Label htmlFor="token">Reset token</Label>
+                <Label htmlFor="email">Email address</Label>
                 <Input
-                  id="token"
-                  name="token"
-                  type="text"
-                  placeholder="Paste the token from your email"
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
                   required
-                  value={token}
+                  value={email}
                   aria-invalid={Boolean(formError)}
-                  onChange={e => { setToken(e.target.value); setFormError(''); }}
+                  onChange={e => { setEmail(e.target.value); setFormError(''); }}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="code">6-digit reset code</Label>
+                <Input
+                  id="code"
+                  name="code"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  placeholder="123456"
+                  required
+                  value={code}
+                  aria-invalid={Boolean(formError)}
+                  onChange={e => { setCode(e.target.value.replace(/\D/g, '')); setFormError(''); }}
                   disabled={isLoading}
                 />
                 <p className="text-xs text-muted-foreground">
-                  This token is included in the reset link sent to your email.
+                  Check your inbox for the 6-digit reset code sent by Neon Auth.
                 </p>
               </div>
               <div className="grid gap-2">
@@ -175,7 +198,7 @@ export default function ResetPasswordPage() {
                 />
               </div>
               <FormError id="reset-error">{formError}</FormError>
-              <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={isLoading}>
+              <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={isLoading || !email || code.length < 6}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
                 {isLoading ? 'Resetting…' : 'Reset password'}
               </Button>

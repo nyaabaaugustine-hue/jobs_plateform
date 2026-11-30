@@ -40,7 +40,7 @@ interface NeonAuthContextValue {
   }) => Promise<{ error: Error | null; token: string | null }>;
   signOut: () => Promise<{ error: Error | null }>;
   requestPasswordReset: (email: string) => Promise<{ error: Error | null }>;
-  resetPassword: (token: string, newPassword: string) => Promise<{ error: Error | null }>;
+  resetPassword: (code: string, newPassword: string, email?: string) => Promise<{ error: Error | null }>;
   sendVerificationEmail: (email: string) => Promise<{ error: Error | null }>;
   verifyEmail: (code: string, email?: string) => Promise<{ error: Error | null }>;
 }
@@ -250,26 +250,62 @@ export function NeonAuthProvider({ children }: { children: React.ReactNode }) {
   const requestPasswordReset = useCallback(async (email: string): Promise<{ error: Error | null }> => {
     try {
       const authClient = (await getAuthClient()) as any;
-      const { error } = (await authClient.requestPasswordReset({ email, redirectTo: `${window.location.origin}/reset-password` })) as unknown as {
-        error: unknown;
-      };
-      if (error) {
-        return { error: explainAuthError(error, 'Could not send reset email.') };
+      // Try client method first
+      try {
+        const result = await authClient.emailOtp?.requestPasswordReset?.({ email });
+        if (result?.error) {
+          return { error: explainAuthError(result.error, 'Could not send reset code.') };
+        }
+        if (result && !result.error) {
+          return { error: null };
+        }
+      } catch {
+        // Fall through to direct fetch
+      }
+
+      // Fall back to direct fetch
+      const res = await fetch(`${neonAuthBaseUrl}/email-otp/request-password-reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null) as { error?: string; message?: string } | null;
+        return { error: new Error(data?.error || data?.message || 'Could not send reset code.') };
       }
       return { error: null };
     } catch (e) {
-      return { error: explainAuthError(e, 'Could not send reset email.') };
+      return { error: explainAuthError(e, 'Could not send reset code.') };
     }
   }, []);
 
-  const resetPassword = useCallback(async (token: string, newPassword: string): Promise<{ error: Error | null }> => {
+  const resetPassword = useCallback(async (code: string, newPassword: string, email?: string): Promise<{ error: Error | null }> => {
     try {
       const authClient = (await getAuthClient()) as any;
-      const { error } = (await authClient.resetPassword({ newPassword, token })) as unknown as {
-        error: unknown;
-      };
-      if (error) {
-        return { error: explainAuthError(error, 'Could not reset password.') };
+      // Try client method first
+      try {
+        const result = await authClient.emailOtp?.resetPassword?.({ email: email || '', otp: code, newPassword });
+        if (result?.error) {
+          return { error: explainAuthError(result.error, 'Could not reset password.') };
+        }
+        if (result && !result.error) {
+          return { error: null };
+        }
+      } catch {
+        // Fall through to direct fetch
+      }
+
+      // Fall back to direct fetch
+      const res = await fetch(`${neonAuthBaseUrl}/email-otp/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email: email || '', otp: code, newPassword }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null) as { error?: string; message?: string } | null;
+        return { error: new Error(data?.error || data?.message || 'Could not reset password.') };
       }
       return { error: null };
     } catch (e) {
