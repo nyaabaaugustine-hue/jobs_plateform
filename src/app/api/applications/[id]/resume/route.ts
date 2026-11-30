@@ -1,74 +1,82 @@
-import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
-
-import { applications, companies, db, ensureDb } from '@/db';
-import {
-  authErrorResponse,
-  canManageApplication,
-  requireCapability,
-} from '@/lib/authz';
-import { isUuid } from '@/lib/ids';
 import { getStorage } from '@/lib/neon-storage';
+import { getAuthContext } from '@/lib/authz';
+import { ensureDb, db } from '@/db';
+import { eq } from 'drizzle-orm';
+import { applications, candidateResumes } from '@/db';
+import { isUuid } from '@/lib/ids';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/**
- * Presigns the exact CV submitted with an application.
- *
- * Access requires a hiring-side capability and an ownership/tenant check on the
- * application row itself, so guessing an application id never exposes a CV.
- */
-export async function GET(
-  request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
-    const context = await requireCapability(request, 'applications:read:company');
     if (!isUuid(params.id)) {
       return NextResponse.json({ error: 'A valid application id is required.' }, { status: 400 });
     }
 
+    const context = await getAuthContext(request);
+    if (!context || !context.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     await ensureDb();
-    const [row] = await db
-      .select({ application: applications, employerId: companies.employerId })
+
+    // Look up the application
+    const [application] = await db
+      .select({
+        resumeKey: applications.resumeKey,
+        applicantId: applications.applicantId,
+        companyId: applications.companyId,
+        status: applications.status,
+      })
       .from(applications)
-      .innerJoin(companies, eq(applications.companyId, companies.id))
       .where(eq(applications.id, params.id))
       .limit(1);
 
-    if (!row) return NextResponse.json({ error: 'Application not found.' }, { status: 404 });
-
-    const allowed = canManageApplication(
-      context,
-      {
-        applicantId: row.application.applicantId,
-        companyId: row.application.companyId,
-      },
-      row.employerId,
-    );
-    if (!allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-
-    if (!row.application.resumeKey) {
-      return NextResponse.json(
-        { error: 'No CV was attached to this application.' },
-        { status: 404 },
-      );
+    if (!application) {
+      return NextResponse.json({ error: 'Application not found.' }, { status: 404 });
     }
 
-    const files = getStorage();
-    if (!(await files.exists(row.application.resumeKey))) {
-      return NextResponse.json({ error: 'The submitted CV could not be found.' }, { status: 404 });
+    // Check permissions: admin, company employer, or applicant can access
+    const userHasPermission =
+      context.isAdmin ||
+      application.companyId === context.user.companyId ||
+      application.applicantId === context.user.id;
+
+    if (!userHasPermission) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const url = await files.url(row.application.resumeKey, { expiresIn: 300 });
-    return NextResponse.json({
-      url,
-      name: row.application.resumeName ?? 'Submitted CV',
-    });
+    // Verify the resume exists and belongs to the applicant
+    if (!application.resumeKey) {
+      return NextResponse.json({ error: 'CV not found.' }, { status: 404 });
+    }
+
+    const [resume] = await db
+      .select({
+        userId: candidateResumes.userId,
+        storageKey: candidateResumes.storageKey,
+      })
+      .from(candidateResumes)
+      .where(eq(candidateResumes.storageKey, application.resumeKey))
+      .limit(1);
+
+    if (!resume) {
+      return NextResponse.json({ error: 'CV not found.' }, { status: 404 });
+    }
+
+    // Only the applicant's own CV or admin can access
+    if (resume.userId !== context.user.id && !context.isAdmin) {
+      return NextResponse.json({ error: 'Forbidden: You do not have access to this CV.' }, { status: 403 });
+    }
+
+    const storage = getStorage();
+    const url = await storage.url(resume.storageKey, { expiresIn: 3600 });
+
+    return NextResponse.json({ url, name: application.resumeKey ? 'CV' : undefined });
   } catch (error) {
-    const { status, body } = authErrorResponse(error);
-    if (status === 500) console.error('[api/applications/[id]/resume] failed:', error);
-    return NextResponse.json(body, { status });
+    console.error('[api/applications/[id]/resume] failed:', error);
+    return NextResponse.json({ error: 'Could not generate CV download URL.' }, { status: 500 });
   }
 }

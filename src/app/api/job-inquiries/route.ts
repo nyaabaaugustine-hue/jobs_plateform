@@ -9,6 +9,7 @@ import { isUuid } from '@/lib/ids';
 import { isJobExpired } from '@/lib/query-utils';
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit';
 import { resolveCompanyScope } from '@/lib/tenant';
+import { sendSlackInquiry } from '@/lib/slack';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -201,6 +202,15 @@ export async function POST(request: Request) {
         note: parsed.data.note || null,
       })
       .returning();
+
+    // Send Slack notification (fire-and-forget)
+    void sendSlackInquiry({
+      channel: parsed.data.channel,
+      candidateName: context.user.name,
+      jobTitle: row.title,
+      companyName: row.companyName,
+      note: parsed.data.note,
+    }).catch((err) => console.error('[slack] Inquiry notification failed:', err));
 
     return NextResponse.json(
       {
