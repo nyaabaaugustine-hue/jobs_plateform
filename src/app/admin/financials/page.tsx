@@ -58,27 +58,26 @@ export default function AdminFinancialsPage() {
             <>
                 <KpiCard
                   title="Total Revenue"
-                  value="GH₵12,450"
-                  trend="+15.2% from last month"
+                  value="—"
+                  trend="No billing data yet"
                   icon={<DollarSign />}
                 />
                 <KpiCard
                   title="Monthly Recurring Revenue"
-                  value="GH₵8,500"
-                  trend="+5.8% from last month"
+                  value="—"
+                  trend="No billing data yet"
                   icon={<CreditCard />}
                 />
                 <KpiCard
                   title="Active Subscriptions"
-                  value="125"
-                  trend="+12 since last month"
+                  value="—"
+                  trend="No billing data yet"
                   icon={<Users />}
                 />
                 <KpiCard
                   title="Avg. Revenue Per User"
-                  value="GH₵99.60"
-                  trend="-1.1% from last month"
-                  trendDirection="down"
+                  value="—"
+                  trend="No billing data yet"
                   icon={<Receipt />}
                 />
             </>
