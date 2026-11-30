@@ -5,14 +5,21 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
 import { useState } from 'react';
-import { MailCheck } from 'lucide-react';
+import { MailCheck, Loader2 } from 'lucide-react';
 import { FormError } from '@/components/shared/form-error';
 import { AuthShell } from '@/components/shared/auth-shell';
+import { useNeonAuth } from '@/components/neon-auth-provider';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ForgotPasswordPage() {
     const [email, setEmail] = useState('');
     const [emailError, setEmailError] = useState('');
     const [submitted, setSubmitted] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [formError, setFormError] = useState('');
+
+    const { requestPasswordReset } = useNeonAuth();
+    const { toast } = useToast();
 
     const validateEmail = (value: string) => {
         if (!value.trim()) return 'Email is required.';
@@ -20,14 +27,46 @@ export default function ForgotPasswordPage() {
         return '';
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         const error = validateEmail(email);
         if (error) {
             setEmailError(error);
             return;
         }
-        setSubmitted(true);
+
+        setIsLoading(true);
+        setFormError('');
+
+        try {
+            const result = await requestPasswordReset(email);
+            if (result.error) {
+                setFormError(result.error.message);
+                toast({
+                    title: 'Reset request failed',
+                    description: result.error.message,
+                    variant: 'destructive',
+                });
+                return;
+            }
+
+            setSubmitted(true);
+            toast({
+                title: 'Reset link sent',
+                description: 'Check your inbox for a password reset link.',
+                variant: 'vibrant',
+            });
+        } catch (err) {
+            const message = err instanceof Error ? err.message : 'Could not send reset email. Please try again.';
+            setFormError(message);
+            toast({
+                title: 'Reset request failed',
+                description: message,
+                variant: 'destructive',
+            });
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -36,8 +75,8 @@ export default function ForgotPasswordPage() {
         title={submitted ? 'Check your inbox' : 'Reset your password'}
         subtitle={
           submitted
-            ? 'We\u2019ve noted your request. Follow the link in the email to choose a new password.'
-            : 'Enter the email associated with your account and we\u2019ll send you a reset link.'
+            ? 'We’ve sent a password reset link to your email. Follow the link to choose a new password.'
+            : 'Enter the email associated with your account and we’ll send you a reset link.'
         }
         footer={
           <>
@@ -54,7 +93,7 @@ export default function ForgotPasswordPage() {
               <MailCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
               <p role="status" className="text-sm text-foreground">
                 If an account exists for <span className="font-semibold">{email}</span>, a reset link will be
-                sent once password reset delivery is enabled.
+                sent to your email. Check your inbox (and spam folder) for the reset link.
               </p>
             </div>
             <Button
@@ -79,15 +118,18 @@ export default function ForgotPasswordPage() {
                   placeholder="you@example.com"
                   required
                   value={email}
-                  aria-invalid={Boolean(emailError)}
-                  aria-describedby={emailError ? 'forgot-email-error' : undefined}
+                  aria-invalid={Boolean(emailError || formError)}
+                  aria-describedby={[emailError && 'forgot-email-error', formError && 'forgot-error'].filter(Boolean).join(' ') || undefined}
                   onBlur={() => setEmailError(validateEmail(email))}
-                  onChange={e => { setEmail(e.target.value); setEmailError(''); }}
+                  onChange={e => { setEmail(e.target.value); setEmailError(''); setFormError(''); }}
+                  disabled={isLoading}
                 />
                 <FormError id="forgot-email-error">{emailError}</FormError>
               </div>
-              <Button type="submit" className="h-11 w-full text-sm font-semibold">
-                Send reset link
+              <FormError id="forgot-error">{formError}</FormError>
+              <Button type="submit" className="h-11 w-full text-sm font-semibold" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                {isLoading ? 'Sending…' : 'Send reset link'}
               </Button>
             </div>
           </form>
