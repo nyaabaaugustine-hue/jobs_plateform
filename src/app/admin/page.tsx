@@ -94,7 +94,7 @@ export default function AdminDashboard() {
         </Alert>
       )}
 
-      <section aria-label="Platform totals" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <section aria-label="Platform totals" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
         {metrics.map(({ key, label, icon: Icon, href }) => (
           <Card key={key} className="transition-colors hover:border-primary/40">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

@@ -161,7 +161,7 @@ export default function EmployerShell({
         <SidebarInset>
              <DashboardTopBar user={user} />
 
-             <div className="mx-auto w-full max-w-[1400px] flex-1 bg-secondary/50 p-4 pb-20 sm:p-6 md:pb-8 lg:p-8">
+             <div className="w-full flex-1 bg-secondary/50 p-4 pb-20 sm:p-6 md:pb-8 lg:p-8">
                 <Breadcrumbs />
                 {children}
             </div>
