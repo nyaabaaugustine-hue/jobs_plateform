@@ -18,7 +18,7 @@ export function DashboardTopBar({ user, showLogo = true }: DashboardTopBarProps)
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-background/95 px-4 backdrop-blur-sm md:px-6">
       <div className="flex items-center gap-3">
-        <SidebarTrigger className="md:hidden" />
+        <SidebarTrigger />
         {showLogo && <Logo />}
       </div>
       <div className="flex items-center gap-3">
