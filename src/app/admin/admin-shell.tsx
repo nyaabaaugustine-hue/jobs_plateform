@@ -174,7 +174,7 @@ export default function AdminShell({
              <div
                role="status"
                aria-label="Admin mode active"
-               className="flex items-center justify-center gap-2 bg-warning px-4 py-1.5 text-center text-xs font-semibold tracking-wide text-warning-foreground"
+               className="flex items-center justify-center gap-2 bg-primary/10 border-b border-primary/20 px-4 py-1.5 text-center text-xs font-semibold tracking-wide text-primary"
              >
                <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                <span>Admin mode — you are viewing the admin console, not the public site.</span>
