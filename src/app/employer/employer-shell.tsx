@@ -113,7 +113,7 @@ function EmployerNav({
           ))}
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="bg-background">
          <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-[6%] border">
             {companyLogo ? (
