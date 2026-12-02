@@ -3,11 +3,21 @@ services:
     name: react-hire-jobs-management
     env: node
     plan: free
+    healthCheckPath: /api/health/db
     buildCommand: "npm install && npm run build"
     startCommand: "npm start"
+    autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: 20
+        # Matches package.json `engines` so local, Vercel and Render run the
+        # same major (drift here was a P2 audit finding).
+        value: "26"
+      - key: NEXT_STANDALONE
+        value: "true"
+      - key: DATABASE_URL
+        sync: false # Neon pooled URL — set in the Render secret store
+      - key: DATABASE_POOL_MAX
+        value: "5"
       # Neon Auth (Better Auth) — managed identity provider, injected by `neon deploy`
       - key: NEON_AUTH_BASE_URL
         value: https://ep-small-moon-bevi35sd.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth
@@ -17,3 +27,17 @@ services:
         value: https://ep-small-moon-bevi35sd.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth
       - key: APP_BASE_URL
         value: https://jobs-plateform-vvat.onrender.com
+      # Feature credentials — set in the Render secret store; each feature
+      # degrades per-use when absent (src/lib/env.ts logs exactly what's missing).
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: SLACK_WEBHOOK_URL
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: SENTRY_AUTH_TOKEN
+        sync: false
