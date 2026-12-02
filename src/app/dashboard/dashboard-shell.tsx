@@ -122,10 +122,20 @@ function DashboardNav({
            </SidebarGroup>
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter className="bg-[hsl(222_48%_8%)]">
+      <SidebarFooter>
          <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10">
-            <AvatarFallback>JD</AvatarFallback>
+            <AvatarFallback>
+              {user?.name
+                ? user.name
+                    .trim()
+                    .split(/\s+/)
+                    .map((part) => part[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase()
+                : 'U'}
+            </AvatarFallback>
           </Avatar>
           <div className="flex-1">
             <p className="text-sm font-semibold">{user?.name ?? 'My account'}</p>
