@@ -18,8 +18,9 @@ const blogUpdateSchema = z.object({
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } },
+  { params: __p }: { params: Promise<{ id: string }> },
 ) {
+    const params = await __p;
   try {
     await requireAdmin(request);
     if (!isUuid(params.id)) {
@@ -73,8 +74,9 @@ export async function PATCH(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } },
+  { params: __p }: { params: Promise<{ id: string }> },
 ) {
+    const params = await __p;
   try {
     // Admins can delete any article; authors can delete their own drafts.
     const context = await requireAuth(request);

@@ -15,8 +15,9 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } },
+  { params: __p }: { params: Promise<{ id: string }> },
 ) {
+    const params = await __p;
   let key = '';
   try {
     key = decodeURIComponent(params.id ?? '').trim();
@@ -104,8 +105,9 @@ export async function GET(
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } },
+  { params: __p }: { params: Promise<{ id: string }> },
 ) {
+    const params = await __p;
   try {
     const context = await requireCapability(request, 'jobs:write');
     if (!isUuid(params.id)) {
@@ -181,8 +183,9 @@ export async function PATCH(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } },
+  { params: __p }: { params: Promise<{ id: string }> },
 ) {
+    const params = await __p;
   try {
     const context = await requireCapability(request, 'jobs:write');
     if (!isUuid(params.id)) {

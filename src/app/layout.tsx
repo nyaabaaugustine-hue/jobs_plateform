@@ -71,7 +71,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -79,7 +79,8 @@ export default function RootLayout({
   // Per-request CSP nonce set by `src/middleware.ts`. Stamping it on <html>
   // makes Next.js add it to every script it renders (see src/lib/csp.ts).
   // Reading `headers()` opts every route into dynamic rendering.
-  const nonce = headers().get('x-nonce') ?? undefined;
+  // Next 15: `headers()` returns a Promise.
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
 
   return (
     <html lang="en" className="light" suppressHydrationWarning>

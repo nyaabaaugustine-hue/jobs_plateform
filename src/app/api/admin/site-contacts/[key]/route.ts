@@ -22,8 +22,9 @@ function isSupportedKey(key: string): key is typeof SALARY_CONTACT_KEY {
 
 export async function GET(
   request: Request,
-  { params }: { params: { key: string } },
+  { params: __p }: { params: Promise<{ key: string }> },
 ) {
+    const params = await __p;
   try {
     await requireAdmin(request);
     if (!isSupportedKey(params.key)) {
@@ -40,8 +41,9 @@ export async function GET(
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { key: string } },
+  { params: __p }: { params: Promise<{ key: string }> },
 ) {
+    const params = await __p;
   try {
     await requireAdmin(request);
     if (!isSupportedKey(params.key)) {

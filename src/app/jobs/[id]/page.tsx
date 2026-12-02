@@ -7,7 +7,8 @@ import { isLegacyDemoJobId } from '@/lib/legacy-demo-jobs';
 import JobDetail from './job-detail';
 
 interface JobDetailPageProps {
-  params: { id: string };
+  // Next 15: `params` is a Promise.
+  params: Promise<{ id: string }>;
 }
 
 /**
@@ -22,7 +23,7 @@ interface JobDetailPageProps {
  *    bundled demo ids (`/jobs/job-1`) the client still renders as a fallback.
  */
 export default async function JobDetailPage({ params }: JobDetailPageProps) {
-  const { id } = params;
+  const { id } = await params;
 
   await ensureDb();
 
@@ -43,5 +44,5 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
     if (!row && !isLegacyDemo) notFound();
   }
 
-  return <JobDetail params={params} />;
+  return <JobDetail params={{ id }} />;
 }

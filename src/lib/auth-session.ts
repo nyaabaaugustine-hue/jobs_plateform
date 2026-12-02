@@ -28,8 +28,9 @@ type NeonSessionPayload = {
   session?: { userId?: string } | null;
 };
 
-function sessionCookieHeader(): string | undefined {
-  const store = cookies();
+async function sessionCookieHeader(): Promise<string | undefined> {
+  // Next 15: `cookies()` returns a Promise.
+  const store = await cookies();
   const pairs: string[] = [];
   store.getAll().forEach((cookie) => {
     pairs.push(`${cookie.name}=${cookie.value}`);
@@ -48,7 +49,7 @@ function authServerBases(): string[] {
 }
 
 async function identityFromCookie(): Promise<NeonAuthIdentity | null> {
-  const cookieHeader = sessionCookieHeader();
+  const cookieHeader = await sessionCookieHeader();
   if (!cookieHeader) return null;
 
   for (const base of authServerBases()) {
@@ -83,8 +84,9 @@ async function identityFromCookie(): Promise<NeonAuthIdentity | null> {
  * Bearer token wins when present so API-driven renders and navigations agree.
  */
 export async function getServerAuth(): Promise<AuthContext | null> {
-  const requestHeaders = new Headers(headers());
-  const firstPartyToken = cookies().get(SESSION_COOKIE)?.value;
+  // Next 15: `headers()` and `cookies()` return Promises.
+  const requestHeaders = new Headers(await headers());
+  const firstPartyToken = (await cookies()).get(SESSION_COOKIE)?.value;
 
   // The first-party cookie is the bridge set by /api/auth/session after a
   // client sign-in. Treat it exactly like a bearer token so server layouts and

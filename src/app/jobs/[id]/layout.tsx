@@ -10,10 +10,12 @@ import { companies, db, ensureDb, jobs } from '@/db';
 export async function generateMetadata({
   params,
 }: {
-  params: { id: string };
+  // Next 15: `params` is a Promise.
+  params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   try {
     await ensureDb();
+    const { id } = await params;
     const [row] = await db
       .select({
         title: jobs.title,
@@ -23,7 +25,7 @@ export async function generateMetadata({
       })
       .from(jobs)
       .leftJoin(companies, eq(jobs.companyId, companies.id))
-      .where(eq(jobs.id, params.id))
+      .where(eq(jobs.id, id))
       .limit(1);
 
     if (!row) return { title: 'Job details' };

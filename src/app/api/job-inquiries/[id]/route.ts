@@ -12,8 +12,9 @@ export const dynamic = 'force-dynamic';
 /** Marks one inquiry read (or unread) for the owning company or an admin. */
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } },
+  { params: __p }: { params: Promise<{ id: string }> },
 ) {
+    const params = await __p;
   try {
     const context = await requireCapability(request, 'applications:read:company');
     if (!isUuid(params.id)) {
