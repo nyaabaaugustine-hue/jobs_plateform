@@ -133,7 +133,7 @@ function AdminNav({
         </SidebarMenu>
       </SidebarContent>
       <SidebarSeparator />
-      <SidebarFooter>
+      <SidebarFooter className="bg-background">
          <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10">
             {adminAvatar && <AvatarImage src={adminAvatar.imageUrl} alt="Admin Avatar" />}
