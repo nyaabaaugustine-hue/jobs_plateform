@@ -7,7 +7,7 @@ import { ChevronDown, LayoutDashboard, Loader2, LogOut, Menu, Search } from 'luc
 import Logo from './logo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, initials } from '@/lib/utils';
 import { ThemeToggle } from '../theme-toggle';
 import { useNeonAuth } from '@/components/neon-auth-provider';
 import PostJobButton from './post-job-button';
@@ -75,12 +75,6 @@ const navLinks: NavLink[] = [
     ],
   },
 ];
-
-function initials(name?: string | null, email?: string | null) {
-  const source = name?.trim() || email || '?';
-  const parts = source.split(/[\s@._-]+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
-}
 
 export default function Header() {
   const pathname = usePathname();
