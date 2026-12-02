@@ -1,13 +1,15 @@
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { companies, db, ensureDb, jobInquiries, jobs, notificationOutbox, users, withTransaction } from '@/db';
-import { authErrorResponse, requireAuth, requireCapability } from '@/lib/authz';
-import { whatsappDeepLink } from '@/lib/company-contact';
+import { companies, db, ensureDb, jobs, jobInquiries, users } from '@/db';
+import {
+  authErrorResponse,
+  requireAuth,
+  requireCapability,
+  type AuthContext,
+} from '@/lib/authz';
 import { isUuid } from '@/lib/ids';
-import { OUTBOX_TEMPLATES, tryDispatchNow } from '@/lib/notifications';
-import { isJobExpired } from '@/lib/query-utils';
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit';
 import { resolveCompanyScope } from '@/lib/tenant';
 
@@ -17,241 +19,73 @@ export const dynamic = 'force-dynamic';
 const createSchema = z.object({
   jobId: z.string().uuid(),
   channel: z.enum(['email', 'whatsapp']),
-  note: z.string().trim().max(1000).optional(),
+  note: z.string().trim().max(500).optional(),
 });
 
-/**
- * GET /api/job-inquiries
- *  - `?scope=company`: the caller's company inbox (hiring-side capability)
- *  - default: the caller's own inquiry history (candidate)
- */
-export async function GET(request: Request) {
-  try {
-    const context = await requireAuth(request);
-    await ensureDb();
-
-    const params = new URL(request.url).searchParams;
-    const wantsCompany = params.get('scope') === 'company';
-
-    if (wantsCompany) {
-      if (!context.capabilities.has('applications:read:company')) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-
-      const companyIds = await resolveCompanyScope(context);
-      if (companyIds && companyIds.length === 0) {
-        return NextResponse.json({ items: [], unreadCount: 0, scope: 'company' });
-      }
-
-      const conditions = [];
-      if (companyIds) conditions.push(inArray(jobInquiries.companyId, companyIds));
-      if (params.get('unread') === '1') conditions.push(isNull(jobInquiries.readAt));
-
-      const channel = params.get('channel');
-      if (channel === 'email' || channel === 'whatsapp') {
-        conditions.push(eq(jobInquiries.channel, channel));
-      }
-
-      const jobId = params.get('jobId');
-      if (jobId) {
-        if (!isUuid(jobId)) {
-          return NextResponse.json({ error: 'A valid jobId is required.' }, { status: 400 });
-        }
-        conditions.push(eq(jobInquiries.jobId, jobId));
-      }
-
-      const rows = await db
-        .select({
-          inquiry: jobInquiries,
-          job: jobs,
-          company: companies,
-          candidate: users,
-        })
-        .from(jobInquiries)
-        .innerJoin(jobs, eq(jobInquiries.jobId, jobs.id))
-        .innerJoin(companies, eq(jobInquiries.companyId, companies.id))
-        .leftJoin(users, eq(jobInquiries.candidateId, users.id))
-        .where(conditions.length ? and(...conditions) : undefined)
-        .orderBy(desc(jobInquiries.createdAt))
-        .limit(200);
-
-      const items = rows.map(shapeInquiry);
-      return NextResponse.json({
-        items,
-        unreadCount: items.filter((item) => !item.readAt).length,
-        scope: 'company',
-      });
-    }
-
-    if (!context.capabilities.has('applications:read:own')) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    const rows = await db
-      .select({
-        inquiry: jobInquiries,
-        job: jobs,
-        company: companies,
-        candidate: users,
-      })
-      .from(jobInquiries)
-      .innerJoin(jobs, eq(jobInquiries.jobId, jobs.id))
-      .innerJoin(companies, eq(jobInquiries.companyId, companies.id))
-      .leftJoin(users, eq(jobInquiries.candidateId, users.id))
-      .where(eq(jobInquiries.candidateId, context.user.id))
-      .orderBy(desc(jobInquiries.createdAt))
-      .limit(100);
-
-    return NextResponse.json({ items: rows.map(shapeInquiry), scope: 'own' });
-  } catch (error) {
-    const { status, body } = authErrorResponse(error);
-    if (status === 500) console.error('[api/job-inquiries] GET failed:', error);
-    return NextResponse.json(body, { status });
+function deepLink(channel: 'email' | 'whatsapp', contact: string, jobTitle: string, note?: string) {
+  const subject = encodeURIComponent(`Inquiry about ${jobTitle}`);
+  const body = encodeURIComponent(note ? note : `Hi, I'm interested in the ${jobTitle} role.`);
+  if (channel === 'email') {
+    return `mailto:${contact}?subject=${subject}&body=${body}`;
   }
+  const phone = contact.replace(/\D/g, '');
+  const text = encodeURIComponent(note ? `${note}\n\nRegarding: ${jobTitle}` : `Hi, I'm interested in the ${jobTitle} role.`);
+  return `https://wa.me/${phone}?text=${text}`;
 }
 
-/**
- * POST /api/job-inquiries  { jobId, channel, note? }
- *
- * Persists the candidate's intent before returning a deep link. The client
- * opens the link only after this succeeds, so every contact attempt is
- * readable by the company and admins.
- */
 export async function POST(request: Request) {
-  const limitResult = await rateLimit({
-    key: `inquiries:create:${clientIp(request)}`,
-    limit: 20,
-    windowMs: 60_000,
-  });
-  if (!limitResult.success) return tooManyRequests(limitResult);
-
   try {
     const context = await requireCapability(request, 'applications:apply');
-    if (context.role !== 'jobSeeker') {
-      return NextResponse.json(
-        { error: 'Only job-seeker accounts can contact employers.' },
-        { status: 403 },
-      );
-    }
+    const limitResult = await rateLimit({
+      key: `inquiries:create:${context.user.id}`,
+      limit: 20,
+      windowMs: 60_000,
+    });
+    if (!limitResult.success) return tooManyRequests(limitResult);
 
     const body = await request.json().catch(() => null);
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: 'Choose a channel and try again.' },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: 'Check the inquiry details and try again.' }, { status: 400 });
     }
 
     await ensureDb();
-    const [row] = await db
-      .select({
-        id: jobs.id,
-        title: jobs.title,
-        status: jobs.status,
-        expiresAt: jobs.expiresAt,
-        companyId: companies.id,
-        companyName: companies.name,
-        contactEmail: companies.contactEmail,
-        whatsappNumber: companies.whatsappNumber,
-      })
+
+    const [job] = await db
+      .select({ id: jobs.id, title: jobs.title, companyId: jobs.companyId, status: jobs.status, expiresAt: jobs.expiresAt })
       .from(jobs)
-      .innerJoin(companies, eq(jobs.companyId, companies.id))
       .where(eq(jobs.id, parsed.data.jobId))
       .limit(1);
-
-    if (!row) return NextResponse.json({ error: 'Job not found.' }, { status: 404 });
-    if (row.status !== 'active' || isJobExpired(row.expiresAt)) {
-      return NextResponse.json(
-        { error: 'This job is no longer accepting inquiries.' },
-        { status: 409 },
-      );
+    if (!job) return NextResponse.json({ error: 'Job not found.' }, { status: 404 });
+    if (job.status !== 'active') {
+      return NextResponse.json({ error: 'This job is not accepting inquiries.' }, { status: 409 });
     }
 
-    const message =
-      `Hello ${row.companyName}, I found the ${row.title} role on Chapel Hill and would like to learn more.` +
-      (parsed.data.note ? `\n\n${parsed.data.note}` : '');
+    const [company] = await db
+      .select({ id: companies.id, name: companies.name, contactEmail: companies.contactEmail, whatsappNumber: companies.whatsappNumber })
+      .from(companies)
+      .where(eq(companies.id, job.companyId))
+      .limit(1);
+    if (!company) return NextResponse.json({ error: 'Company not found.' }, { status: 404 });
 
-    let deepLink: string | null = null;
-    if (parsed.data.channel === 'email') {
-      const email = row.contactEmail?.trim();
-      if (!email) {
-        return NextResponse.json(
-          { error: 'This employer has not added a contact email yet.' },
-          { status: 409 },
-        );
-      }
-      deepLink = `mailto:${email}?subject=${encodeURIComponent(`Question about ${row.title}`)}&body=${encodeURIComponent(message)}`;
-    } else {
-      deepLink = whatsappDeepLink(row.whatsappNumber ?? undefined, message);
-      if (!deepLink) {
-        return NextResponse.json(
-          { error: 'This employer has not added a WhatsApp number yet.' },
-          { status: 409 },
-        );
-      }
+    const contact = parsed.data.channel === 'email' ? company.contactEmail : company.whatsappNumber;
+    if (!contact) {
+      return NextResponse.json({ error: 'This company has no contact channel for that method.' }, { status: 409 });
     }
 
-    // The inquiry and its promised notifications are one transaction (outbox
-    // pattern, FAULT_TOLERANCE_PLAN.md §5.3): delivery happens inline first,
-    // and the /api/cron/outbox drain retries anything left pending.
-    const { created, outboxIds } = await withTransaction(async (tx) => {
-      const [createdRow] = await tx
-        .insert(jobInquiries)
-        .values({
-          candidateId: context.user.id,
-          jobId: row.id,
-          companyId: row.companyId,
-          channel: parsed.data.channel,
-          note: parsed.data.note || null,
-        })
-        .returning();
+    const [created] = await db
+      .insert(jobInquiries)
+      .values({
+        candidateId: context.user.id,
+        jobId: job.id,
+        companyId: company.id,
+        channel: parsed.data.channel,
+        note: parsed.data.note ?? null,
+      })
+      .returning();
 
-      const inserted = await tx
-        .insert(notificationOutbox)
-        .values([
-          {
-            channel: 'slack' as const,
-            template: OUTBOX_TEMPLATES.slackInquiry,
-            payload: {
-              channel: parsed.data.channel,
-              candidateName: context.user.name,
-              jobTitle: row.title,
-              companyName: row.companyName,
-              ...(parsed.data.note ? { note: parsed.data.note } : {}),
-            },
-          },
-          {
-            channel: 'email' as const,
-            template: OUTBOX_TEMPLATES.inquiryConfirmationCandidate,
-            payload: {
-              to: context.user.email,
-              candidateName: context.user.name,
-              jobTitle: row.title,
-              companyName: row.companyName,
-              channel: parsed.data.channel,
-            },
-          },
-        ])
-        .returning({ id: notificationOutbox.id });
-
-      return { created: createdRow, outboxIds: inserted.map((r) => r.id) };
-    });
-
-    // Best-effort inline delivery; failures stay pending for the cron drain.
-    for (const id of outboxIds) tryDispatchNow(id);
-
-    return NextResponse.json(
-      {
-        inquiry: {
-          id: created.id,
-          channel: created.channel,
-          createdAt: created.createdAt.toISOString(),
-        },
-        deepLink,
-      },
-      { status: 201 },
-    );
+    const link = deepLink(parsed.data.channel, contact, job.title, parsed.data.note);
+    return NextResponse.json({ inquiry: created, deepLink: link }, { status: 201 });
   } catch (error) {
     const { status, body } = authErrorResponse(error);
     if (status === 500) console.error('[api/job-inquiries] POST failed:', error);
@@ -259,38 +93,81 @@ export async function POST(request: Request) {
   }
 }
 
-function shapeInquiry(row: {
-  inquiry: typeof jobInquiries.$inferSelect;
-  job: typeof jobs.$inferSelect;
-  company: typeof companies.$inferSelect;
-  candidate?: typeof users.$inferSelect | null;
-}) {
-  const { inquiry, job, company, candidate } = row;
-  return {
-    id: inquiry.id,
-    channel: inquiry.channel,
-    note: inquiry.note ?? null,
-    readAt: inquiry.readAt?.toISOString() ?? null,
-    createdAt: inquiry.createdAt.toISOString(),
-    candidate: candidate
-      ? {
-          id: candidate.id,
-          name: candidate.name,
-          email: candidate.email,
-          avatar: candidate.avatar ?? null,
-          professionalTitle: candidate.professionalTitle ?? null,
-        }
-      : null,
-    job: {
-      id: job.id,
-      slug: job.slug,
-      title: job.title,
-      location: job.location,
-    },
-    company: {
-      id: company.id,
-      name: company.name,
-      logo: company.logo ?? '',
-    },
-  };
+export async function GET(request: Request) {
+  try {
+    const context = await requireAuth(request);
+    await ensureDb();
+
+    const scope = new URL(request.url).searchParams.get('scope');
+    const unreadOnly = new URL(request.url).searchParams.get('unread') === '1';
+
+    if (scope === 'company') {
+      if (!context.capabilities.has('applications:read:company')) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      const companyIds = await resolveCompanyScope(context);
+      if (companyIds && companyIds.length === 0) {
+        return NextResponse.json({ items: [], count: 0 });
+      }
+      const condition = companyIds === null ? undefined : inArray(jobInquiries.companyId, companyIds);
+      const rows = await db
+        .select({
+          inquiry: jobInquiries,
+          candidate: users,
+          job: jobs,
+          company: companies,
+        })
+        .from(jobInquiries)
+        .innerJoin(users, eq(jobInquiries.candidateId, users.id))
+        .innerJoin(jobs, eq(jobInquiries.jobId, jobs.id))
+        .innerJoin(companies, eq(jobInquiries.companyId, companies.id))
+        .where(condition)
+        .orderBy(desc(jobInquiries.createdAt))
+        .limit(200);
+
+      const filtered = unreadOnly ? rows.filter((r) => !r.inquiry.readAt) : rows;
+      return NextResponse.json({
+        items: filtered.map((r) => ({
+          id: r.inquiry.id,
+          channel: r.inquiry.channel,
+          note: r.inquiry.note ?? null,
+          readAt: r.inquiry.readAt?.toISOString() ?? null,
+          createdAt: r.inquiry.createdAt.toISOString(),
+          candidate: { id: r.candidate.id, name: r.candidate.name, email: r.candidate.email },
+          job: { id: r.job.id, title: r.job.title, slug: r.job.slug },
+          company: { id: r.company.id, name: r.company.name },
+        })),
+        count: filtered.length,
+      });
+    }
+
+    // candidate own history
+    if (!context.capabilities.has('applications:read:own')) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    const rows = await db
+      .select({ inquiry: jobInquiries, job: jobs, company: companies })
+      .from(jobInquiries)
+      .innerJoin(jobs, eq(jobInquiries.jobId, jobs.id))
+      .innerJoin(companies, eq(jobInquiries.companyId, companies.id))
+      .where(eq(jobInquiries.candidateId, context.user.id))
+      .orderBy(desc(jobInquiries.createdAt))
+      .limit(200);
+    return NextResponse.json({
+      items: rows.map((r) => ({
+        id: r.inquiry.id,
+        channel: r.inquiry.channel,
+        note: r.inquiry.note ?? null,
+        readAt: r.inquiry.readAt?.toISOString() ?? null,
+        createdAt: r.inquiry.createdAt.toISOString(),
+        job: { id: r.job.id, title: r.job.title, slug: r.job.slug },
+        company: { id: r.company.id, name: r.company.name },
+      })),
+      count: rows.length,
+    });
+  } catch (error) {
+    const { status, body } = authErrorResponse(error);
+    if (status === 500) console.error('[api/job-inquiries] GET failed:', error);
+    return NextResponse.json(body, { status });
+  }
 }

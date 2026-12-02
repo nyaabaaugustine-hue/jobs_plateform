@@ -6,6 +6,7 @@ import { db, ensureDb, messages, users } from '@/db';
 import { authErrorResponse, requireAuth } from '@/lib/authz';
 import { isUuid } from '@/lib/ids';
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit';
+import { sendMessageNotificationEmail } from '@/lib/email';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -138,7 +139,29 @@ export async function POST(request: Request) {
       })
       .returning();
 
-    return NextResponse.json({ item: created }, { status: 201 });
+    // Send email notification to the recipient
+    let emailSent = false;
+    try {
+      const senderRole = context.user.role as 'job seeker' | 'employer' | 'admin' | undefined;
+      // recipient is the first (and only) result from .limit(1)
+      const recipientId = recipient?.id;
+      if (!recipientId) {
+        return NextResponse.json({ item: created, emailSent: false }, { status: 201 });
+      }
+      await sendMessageNotificationEmail({
+        to: recipientId,
+        senderName: context.user.name ?? 'Someone',
+        senderRole: senderRole ?? 'job seeker',
+        messageBody: parsed.data.body,
+        jobTitle: parsed.data.applicationId ? 'Job application message' : undefined,
+      });
+      emailSent = true;
+    } catch (emailError) {
+      console.error('[api/messages] Email notification failed:', emailError);
+      // Email failure does not block the message save
+    }
+
+    return NextResponse.json({ item: created, emailSent }, { status: 201 });
   } catch (error) {
     const { status, body } = authErrorResponse(error);
     if (status === 500) console.error('[api/messages] POST failed:', error);
