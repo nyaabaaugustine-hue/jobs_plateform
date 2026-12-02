@@ -15,8 +15,11 @@ import { useNeonAuth } from '@/components/neon-auth-provider';
 export default function AdminLoginPage() {
     const heroImage = PlaceHolderImages.find((p) => p.id === 'hero-main');
 
-    const [email, setEmail] = useState('admin@example.com');
-    const [password, setPassword] = useState('password');
+    // Never prefill credentials here: this page is publicly reachable and any
+    // known default (e.g. the old seeded admin@example.com / password pair)
+    // becomes an open door (PRODUCTION_AUDIT.md F-1).
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
     const router = useRouter();
@@ -120,7 +123,8 @@ export default function AdminLoginPage() {
                         <Input
                         id="email"
                         type="email"
-                        placeholder="admin@example.com"
+                        placeholder="you@company.com"
+                        autoComplete="username"
                         required
                         value={email}
                         onChange={e => setEmail(e.target.value)}
@@ -133,7 +137,7 @@ export default function AdminLoginPage() {
                             Forgot your password?
                         </Link>
                         </div>
-                        <Input id="password" type="password" required value={password} onChange={e => setPassword(e.target.value)} />
+                        <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
                     </div>
                     <Button type="submit" className="w-full bg-primary font-black uppercase tracking-widest h-12" disabled={isLoading}>
                         {isLoading ? 'Logging in...' : 'Login to Console'}

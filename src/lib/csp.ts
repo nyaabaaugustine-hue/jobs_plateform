@@ -60,7 +60,9 @@ export function buildCspHeader(nonce: string): string {
     scriptSrc,
     // Radix UI and next-themes write style attributes at runtime.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data: https://res.cloudinary.com https://images.unsplash.com https://picsum.photos",
+    // Kept in lockstep with next.config.js `images.remotePatterns`
+    // (unsplash + cloudinary only — picsum was removed as unused drift).
+    "img-src 'self' blob: data: https://res.cloudinary.com https://images.unsplash.com",
     "font-src 'self'",
     `connect-src ${connectSrc}`,
     "object-src 'none'",
