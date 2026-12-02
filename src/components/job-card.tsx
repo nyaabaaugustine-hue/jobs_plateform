@@ -1,11 +1,15 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Briefcase, Clock, MapPin, Zap } from 'lucide-react';
+import { ArrowRight, Briefcase, Clock, Heart, MapPin, Zap } from 'lucide-react';
+import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import { useToast } from '@/hooks/use-toast';
 import type { Job } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription } from '@/components/ui/card';
 import ClientSideDate from '@/components/shared/client-side-date';
 
@@ -13,16 +17,97 @@ type JobCardProps = {
   job: Job;
 };
 
+// Module-level cache so every card shares one fetch of the saved-job set.
+let savedJobIds: Set<string> | null = null;
+let savedJobsPromise: Promise<Set<string>> | null = null;
+
+function loadSavedJobIds(): Promise<Set<string>> {
+  if (savedJobIds) return Promise.resolve(savedJobIds);
+  if (savedJobsPromise) return savedJobsPromise;
+  savedJobsPromise = (async () => {
+    try {
+      const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
+      const token = await resolveNeonJwt(client);
+      if (!token) return new Set<string>();
+      const response = await fetch('/api/saved-jobs', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      if (!response.ok) return new Set<string>();
+      const data = (await response.json()) as { items?: Array<{ jobId: string }> };
+      const ids = new Set((data.items ?? []).map((item) => item.jobId));
+      savedJobIds = ids;
+      return ids;
+    } catch {
+      return new Set<string>();
+    } finally {
+      savedJobsPromise = null;
+    }
+  })();
+  return savedJobsPromise;
+}
+
 function companyInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
 }
 
 export default function JobCard({ job }: JobCardProps) {
+  const { toast } = useToast();
   const companyLogo = PlaceHolderImages.find((img) => img.id === job.company.logo);
   const postedAt = new Date(job.postedDate).getTime();
   const isNew = Number.isFinite(postedAt) && Date.now() - postedAt <= 48 * 60 * 60 * 1000;
   const skills = job.skills ?? [];
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadSavedJobIds().then((ids) => {
+      if (cancelled) return;
+      setSaved(ids.has(job.id));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [job.id]);
+
+  const toggleSave = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
+      const token = await resolveNeonJwt(client);
+      if (!token) {
+        toast({ title: 'Sign in to save jobs', description: 'Create an account or sign in to save roles for later.', variant: 'destructive' });
+        return;
+      }
+      if (saved) {
+        const response = await fetch(`/api/saved-jobs?jobId=${encodeURIComponent(job.id)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) throw new Error('Could not remove this job.');
+        setSaved(false);
+        savedJobIds?.delete(job.id);
+        toast({ title: 'Removed from saved jobs', variant: 'vibrant' });
+      } else {
+        const response = await fetch('/api/saved-jobs', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jobId: job.id }),
+        });
+        if (!response.ok) throw new Error('Could not save this job.');
+        setSaved(true);
+        savedJobIds?.add(job.id);
+        toast({ title: 'Saved for later', variant: 'vibrant' });
+      }
+    } catch (error) {
+      toast({ title: 'Could not update saved jobs', description: error instanceof Error ? error.message : 'Please try again.', variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <Card className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card p-5 shadow-elev-1 transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-elev-2 focus-within:border-primary/50">
@@ -74,6 +159,20 @@ export default function JobCard({ job }: JobCardProps) {
             </span>
           </CardDescription>
         </div>
+        <button
+          type="button"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            void toggleSave();
+          }}
+          aria-pressed={saved}
+          aria-label={saved ? 'Remove from saved jobs' : 'Save job for later'}
+          disabled={saving}
+          className="relative z-10 -mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:text-primary disabled:opacity-60"
+        >
+          <Heart className={cn('h-4 w-4', saved && 'fill-primary text-primary')} aria-hidden="true" />
+        </button>
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col gap-3 p-0">
