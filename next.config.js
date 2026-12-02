@@ -11,6 +11,11 @@ const { withSentryConfig } = require('@sentry/nextjs/config');
 
 const nextConfig = {
   swcMinify: true,
+  // Standalone output for non-Vercel hosts (Render) — a self-contained
+  // .next/standalone bundle with fewer moving parts and faster cold starts.
+  // Vercel ignores/overrides this, so it is opt-in via NEXT_STANDALONE=true
+  // (set in render.yaml).
+  ...(process.env.NEXT_STANDALONE === 'true' ? { output: 'standalone' } : {}),
   // Lint is not part of the release gate yet (legacy .eslintrc.json vs ESLint 10
   // flat-config mismatch). Skipping the lint step during builds lets `next build`
   // complete so Vercel deploys the latest source (full-width dashboards).
@@ -25,13 +30,14 @@ const nextConfig = {
       'postgres',
       'jose',
       'files-sdk',
-      '@aws-sdk/client-s3',
-      '@aws-sdk/s3-presigned-post',
-      '@aws-sdk/s3-request-presigner',
       '@neon/auth',
       '@neon/realtime',
       '@neon/realtime-drizzle',
-      'ws',
+      // Genkit pulls the full OpenTelemetry SDK with optional exporters
+      // (e.g. jaeger) that webpack cannot resolve; load from node_modules.
+      'genkit',
+      '@genkit-ai/core',
+      '@genkit-ai/google-genai',
     ],
   },
   compiler: {
@@ -74,6 +80,33 @@ const nextConfig = {
           {
             key: 'Strict-Transport-Security',
             value: 'max-age=63072000; includeSubDomains',
+          },
+          // Browser feature gates: nothing on this site needs the powerful
+          // surfaces, so deny them outright (PRODUCTION_AUDIT.md §4.5 gap).
+          {
+            key: 'Permissions-Policy',
+            value:
+              'camera=(), microphone=(), geolocation=(), payment=(), usb=(), ' +
+              'interest-cohort=(), display-capture=(), idle-detection=()',
+          },
+          // Process isolation for the app's own documents.
+          {
+            key: 'Cross-Origin-Opener-Policy',
+            value: 'same-origin',
+          },
+          // Reveal fewer origin details to cross-origin subresource callers.
+          {
+            key: 'Cross-Origin-Resource-Policy',
+            value: 'same-origin',
+          },
+          {
+            key: 'X-DNS-Prefetch-Control',
+            value: 'on',
+          },
+          // Legacy alias kept for older crawlers.
+          {
+            key: 'X-XSS-Protection',
+            value: '0',
           },
         ],
       },
