@@ -97,8 +97,8 @@
 
     /* Chart colors — also used as text on tinted badges, so light-theme
        values must reach 4.5:1 on white. */
-    --chart-1: hsl(var(--primary));
-    --chart-2: hsl(var(--accent));
+    --chart-1: var(--primary);
+    --chart-2: var(--accent);
     --chart-3: 180 65% 28%; 
     --chart-4: 260 55% 42%;
     --chart-5: 15 80% 38%;
@@ -228,8 +228,8 @@
     --sidebar-border: 215 28% 17%;
     --sidebar-ring: 212 96% 78%;
 
-    --chart-1: hsl(var(--primary));
-    --chart-2: hsl(var(--accent));
+    --chart-1: var(--primary);
+    --chart-2: var(--accent);
     --chart-3: 180 65% 58%;
     --chart-4: 260 60% 74%;
     --chart-5: 15 85% 68%;
