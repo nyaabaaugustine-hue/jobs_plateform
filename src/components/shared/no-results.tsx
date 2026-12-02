@@ -1,10 +1,9 @@
-import Link from 'next/link';
-import { RotateCcw, SearchX } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import EmptyState from './empty-state';
 
 /**
- * Shared empty state for filtered lists. Pass `onReset` for filter reset, or
- * `actionLabel` + `actionHref` to link to a creation flow.
+ * Shared empty state for filtered lists. Thin wrapper over `EmptyState` so
+ * every empty surface in the app shares one visual language. Pass `onReset`
+ * for filter reset, or `actionLabel` + `actionHref` to link to a creation flow.
  */
 export function NoResults({
   title,
@@ -20,19 +19,13 @@ export function NoResults({
   actionHref?: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-      <SearchX className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-      {title && <p className="font-semibold text-foreground">{title}</p>}
-      <p className="text-sm text-muted-foreground">{message}</p>
-      {actionLabel && actionHref ? (
-        <Button asChild variant="outline" size="sm">
-          <Link href={actionHref}>{actionLabel}</Link>
-        </Button>
-      ) : onReset ? (
-        <Button variant="outline" size="sm" onClick={onReset}>
-          <RotateCcw className="mr-2 h-4 w-4" /> Reset filters
-        </Button>
-      ) : null}
-    </div>
+    <EmptyState
+      title={title ?? 'No results'}
+      description={message}
+      icon="search"
+      actionLabel={actionLabel}
+      actionHref={actionHref}
+      onReset={onReset}
+    />
   );
 }
