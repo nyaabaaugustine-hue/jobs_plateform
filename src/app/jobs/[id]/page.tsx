@@ -3,7 +3,6 @@ import { eq } from 'drizzle-orm';
 import { db, ensureDb } from '@/db';
 import { jobs } from '@/db/schema';
 import { isUuid } from '@/lib/ids';
-import { isLegacyDemoJobId } from '@/lib/legacy-demo-jobs';
 import JobDetail from './job-detail';
 
 interface JobDetailPageProps {
@@ -19,8 +18,7 @@ interface JobDetailPageProps {
  * `404` instead of a soft-200 error page:
  *
  *  - UUID segment  -> must exist in Postgres, otherwise `notFound()`.
- *  - slug segment  -> must exist in Postgres, unless it is one of the legacy
- *    bundled demo ids (`/jobs/job-1`) the client still renders as a fallback.
+ *  - slug segment  -> must exist in Postgres, otherwise `notFound()`.
  */
 export default async function JobDetailPage({ params }: JobDetailPageProps) {
   const { id } = await params;
@@ -40,8 +38,7 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
       .from(jobs)
       .where(eq(jobs.slug, id))
       .limit(1);
-    const isLegacyDemo = isLegacyDemoJobId(id);
-    if (!row && !isLegacyDemo) notFound();
+    if (!row) notFound();
   }
 
   return <JobDetail params={{ id }} />;

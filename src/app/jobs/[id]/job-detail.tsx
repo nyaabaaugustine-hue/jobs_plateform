@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { findLegacyDemoJob } from '@/lib/legacy-demo-jobs';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -126,7 +125,6 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
 
   const [job, setJob] = useState<Job | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isDemoListing, setIsDemoListing] = useState(false);
 
   const [isApplied, setIsApplied] = useState(false);
   const [existingApplication, setExistingApplication] = useState<ExistingApplication | null>(null);
@@ -171,22 +169,17 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
           const data = (await response.json()) as { item?: Job };
           if (!cancelled && data.item) {
             setJob(data.item);
-            setIsDemoListing(false);
             return;
           }
         }
 
-        // Legacy demo link: fall back to the static catalogue, not to local storage.
-        const fallback = findLegacyDemoJob(id);
+        // No dummy-data fallback: a missing/failed listing is simply not available.
         if (!cancelled) {
-          setJob(fallback ?? null);
-          setIsDemoListing(Boolean(fallback));
+          setJob(null);
         }
       } catch {
         if (!cancelled) {
-          const fallback = findLegacyDemoJob(id);
-          setJob(fallback ?? null);
-          setIsDemoListing(Boolean(fallback));
+          setJob(null);
         }
       } finally {
         if (!cancelled) setIsLoading(false);
@@ -482,7 +475,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
   // "More from this company" rail. Best-effort: a failure here must never
   // block the listing itself from rendering.
   useEffect(() => {
-    if (!job || isDemoListing) {
+    if (!job) {
       setRelatedJobs([]);
       return;
     }
@@ -503,7 +496,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
     return () => {
       cancelled = true;
     };
-  }, [job, isDemoListing]);
+  }, [job]);
 
   const handleApplyClick = () => {
     // Industry-standard gate: authenticate first, then only job seekers apply.
@@ -835,12 +828,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                 <CardTitle>Apply Now</CardTitle>
               </CardHeader>
               <CardContent>
-                {isDemoListing ? (
-                  <p className="text-sm text-muted-foreground">
-                    This is a sample listing from the demo catalogue. Applications are only
-                    accepted for live database listings.
-                  </p>
-                ) : isApplied ? (
+                {isApplied ? (
                   // Post-submit confirmation: tell the applicant exactly what happens next.
                   <div className="space-y-3 text-sm">
                     <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
@@ -1146,7 +1134,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
               </CardContent>
             </Card>
 
-            {!isDemoListing && !isEmployerRole(role) && role !== 'admin' && (
+            {!isEmployerRole(role) && role !== 'admin' && (
               <Card>
                 <CardHeader>
                   <CardTitle>Contact {job.company.name}</CardTitle>
@@ -1290,7 +1278,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
 
       {/* Mobile-only sticky apply bar. Sits above the mobile bottom nav so it
           never overlaps it, and only shows for appliable live listings. */}
-      {!isDemoListing && !isApplied && (
+      {!isApplied && (
         <div ref={applyBarRef} className="fixed inset-x-0 bottom-16 z-40 border-t border-border bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 lg:hidden">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
             <div className="min-w-0">
