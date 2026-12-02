@@ -218,6 +218,40 @@ export async function sendNewApplicationEmailToEmployer(options: {
   });
 }
 
+export async function sendMessageNotificationEmail(options: {
+  to: string;
+  senderName: string;
+  senderRole: 'job seeker' | 'employer' | 'admin';
+  messageBody: string;
+  jobTitle?: string;
+}): Promise<boolean> {
+  const { to, senderName, senderRole, messageBody, jobTitle } = options;
+
+  const roleLabel: Record<'job seeker' | 'employer' | 'admin', string> = {
+    'job seeker': 'an employer',
+    employer: 'an admin',
+    admin: 'an admin',
+  };
+
+  const html = wrapTemplate(`
+    <h2>New Message 💬</h2>
+    <p>You have received a new message from ${senderName} ${roleLabel[senderRole]}."</p>
+    <p>${messageBody}</p>
+    ${jobTitle ? `<p><strong>Job:</strong> ${jobTitle}</p>` : ''}
+    <div class="divider"></div>
+    <p style="font-size: 14px; color: #6b7280;">
+      View your <a href="https://chapel-hill-ltd.com/dashboard/messages" style="color: #667eea; text-decoration: underline;">messages</a> in your dashboard
+    </p>
+  `);
+
+  return sendEmail({
+    to,
+    subject: `New message received${jobTitle ? ` about ${jobTitle}` : ''}`,
+    html,
+    text: `You have received a new message from ${senderName} ${roleLabel[senderRole]}. ${messageBody} ${jobTitle ? `Job: ${jobTitle}` : ''}`,
+  });
+}
+
 export async function sendInquiryConfirmationEmail(options: {
   to: string;
   candidateName: string;
