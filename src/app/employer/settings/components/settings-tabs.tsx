@@ -198,8 +198,8 @@ export default function SettingsTabs() {
         </TabsList>
         
         <TabsContent value="team" className="mt-6">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-                <div className="lg:col-span-1 flex flex-col gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                <div className="lg:col-span-1 flex flex-col gap-4">
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2"><UserPlus /> Invite New Team Member</CardTitle>
@@ -359,7 +359,7 @@ export default function SettingsTabs() {
                     <CardTitle>Billing & Subscription</CardTitle>
                     <CardDescription>Manage your plan, payment methods, and view your billing history.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-8">
+                <CardContent className="flex flex-col gap-4">
                     {/* Current Plan Card */}
                     <Card className="bg-primary/10 border-primary/20">
                         <CardHeader className="flex flex-row items-start justify-between">
@@ -383,7 +383,7 @@ export default function SettingsTabs() {
                     </Card>
 
                     {/* Payment Method & History */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="grid gap-4 lg:grid-cols-2">
                         {/* Payment Method */}
                         <div className="space-y-4">
                             <CardTitle className="flex items-center gap-2"><CreditCard /> Payment Method</CardTitle>
@@ -404,7 +404,7 @@ export default function SettingsTabs() {
                             </Button>
                         </div>
                         {/* Billing History */}
-                        <div className="space-y-4">
+                        <div className="flex flex-col gap-4">
                             <CardTitle className="flex items-center gap-2"><WalletIcon /> Billing History</CardTitle>
                             <Card>
                                 <CardContent className="p-0">
@@ -454,7 +454,7 @@ export default function SettingsTabs() {
         </TabsContent>
 
         <TabsContent value="notifications" className="mt-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          <div className="grid gap-4 lg:grid-cols-3 items-start">
             <div className="lg:col-span-2">
               <Card>
                 <CardHeader>
@@ -500,7 +500,7 @@ export default function SettingsTabs() {
                     <div className="p-6">
                       <div className="relative">
                         <div className="absolute left-4 top-1 h-full w-px bg-border -z-10"></div>
-                        <div className="space-y-8">
+                        <div className="flex flex-col gap-4">
                           {recentNotifications.map((notification) => {
                             const colors = colorClasses[notification.color as keyof typeof colorClasses] || colorClasses.primary;
                             const Icon = notification.icon;
