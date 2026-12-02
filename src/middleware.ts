@@ -49,12 +49,19 @@ export async function middleware(request: NextRequest) {
 
   const nonce = newNonce();
 
+  // Correlation ID for logs and error reports (FAULT_TOLERANCE_PLAN.md §7.1):
+  // generated per request, forwarded to server code, echoed on the response.
+  const requestId =
+    request.headers.get('x-request-id') ?? `req_${crypto.randomUUID()}`;
+
   // Hand the nonce to the server components that render <html nonce={...}>.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('x-request-id', requestId);
 
   const responseHeaders = new Headers();
   responseHeaders.set('Content-Security-Policy', buildCspHeader(nonce));
+  responseHeaders.set('x-request-id', requestId);
 
   const withSecurityHeaders = (response: NextResponse) => {
     responseHeaders.forEach((value, key) => response.headers.set(key, value));

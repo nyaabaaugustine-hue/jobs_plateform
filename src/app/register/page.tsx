@@ -7,6 +7,8 @@ import Link from "next/link"
 import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useNeonAuth } from '@/components/neon-auth-provider';
+import { useResumeSession } from '@/hooks/use-auth-resume';
+import { homePathForRole } from '@/lib/role-home';
 import { PasswordInput } from '@/components/shared/password-input';
 import { Loader2 } from 'lucide-react';
 import { FormError } from '@/components/shared/form-error';
@@ -35,11 +37,21 @@ export default function RegisterPage() {
     const [returnTo, setReturnTo] = useState<string | null>(null);
     
     const { toast } = useToast();
-    const { signUp, sendVerificationEmail } = useNeonAuth();
+    const { signUp, sendVerificationEmail, user, role, isUserLoading } = useNeonAuth();
 
     useEffect(() => {
         setReturnTo(safeNextPath(new URLSearchParams(window.location.search).get('next')));
     }, []);
+
+    // A visitor who already has a live Neon Auth session but opens /register
+    // (bookmark, back button) lands in their dashboard, not on this form.
+    // Best effort: on any failure the registration form stays usable.
+    useResumeSession({
+        enabled: !isUserLoading && Boolean(user) && !isLoading,
+        getDestination: () =>
+            safeNextPath(new URLSearchParams(window.location.search).get('next')) ??
+            homePathForRole(role),
+    });
 
     const validateEmail = (value: string) => {
         if (!value.trim()) return 'Email is required.';

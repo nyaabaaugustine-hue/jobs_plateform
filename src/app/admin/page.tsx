@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, ArrowRight, BriefcaseBusiness, Building2, FileText, Headset, Users } from 'lucide-react';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import SystemHealth from './components/system-health';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -124,6 +125,8 @@ export default function AdminDashboard() {
           <Button asChild variant="outline"><Link href="/admin/content">Review content</Link></Button>
         </CardContent>
       </Card>
+
+      <SystemHealth />
     </main>
   );
 }

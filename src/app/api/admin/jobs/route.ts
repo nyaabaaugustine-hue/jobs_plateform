@@ -1,11 +1,12 @@
 import { and, asc, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
-import { applications, companies, db, ensureDb, jobs } from '@/db';
+import { applications, companies, db, ensureDb, jobs, notificationOutbox, withTransaction } from '@/db';
 import { authErrorResponse, requireAdmin } from '@/lib/authz';
+import { invalidateCache } from '@/lib/cache';
 import { jobMutationSchema, jobSlug, resolveJobCompany, shapeManagedJob } from '@/lib/job-management';
+import { OUTBOX_TEMPLATES, tryDispatchNow } from '@/lib/notifications';
 import { escapeLike } from '@/lib/query-utils';
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit';
-import { sendSlackJobPosted } from '@/lib/slack';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -130,17 +131,33 @@ export async function POST(request: Request) {
       })
       .returning();
 
-    // 📣 Notify Slack when a new job is posted
-    await sendSlackJobPosted({
-      title: job.title,
-      companyName: company.name,
-      location: job.location,
-      type: job.type,
-      experienceLevel: job.experienceLevel,
-      salaryRange: job.salaryRange || undefined,
-      Urgent: job.isUrgent,
-      environment: process.env.NODE_ENV,
+    // 📣 Notify Slack when a new job is posted — persisted to the outbox in
+    // the same transaction as the listing (never lost), delivered inline so
+    // the response no longer waits on Slack's latency.
+    const outboxIds = await withTransaction(async (tx) => {
+      const inserted = await tx
+        .insert(notificationOutbox)
+        .values({
+          channel: 'slack' as const,
+          template: OUTBOX_TEMPLATES.slackJobPosted,
+          payload: {
+            title: job.title,
+            companyName: company.name,
+            location: job.location,
+            type: job.type,
+            experienceLevel: job.experienceLevel,
+            salaryRange: job.salaryRange || undefined,
+            Urgent: job.isUrgent,
+            environment: process.env.NODE_ENV,
+          },
+        })
+        .returning({ id: notificationOutbox.id });
+      return inserted.map((r) => r.id);
     });
+    for (const id of outboxIds) tryDispatchNow(id);
+
+    // New listings change the public feed, homepage counts and sponsor panel.
+    invalidateCache(['jobs:feed:items:v1', 'home:job-breakdown:v1', 'companies:featured']);
 
     return NextResponse.json(
       { item: shapeManagedJob(job, company) },

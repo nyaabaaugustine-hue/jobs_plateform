@@ -534,6 +534,41 @@ export const jobViews = pgTable(
 );
 
 /* -------------------------------------------------------------------------- */
+/* Notification outbox (durable side effects)                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Transactional outbox for user-visible side effects (emails, Slack alerts).
+ *
+ * A write that promises to notify inserts its messages here in the same
+ * transaction as the data it belongs to; a dispatcher delivers them with
+ * retries. A failed Resend/Slack call must never silently drop a
+ * notification the user was promised (see FAULT_TOLERANCE_PLAN.md §5.3).
+ */
+export const notificationOutbox = pgTable(
+  'notification_outbox',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Delivery channel: 'email' or 'slack'. */
+    channel: varchar('channel', { length: 16 }).notNull(),
+    /** Logical template name, e.g. 'application_received'. */
+    template: varchar('template', { length: 64 }).notNull(),
+    /** Template arguments as JSON; shape is defined by the dispatcher. */
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    /** pending → sent, or pending → failed after max attempts. */
+    status: varchar('status', { length: 16 }).notNull().default('pending'),
+    attempts: integer('attempts').notNull().default(0),
+    lastError: text('last_error'),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('notification_outbox_status_created_idx').on(table.status, table.createdAt),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
 /* Relations (used by drizzle's relational query API where convenient)          */
 /* -------------------------------------------------------------------------- */
 

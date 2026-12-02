@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
-import { applications, companies, db, ensureDb, jobs, users } from '@/db';
+import { applications, companies, db, ensureDb, jobs, notificationOutbox, users, withTransaction } from '@/db';
 import {
   authErrorResponse,
   canManageApplication,
@@ -8,7 +8,7 @@ import {
   type AuthContext,
 } from '@/lib/authz';
 import { isUuid } from '@/lib/ids';
-import { sendApplicationStatusEmail } from '@/lib/email';
+import { OUTBOX_TEMPLATES, tryDispatchNow } from '@/lib/notifications';
 import {
   ALLOWED_APPLICATION_STATUSES,
   canTransitionApplicationStatus,
@@ -101,9 +101,12 @@ export async function PATCH(
     }
 
     const currentStatus = row.application.status as ApplicationStatusValue;
-    if (!canTransitionApplicationStatus(currentStatus, body.status, context.isAdmin)) {
+    // Hoisted out of the transaction callback below: TypeScript property
+    // narrowing from `isStatus` does not survive into the async closure.
+    const nextStatus = body.status;
+    if (!canTransitionApplicationStatus(currentStatus, nextStatus, context.isAdmin)) {
       return NextResponse.json(
-        { error: `Cannot transition application from ${currentStatus} to ${body.status}.` },
+        { error: `Cannot transition application from ${currentStatus} to ${nextStatus}.` },
         { status: 409 },
       );
     }
@@ -111,31 +114,54 @@ export async function PATCH(
     const note = typeof body.note === 'string' ? body.note.slice(0, 500) : undefined;
     const newEvent = {
       at: new Date().toISOString(),
-      label: `Status changed to ${body.status}`,
+      label: `Status changed to ${nextStatus}`,
       ...(note ? { note } : {}),
     };
 
-    const [updated] = await db
-      .update(applications)
-      .set({
-        status: body.status,
-        timelineEvents: sql`coalesce(${applications.timelineEvents}, '[]'::jsonb) || ${JSON.stringify([newEvent])}::jsonb`,
-        updatedAt: new Date(),
-      })
-      .where(eq(applications.id, params.id))
-      .returning();
+    // The status change and the candidate notification it promises are one
+    // transaction (outbox pattern): a failed email can never silently drop
+    // the status update's confirmation. Delivery is inline first, with the
+    // cron drain retrying anything left pending.
+    const { updated, outboxIds } = await withTransaction(async (tx) => {
+      const [updatedRow] = await tx
+        .update(applications)
+        .set({
+          status: nextStatus,
+          timelineEvents: sql`coalesce(${applications.timelineEvents}, '[]'::jsonb) || ${JSON.stringify([newEvent])}::jsonb`,
+          updatedAt: new Date(),
+        })
+        .where(eq(applications.id, params.id))
+        .returning();
 
-    // Send email notification to candidate (fire-and-forget)
-    if (applicant?.email) {
-      void sendApplicationStatusEmail({
-        to: applicant.email,
-        applicantName: applicant.name,
-        jobTitle: job?.title ?? 'Unknown Job',
-        companyName: row.companyName,
-        newStatus: body.status,
-        note,
-      }).catch((err) => console.error('[email] Application status email failed:', err));
-    }
+      const outboxRows = applicant?.email
+        ? [
+            {
+              channel: 'email' as const,
+              template: OUTBOX_TEMPLATES.applicationStatusCandidate,
+              payload: {
+                to: applicant.email,
+                applicantName: applicant.name,
+                jobTitle: job?.title ?? 'Unknown Job',
+                companyName: row.companyName,
+                newStatus: nextStatus,
+                ...(note ? { note } : {}),
+              },
+            },
+          ]
+        : [];
+
+      const inserted = outboxRows.length
+        ? await tx
+            .insert(notificationOutbox)
+            .values(outboxRows)
+            .returning({ id: notificationOutbox.id })
+        : [];
+
+      return { updated: updatedRow, outboxIds: inserted.map((r) => r.id) };
+    });
+
+    // Best-effort inline delivery; failures stay pending for the cron drain.
+    for (const id of outboxIds) tryDispatchNow(id);
 
     return NextResponse.json({ item: updated });
   } catch (error) {

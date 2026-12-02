@@ -22,6 +22,7 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { getSiteContact, SALARY_CONTACT_KEY } from '@/lib/site-contact';
 import { count, desc, eq, inArray } from 'drizzle-orm';
 import { blogPosts, companies, db, ensureDb, jobs, users } from '@/db';
+import { getOrSet } from '@/lib/cache';
 import type { BlogPost, Company, Job } from '@/lib/types';
 
 // A job board homepage must reflect new listings quickly. The root layout
@@ -68,7 +69,12 @@ export default async function HomePage() {
   try {
     await ensureDb();
     jobRows = await loadHomepageJobs();
-    activeJobRows = await loadActiveJobBreakdown();
+    // The group-by scan is the homepage's most expensive query; cache-aside
+    // with stale-on-error keeps the region/job-count widgets alive through a
+    // Postgres blip (FAULT_TOLERANCE_PLAN.md §5.2). Rows are JSON-safe
+    // primitives (string/string/number), so caching them is shape-stable.
+    const breakdown = await getOrSet('home:job-breakdown:v1', 120, loadActiveJobBreakdown);
+    activeJobRows = breakdown.data;
     const activeJobCounts = new Map<string, number>();
     for (const row of activeJobRows) {
       activeJobCounts.set(

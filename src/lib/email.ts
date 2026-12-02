@@ -8,9 +8,15 @@
  */
 
 import { Resend } from 'resend';
+import { withRetry, withTimeout } from './resilience';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY?.trim();
 const EMAIL_FROM = process.env.EMAIL_FROM?.trim() || 'Chapel Hill Managers Ltd <onboarding@resend.dev>';
+
+// Email is a promise the user was given (see FAULT_TOLERANCE_PLAN.md §3): the
+// request gets a hard deadline and one transient retry; anything that still
+// fails is re-delivered by the notification outbox drain.
+const EMAIL_TIMEOUT_MS = 5_000;
 
 const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
 
@@ -33,13 +39,22 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
   }
 
   try {
-    const result = await resend.emails.send({
-      from: options.from || EMAIL_FROM,
-      to: options.to,
-      subject: options.subject,
-      html: options.html,
-      text: options.text,
-    });
+    const result = await withRetry(
+      () =>
+        withTimeout(
+          () =>
+            resend.emails.send({
+              from: options.from || EMAIL_FROM,
+              to: options.to,
+              subject: options.subject,
+              html: options.html,
+              text: options.text,
+            }),
+          EMAIL_TIMEOUT_MS,
+          'resend.emails.send',
+        ),
+      { attempts: 2, label: 'email-send' },
+    );
 
     if (result.error) {
       console.error('[email] Failed to send:', result.error);
