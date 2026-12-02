@@ -45,6 +45,15 @@ type SavedJob = {
   company: { name: string };
 };
 
+type RecommendedJob = {
+  id: string;
+  slug: string;
+  title: string;
+  location: string;
+  company: { name: string };
+  skills?: string[] | null;
+};
+
 type Profile = {
   name: string;
   email: string;
@@ -52,6 +61,7 @@ type Profile = {
   profileData?: {
     bio?: string;
     skills?: string[];
+    location?: string;
     experience?: unknown[];
     education?: unknown[];
     resumeKey?: string;
@@ -121,6 +131,8 @@ const DAY = 24 * 60 * 60 * 1000;
 export default function JobSeekerDashboard() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [savedJobs, setSavedJobs] = useState<SavedJob[]>([]);
+  const [recommendedJobs, setRecommendedJobs] = useState<RecommendedJob[]>([]);
+  const [allJobs, setAllJobs] = useState<RecommendedJob[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -134,10 +146,11 @@ export default function JobSeekerDashboard() {
       if (!token) throw new Error('Your session could not be verified. Please sign in again.');
 
       const headers = { Authorization: `Bearer ${token}` };
-      const [applicationsResponse, savedResponse, profileResponse] = await Promise.all([
+      const [applicationsResponse, savedResponse, profileResponse, jobsResponse] = await Promise.all([
         fetch('/api/applications', { headers, cache: 'no-store' }),
         fetch('/api/saved-jobs', { headers, cache: 'no-store' }),
         fetch('/api/users/me', { headers, cache: 'no-store' }),
+        fetch('/api/jobs?limit=40', { cache: 'no-store' }),
       ]);
 
       if (!applicationsResponse.ok || !savedResponse.ok || !profileResponse.ok) {
@@ -148,14 +161,16 @@ export default function JobSeekerDashboard() {
         throw new Error('Some dashboard information could not be loaded. Please try again.');
       }
 
-      const [applicationData, savedData, profileData] = await Promise.all([
+      const [applicationData, savedData, profileData, jobsData] = await Promise.all([
         applicationsResponse.json(),
         savedResponse.json(),
         profileResponse.json(),
+        jobsResponse.ok ? jobsResponse.json() : Promise.resolve({ items: [] }),
       ]);
       setApplications(applicationData.items ?? []);
       setSavedJobs(savedData.items ?? []);
       setProfile(profileData.user ?? null);
+      setAllJobs((jobsData.items ?? []) as RecommendedJob[]);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Could not load your dashboard.');
     } finally {
@@ -245,6 +260,29 @@ export default function JobSeekerDashboard() {
   }, [statusData]);
 
   const statusTotal = statusData.reduce((total, item) => total + item.value, 0);
+
+  const appliedJobIds = useMemo(
+    () => new Set(applications.map((application) => application.job.slug)),
+    [applications],
+  );
+  const savedJobIds = useMemo(() => new Set(savedJobs.map((job) => job.jobId)), [savedJobs]);
+
+  const recommended = useMemo(() => {
+    const skills = new Set((profile?.profileData?.skills ?? []).map((skill) => String(skill).toLowerCase()));
+    const location = (profile?.profileData?.location ?? '').toLowerCase();
+    return allJobs
+      .filter((job) => !appliedJobIds.has(job.slug) && !savedJobIds.has(job.id))
+      .map((job) => {
+        const jobSkills = (job.skills ?? []).map((skill) => String(skill).toLowerCase());
+        const skillScore = jobSkills.reduce((score, skill) => (skills.has(skill) ? score + 1 : score), 0);
+        const locationScore = location && job.location.toLowerCase().includes(location) ? 1 : 0;
+        return { job, score: skillScore * 2 + locationScore };
+      })
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
+      .map((entry) => entry.job);
+  }, [allJobs, appliedJobIds, savedJobIds, profile]);
 
   const metrics = [
     {
@@ -573,6 +611,60 @@ export default function JobSeekerDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="flex flex-col gap-4 rounded-xl border-0 bg-card py-4 text-sm shadow-none ring-1 ring-foreground/10">
+        <CardHeader className="gap-1 p-4 pb-0">
+          <CardTitle className="text-base font-medium leading-none">Recommended for you</CardTitle>
+          <CardDescription>Roles matched to your skills and location.</CardDescription>
+          <CardAction>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/jobs">
+                Browse all <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </Button>
+          </CardAction>
+        </CardHeader>
+        <CardContent className="p-4 pt-0">
+          {loading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div key={index} className="space-y-2">
+                  <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+                </div>
+              ))}
+            </div>
+          ) : recommended.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-6 text-center">
+              <BriefcaseBusiness className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+              <p className="font-medium">No recommendations yet</p>
+              <p className="text-sm text-muted-foreground">
+                Add skills and a location to your profile to get matched roles.
+              </p>
+              <Button asChild size="sm" className="mt-2"><Link href="/dashboard/profile">Complete profile</Link></Button>
+            </div>
+          ) : (
+            <ul className="divide-y">
+              {recommended.map((job) => (
+                <li key={job.id}>
+                  <Link
+                    href={`/jobs/${job.slug}`}
+                    className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0 hover:text-primary"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{job.title}</span>
+                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                        {job.company.name} · {job.location}
+                      </span>
+                    </span>
+                    <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
