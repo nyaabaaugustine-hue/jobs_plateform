@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useCallback, useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import type { ApplicationStatus } from '@/lib/types';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogClose,
@@ -16,21 +17,34 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { FileText, Eye, MessageSquare, Award, CheckCircle, XCircle } from 'lucide-react';
-import Link from 'next/link';
-import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Award,
+  CheckCircle,
+  Eye,
+  FileText,
+  MessageSquare,
+  RefreshCw,
+  Search,
+  XCircle,
+} from 'lucide-react';
 
 // Define the UI columns and their properties in a single config object.
 const statusColumnConfig = [
-    { id: 'APPLIED', label: 'Applied', icon: FileText, textColor: 'text-primary dark:text-primary', bgColor: 'bg-primary/5', borderColor: 'border-primary/20' },
-    { id: 'SCREENING', label: 'Screening', icon: Eye, textColor: 'text-amber-700 dark:text-yellow-400', bgColor: 'bg-yellow-500/5', borderColor: 'border-yellow-500/20' },
-    { id: 'INTERVIEW', label: 'Interview', icon: MessageSquare, textColor: 'text-purple-800 dark:text-purple-400', bgColor: 'bg-purple-500/5', borderColor: 'border-purple-500/20' },
-    { id: 'OFFER', label: 'Offer', icon: Award, textColor: 'text-orange-600 dark:text-orange-400', bgColor: 'bg-orange-500/5', borderColor: 'border-orange-500/20' },
-    { id: 'HIRED', label: 'Hired', icon: CheckCircle, textColor: 'text-emerald-700 dark:text-emerald-400', bgColor: 'bg-emerald-500/5', borderColor: 'border-emerald-500/20' },
-    { id: 'REJECTED', label: 'Rejected', icon: XCircle, textColor: 'text-destructive', bgColor: 'bg-destructive/5', borderColor: 'border-destructive/20' },
+  { id: 'APPLIED', label: 'Applied', icon: FileText },
+  { id: 'SCREENING', label: 'Screening', icon: Eye },
+  { id: 'INTERVIEW', label: 'Interview', icon: MessageSquare },
+  { id: 'OFFER', label: 'Offer', icon: Award },
+  { id: 'HIRED', label: 'Hired', icon: CheckCircle },
+  { id: 'REJECTED', label: 'Rejected', icon: XCircle },
 ] as const;
 
-type StatusColumnLabel = typeof statusColumnConfig[number]['label'];
+type StatusColumnLabel = (typeof statusColumnConfig)[number]['label'];
+
+const STAGE_LABELS = statusColumnConfig.map((config) => config.label);
 
 /** Shape returned by `GET /api/applications` (Neon Postgres rows). */
 type TimelineEvent = { at: string; label: string; note?: string };
@@ -65,8 +79,10 @@ type ApplicationRow = {
 
 function recordList(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value)
-    ? value.filter((item): item is Record<string, unknown> =>
-        item !== null && typeof item === 'object' && !Array.isArray(item))
+    ? value.filter(
+        (item): item is Record<string, unknown> =>
+          item !== null && typeof item === 'object' && !Array.isArray(item),
+      )
     : [];
 }
 
@@ -74,33 +90,56 @@ function displayText(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-// A helper function to map data model status to UI column label
-const getStatusColumnLabel = (appStatus: ApplicationStatus): StatusColumnLabel => {    switch (appStatus) {
-        case 'APPLIED':
-            return 'Applied';
-        case 'UNDER_REVIEW':
-        case 'SHORTLISTED':
-            return 'Screening';
-        case 'INTERVIEW':
-            return 'Interview';
-        case 'OFFER':
-            return 'Offer';
-        case 'HIRED':
-            return 'Hired';
-        case 'REJECTED':
-            return 'Rejected';
-        default:
-            return 'Applied'; // Fallback
-    }
-};
+function getStatusColumnLabel(appStatus: ApplicationStatus): StatusColumnLabel {
+  switch (appStatus) {
+    case 'APPLIED':
+      return 'Applied';
+    case 'UNDER_REVIEW':
+    case 'SHORTLISTED':
+      return 'Screening';
+    case 'INTERVIEW':
+      return 'Interview';
+    case 'OFFER':
+      return 'Offer';
+    case 'HIRED':
+      return 'Hired';
+    case 'REJECTED':
+      return 'Rejected';
+    default:
+      return 'Applied';
+  }
+}
 
+function stageVariant(stage: StatusColumnLabel) {
+  switch (stage) {
+    case 'Hired':
+      return 'success' as const;
+    case 'Offer':
+      return 'default' as const;
+    case 'Interview':
+      return 'info' as const;
+    case 'Screening':
+      return 'warning' as const;
+    case 'Rejected':
+      return 'danger' as const;
+    default:
+      return 'secondary' as const;
+  }
+}
+
+function formatDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
 export default function ApplicationsPage() {
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [mobileStatus, setMobileStatus] = useState<StatusColumnLabel | 'ALL'>('ALL');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | StatusColumnLabel>('ALL');
   const [selectedApplication, setSelectedApplication] = useState<ApplicationRow | null>(null);
 
   useEffect(() => {
@@ -149,35 +188,71 @@ export default function ApplicationsPage() {
     };
   }, [loadAttempt]);
 
-  const applicationsByStatus = applications.reduce((acc, app) => {
-      const columnLabel = getStatusColumnLabel(app.status);
-      if (!acc[columnLabel]) {
-          acc[columnLabel] = [];
-      }
-      acc[columnLabel].push(app);
-      return acc;
-  }, {} as Record<StatusColumnLabel, ApplicationRow[]>);
-
   const retryLoading = useCallback(() => setLoadAttempt((attempt) => attempt + 1), []);
+
+  const counts = useMemo(() => {
+    const next: Record<StatusColumnLabel, number> = {
+      Applied: 0,
+      Screening: 0,
+      Interview: 0,
+      Offer: 0,
+      Hired: 0,
+      Rejected: 0,
+    };
+    for (const application of applications) {
+      next[getStatusColumnLabel(application.status)] += 1;
+    }
+    return next;
+  }, [applications]);
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return applications.filter((application) => {
+      const stage = getStatusColumnLabel(application.status);
+      if (statusFilter !== 'ALL' && stage !== statusFilter) return false;
+      if (!query) return true;
+      return [application.job.title, application.job.company.name, application.job.location]
+        .join(' ')
+        .toLowerCase()
+        .includes(query);
+    });
+  }, [applications, search, statusFilter]);
+
+  const inProgress = counts.Applied + counts.Screening + counts.Interview + counts.Offer;
+  const offers = counts.Offer + counts.Hired;
+
+  const metrics = [
+    { label: 'Total applications', value: applications.length, sub: 'Every role you have applied to', icon: FileText },
+    { label: 'In progress', value: inProgress, sub: 'Awaiting a decision or interview', icon: RefreshCw },
+    { label: 'Interviews', value: counts.Interview, sub: 'Active interview conversations', icon: MessageSquare },
+    { label: 'Offers & hires', value: offers, sub: 'Positive outcomes so far', icon: Award },
+  ];
 
   if (isLoading) {
     return (
-       <div className="flex flex-col gap-4">
-        <div>
-          <Skeleton className="h-10 w-1/3" />
-          <Skeleton className="h-4 w-1/2 mt-2" />
-        </div>
-        <div className="flex gap-6 overflow-x-auto pb-4">
-          {statusColumnConfig.map((config) => (
-            <div key={config.id} className="w-80 shrink-0">
-              <Skeleton className="h-6 w-24 mb-4" />
-              <div className="space-y-4 bg-secondary p-2 rounded-lg h-full">
-                <Skeleton className="h-32 w-full" />
-                <Skeleton className="h-32 w-full" />
-              </div>
-            </div>
+      <div className="flex flex-col gap-4">
+        <DashboardPageHeader
+          title="My Applications"
+          description="Track your job applications from start to finish."
+        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Card key={index} className="rounded-xl border-0 py-4 shadow-none ring-1 ring-foreground/10">
+              <CardContent className="space-y-3 p-4">
+                <Skeleton className="h-7 w-7 rounded-lg" />
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-8 w-16" />
+              </CardContent>
+            </Card>
           ))}
         </div>
+        <Card className="rounded-xl border-0 p-4 shadow-none ring-1 ring-foreground/10">
+          <div className="space-y-3">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <Skeleton key={index} className="h-12 w-full" />
+            ))}
+          </div>
+        </Card>
       </div>
     );
   }
@@ -185,10 +260,10 @@ export default function ApplicationsPage() {
   if (loadError) {
     return (
       <div className="flex flex-col gap-4">
-        <div>
-          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">My Applications</h1>
-          <p className="text-muted-foreground">Track your job applications from start to finish.</p>
-        </div>
+        <DashboardPageHeader
+          title="My Applications"
+          description="Track your job applications from start to finish."
+        />
         <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-6">
           <h2 className="font-semibold">Applications couldn&apos;t be loaded</h2>
           <p className="mt-2 text-sm text-muted-foreground">{loadError}</p>
@@ -201,99 +276,158 @@ export default function ApplicationsPage() {
     );
   }
 
-  if (applications.length === 0) {
-    return (
-      <div className="flex flex-col gap-4">
-        <div>
-          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">My Applications</h1>
-          <p className="text-muted-foreground">Track your job applications from start to finish.</p>
-        </div>
-
-        <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center">
-          <FileText className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-          <h2 className="mt-4 font-headline text-xl font-bold">No applications yet</h2>
-          <p className="mt-2 max-w-md text-muted-foreground">
-            When you apply for a job it will appear here so you can track your progress.
-          </p>
-          <Button asChild className="mt-6">
-            <Link href="/jobs">Find jobs</Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">My Applications</h1>
-        <p className="text-muted-foreground">Track your job applications from start to finish.</p>
-      </div>
+      <DashboardPageHeader
+        title="My Applications"
+        description="Track your job applications from start to finish."
+        actions={
+          <>
+            <Button variant="outline" onClick={retryLoading}>
+              <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
+              Refresh
+            </Button>
+            <Button asChild>
+              <Link href="/jobs">Find jobs</Link>
+            </Button>
+          </>
+        }
+      />
 
-      <div className="grid gap-2 md:hidden">
-        <label htmlFor="mobile-application-stage" className="text-sm font-medium">
-          Filter by stage
-        </label>
-        <select
-          id="mobile-application-stage"
-          value={mobileStatus}
-          onChange={(event) => setMobileStatus(event.target.value as StatusColumnLabel | 'ALL')}
-          className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
-        >
-          <option value="ALL">All stages</option>
-          {statusColumnConfig.map(({ label }) => (
-            <option key={label} value={label}>{label}</option>
-          ))}
-        </select>
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {applications.length} {applications.length === 1 ? 'application' : 'applications'}
-        </p>
-      </div>
+      <section aria-label="Application totals" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {metrics.map(({ label, value, sub, icon: Icon }) => (
+          <Card
+            key={label}
+            className="gap-4 rounded-xl border-0 bg-gradient-to-t from-primary/5 to-card py-4 text-sm shadow-none ring-1 ring-foreground/10"
+          >
+            <CardContent className="flex flex-col gap-1 p-4">
+              <div className="flex size-7 items-center justify-center rounded-lg border bg-muted text-muted-foreground">
+                <Icon className="size-4" aria-hidden="true" />
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">{label}</p>
+              <p className="text-3xl font-medium leading-none tracking-tight tabular-nums">
+                {value.toLocaleString()}
+              </p>
+              <p className="text-sm text-muted-foreground">{sub}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
 
-      <div className="grid grid-cols-1 gap-6 pb-4 md:flex md:overflow-x-auto">
-        {statusColumnConfig
-          .filter((config) => mobileStatus === 'ALL' || config.label === mobileStatus)
-          .map((config) => {
-          const Icon = config.icon;
-          const appsInStatus = applicationsByStatus[config.label] || [];
-          return (
-            <section key={config.id} aria-label={`${config.label} applications`} className="w-full md:w-80 md:shrink-0">
-              <h2 className={cn("font-semibold mb-4 px-1 flex items-center gap-2", config.textColor)}>
-                <Icon className="h-5 w-5" aria-hidden="true" />
-                {config.label} ({appsInStatus.length})
-              </h2>
-              <div className={cn("space-y-4 p-2 rounded-lg border-t-4 md:min-h-40", config.bgColor, config.borderColor)}>
-                {appsInStatus.map((app) => (
-                  <Card key={app.id} className="w-full shadow-sm">
-                    <CardHeader>
-                      <CardTitle className="text-base">{app.job.title}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm font-medium">{app.job.company.name}</p>
-                      <p className="text-xs text-muted-foreground">Applied: {new Date(app.appliedDate).toLocaleDateString()}</p>
-                      <Badge variant="outline" className="mt-2">{app.job.location}</Badge>
+      <Card className="flex flex-col gap-4 rounded-xl border-0 bg-card py-4 text-sm shadow-none ring-1 ring-foreground/10">
+        <div className="flex flex-col gap-3 px-4 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by role, company, or location"
+              aria-label="Search applications"
+              className="pl-9"
+            />
+          </div>
+          <Select
+            value={statusFilter}
+            onValueChange={(value) => setStatusFilter(value as 'ALL' | StatusColumnLabel)}
+          >
+            <SelectTrigger className="w-full sm:w-48" aria-label="Filter applications by stage">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All stages</SelectItem>
+              {STAGE_LABELS.map((label) => (
+                <SelectItem key={label} value={label}>{label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="whitespace-nowrap text-xs text-muted-foreground" aria-live="polite">
+            {filtered.length} {filtered.length === 1 ? 'application' : 'applications'}
+          </p>
+        </div>
+
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="pl-4">Role</TableHead>
+              <TableHead className="hidden md:table-cell">Company</TableHead>
+              <TableHead className="hidden lg:table-cell">Location</TableHead>
+              <TableHead>Applied</TableHead>
+              <TableHead>Stage</TableHead>
+              <TableHead className="pr-4 text-right">Details</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filtered.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6}>
+                  <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+                    <FileText className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                    <p className="font-medium">
+                      {applications.length === 0 ? 'No applications yet' : 'No applications match your filters'}
+                    </p>
+                    <p className="max-w-md text-sm text-muted-foreground">
+                      {applications.length === 0
+                        ? 'When you apply for a job it will appear here so you can track your progress.'
+                        : 'Try another search term or clear the stage filter.'}
+                    </p>
+                    {applications.length === 0 ? (
+                      <Button asChild size="sm" className="mt-2"><Link href="/jobs">Find jobs</Link></Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="mt-2"
+                        onClick={() => {
+                          setSearch('');
+                          setStatusFilter('ALL');
+                        }}
+                      >
+                        Clear filters
+                      </Button>
+                    )}
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              filtered.map((application) => {
+                const stage = getStatusColumnLabel(application.status);
+                return (
+                  <TableRow key={application.id}>
+                    <TableCell className="max-w-[260px] truncate pl-4 font-medium">
+                      <Link href={`/jobs/${application.job.id}`} className="hover:text-primary hover:underline">
+                        {application.job.title}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="hidden text-muted-foreground md:table-cell">
+                      {application.job.company.name}
+                    </TableCell>
+                    <TableCell className="hidden text-muted-foreground lg:table-cell">
+                      {application.job.location}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                      {formatDate(application.appliedDate)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={stageVariant(stage)}>{stage}</Badge>
+                    </TableCell>
+                    <TableCell className="pr-4 text-right">
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="mt-1 h-8 px-2 text-xs"
-                        onClick={() => setSelectedApplication(app)}
+                        className="h-8 px-2 text-xs"
+                        onClick={() => setSelectedApplication(application)}
                       >
-                        <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> View details
+                        <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> View
                       </Button>
-                    </CardContent>
-                  </Card>
-                ))}
-                {appsInStatus.length === 0 && (
-                  <div className="flex min-h-24 items-center justify-center rounded-lg border-2 border-dashed text-sm text-muted-foreground">
-                      No applications in this stage
-                  </div>
-                )}
-              </div>
-            </section>
-          );
-        })}
-      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </Card>
 
       <Dialog
         open={Boolean(selectedApplication)}
@@ -314,7 +448,9 @@ export default function ApplicationsPage() {
 
               <div className="space-y-4 py-2 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge>{getStatusColumnLabel(selectedApplication.status)}</Badge>
+                  <Badge variant={stageVariant(getStatusColumnLabel(selectedApplication.status))}>
+                    {getStatusColumnLabel(selectedApplication.status)}
+                  </Badge>
                   <Badge variant="outline">{selectedApplication.job.location}</Badge>
                 </div>
 
