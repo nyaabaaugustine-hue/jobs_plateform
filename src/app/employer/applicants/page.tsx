@@ -453,7 +453,7 @@ export default function ApplicantsPage() {
         <CardHeader>
           <CardTitle className="text-lg">Hiring pipeline</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Applicants grouped by stage. Drag-and-drop stage changes coming soon.
+            Applicants grouped by stage. Click a stage to filter the table below.
           </p>
         </CardHeader>
         <CardContent className="space-y-6">
