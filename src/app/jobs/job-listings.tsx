@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import JobCard from '@/components/job-card';
-import { LayoutGrid, List, SlidersHorizontal } from 'lucide-react';
+import { Bell, LayoutGrid, List, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -216,6 +216,31 @@ export default function JobListings({ initialJobs }: { initialJobs: Job[] }) {
                 <List className="h-4 w-4" />
               </Button>
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-10"
+              onClick={() => {
+                try {
+                  const alerts = JSON.parse(window.localStorage.getItem('chapel-hill-job-alerts') || '[]');
+                  const alert = {
+                    id: `${Date.now()}`,
+                    name: values.keyword || values.location || 'Saved search',
+                    keyword: values.keyword || '',
+                    location: values.location || '',
+                    type: values.types || 'all',
+                    createdAt: new Date().toISOString(),
+                  };
+                  window.localStorage.setItem('chapel-hill-job-alerts', JSON.stringify([alert, ...alerts]));
+                } catch {
+                  // Storage disabled; ignore.
+                }
+                window.location.href = '/dashboard/alerts';
+              }}
+            >
+              <Bell className="mr-1.5 h-4 w-4" aria-hidden="true" /> Save search
+            </Button>
             <div className="lg:hidden">
               <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
                 <SheetTrigger asChild>
