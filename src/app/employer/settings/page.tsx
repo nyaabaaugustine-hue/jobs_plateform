@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 
 const SettingsPageSkeleton = () => (
-  <div className="space-y-8">
+  <div className="flex flex-col gap-4">
       <Skeleton className="h-10 w-full rounded-md" />
       <Card>
           <CardHeader>
@@ -23,9 +23,9 @@ const SettingsPageSkeleton = () => (
 
 export default function EmployerSettingsPage() {
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-4">
       <div>
-        <h1 className="font-headline text-3xl font-bold">Settings</h1>
+        <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">Settings</h1>
         <p className="text-muted-foreground">Manage your employer account and notification preferences.</p>
       </div>
       <Suspense fallback={<SettingsPageSkeleton />}>

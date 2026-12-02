@@ -154,11 +154,11 @@ export default function DashboardShell({
     <SidebarProvider>
       <div className="flex min-h-screen bg-background">
         <DashboardNav user={user} role={role} roles={roles} />
-        <SidebarInset>
+        <SidebarInset className="min-w-0">
             <DashboardTopBar user={user} />
 
-            <div className="@container/main w-full flex-1 p-4 pb-20 sm:p-6 md:pb-8 lg:p-8">
-                <div className="flex flex-col gap-4 md:gap-6">
+            <div className="@container/main min-h-0 min-w-0 w-full flex-1 overflow-x-hidden p-4 pb-20 md:p-6 md:pb-8">
+                <div className="flex flex-col gap-4">
                   <Breadcrumbs />
                   {children}
                 </div>

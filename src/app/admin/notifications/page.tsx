@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
 import {
   Briefcase,
   CheckCheck,
@@ -114,13 +115,13 @@ export default function AdminNotificationsPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-headline text-3xl font-bold">Notifications</h1>
-        <p className="text-muted-foreground">Manage and monitor all platform-wide notifications.</p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <DashboardPageHeader
+        title="Notifications"
+        description="Manage and monitor all platform-wide notifications."
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
             <Card>
                 <CardHeader>
@@ -199,7 +200,7 @@ export default function AdminNotificationsPage() {
                        <div className="p-6">
                             <div className="relative">
                                 <div className="absolute left-4 top-1 h-full w-px bg-border -z-10"></div>
-                                <div className="space-y-8">
+                                <div className="flex flex-col gap-4">
                                     {filteredNotifications.map((notification) => {
                                         const colors = colorClasses[notification.color as keyof typeof colorClasses] || colorClasses.primary;
                                         const Icon = notification.icon;

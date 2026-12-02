@@ -34,6 +34,7 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { SearchInput } from '@/components/shared/search-input';
 import { NoResults } from '@/components/shared/no-results';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
 
 type AdminUser = User & {
   companyName?: string;
@@ -201,16 +202,16 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-3xl font-bold">User Management</h1>
-          <p className="text-muted-foreground">Inspect accounts and manage platform roles stored in Postgres.</p>
-        </div>
-        <Button variant="outline" onClick={handleExport} disabled={table.total === 0}>
-          <Download className="mr-2 h-4 w-4" /> Export CSV
-        </Button>
-      </div>
+    <div className="flex flex-col gap-4">
+      <DashboardPageHeader
+        title="User Management"
+        description="Inspect accounts and manage platform roles stored in Postgres."
+        actions={
+          <Button variant="outline" onClick={handleExport} disabled={table.total === 0}>
+            <Download className="mr-2 h-4 w-4" /> Export CSV
+          </Button>
+        }
+      />
 
       {loadError && (
         <Alert variant="destructive">
@@ -263,7 +264,7 @@ export default function AdminUsersPage() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {table.pageRows.map((user) => {
               const avatar = PlaceHolderImages.find((p) => p.id === user.avatar);
               const avatarSrc = avatar?.imageUrl || (user.avatar?.startsWith('http') ? user.avatar : undefined);

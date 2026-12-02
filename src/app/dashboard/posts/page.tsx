@@ -128,8 +128,8 @@ export default function UserPostsPage() {
 
   if (error) {
     return (
-      <div className="space-y-8">
-        <h1 className="font-headline text-3xl font-bold">My Blog Posts</h1>
+      <div className="flex flex-col gap-4">
+        <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">My Blog Posts</h1>
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Posts unavailable</AlertTitle>
@@ -145,10 +145,10 @@ export default function UserPostsPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-headline text-3xl font-bold">My Blog Posts</h1>
+          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">My Blog Posts</h1>
           <p className="text-muted-foreground">Create and manage your articles.</p>
         </div>
         <Button asChild className="bg-primary">
@@ -160,14 +160,14 @@ export default function UserPostsPage() {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, index) => (
             <Skeleton key={index} className="h-80 w-full rounded-xl" />
           ))}
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {posts.map((post) => {
               const postImage = PlaceHolderImages.find((img) => img.id === post.image);
               const badge = statusBadges[post.status] ?? statusBadges.Draft;

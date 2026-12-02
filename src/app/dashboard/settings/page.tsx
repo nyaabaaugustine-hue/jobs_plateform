@@ -37,14 +37,14 @@ export default function CandidateSettingsPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-4">
       <div>
-        <h1 className="font-headline text-3xl font-bold">Settings</h1>
+        <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">Settings</h1>
         <p className="text-muted-foreground">Manage your account, privacy, and notification settings.</p>
       </div>
 
-      <div className="grid gap-8 md:grid-cols-3">
-        <div className="md:col-span-2 space-y-8">
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="md:col-span-2 flex flex-col gap-4">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><UserCircle /> Account Information</CardTitle>
@@ -120,7 +120,7 @@ export default function CandidateSettingsPage() {
           </Card>
         </div>
 
-        <div className="space-y-8">
+        <div className="flex flex-col gap-4">
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2"><EyeOff /> Privacy</CardTitle>

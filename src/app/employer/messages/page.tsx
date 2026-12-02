@@ -119,8 +119,8 @@ export default function EmployerMessagesPage() {
 
   if (error) {
     return (
-      <div className="space-y-8">
-        <h1 className="font-headline text-3xl font-bold">Messages</h1>
+      <div className="flex flex-col gap-4">
+        <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">Messages</h1>
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Messages unavailable</AlertTitle>
@@ -136,9 +136,9 @@ export default function EmployerMessagesPage() {
   }
 
   return (
-    <div className="flex h-full flex-col space-y-8">
+    <div className="flex h-full flex-col gap-4">
       <div>
-        <h1 className="font-headline text-3xl font-bold">Messages</h1>
+        <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">Messages</h1>
         <p className="text-muted-foreground">Communicate with applicants and your team.</p>
       </div>
       <Card className="grid min-h-[600px] flex-1 grid-cols-1 overflow-hidden md:grid-cols-3 lg:grid-cols-4">

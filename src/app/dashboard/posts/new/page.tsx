@@ -59,20 +59,20 @@ export default function NewPostPage() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex items-center gap-4">
         <Button asChild variant="outline" size="icon" aria-label="Back to posts">
           <Link href="/dashboard/posts"><ArrowLeft /></Link>
         </Button>
         <div>
-          <h1 className="font-headline text-3xl font-bold">Create New Post</h1>
+          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">Create New Post</h1>
           <p className="text-muted-foreground">Draft your article and submit it for review.</p>
         </div>
       </div>
       
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 items-start">
         {/* Left Column: Main Content */}
-        <div className="lg:col-span-2 space-y-8">
+        <div className="lg:col-span-2 flex flex-col gap-4">
           <Card>
             <CardHeader>
               <CardTitle>Article</CardTitle>

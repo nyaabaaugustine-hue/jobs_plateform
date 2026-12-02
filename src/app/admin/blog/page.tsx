@@ -277,11 +277,11 @@ export default function AdminBlogPage() {
     .filter((post) => statusFilter === 'all' || post.status.toLowerCase().replace(/ /g, '-') === statusFilter);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-3xl font-bold">Blog Management</h1>
-          <p className="text-muted-foreground">Manage and publish articles stored in Postgres.</p>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">Blog Management</h1>
+          <p className="text-sm text-muted-foreground">Manage and publish articles stored in Postgres.</p>
         </div>
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
@@ -364,7 +364,7 @@ export default function AdminBlogPage() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filteredPosts.map((post) => {
               const postImage = PlaceHolderImages.find((img) => img.id === post.image);
               const { variant: statusVariant, Icon: StatusIcon } = statusMeta(post.status);

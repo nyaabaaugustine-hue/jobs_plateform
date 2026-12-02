@@ -144,8 +144,8 @@ export default function EmployerAnalyticsPage() {
 
   if (error) {
     return (
-      <div className="space-y-8">
-        <h1 className="font-headline text-3xl font-bold">Hiring Analytics</h1>
+      <div className="flex flex-col gap-4">
+        <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">Hiring Analytics</h1>
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Analytics unavailable</AlertTitle>
@@ -161,10 +161,10 @@ export default function EmployerAnalyticsPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-headline text-3xl font-bold">Hiring Analytics</h1>
+          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">Hiring Analytics</h1>
           <p className="text-muted-foreground">
             Analyze your hiring funnel and job performance.
           </p>
@@ -174,7 +174,7 @@ export default function EmployerAnalyticsPage() {
         </Button>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {loading ? (
           Array.from({ length: 4 }).map((_, index) => (
             <Skeleton key={index} className="h-28 w-full rounded-xl" />

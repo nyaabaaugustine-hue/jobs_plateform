@@ -74,9 +74,11 @@ export function RecentApplicationsSection() {
   }, []);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="leading-none">{loading ? '—' : total.toLocaleString()} Applications</CardTitle>
+    <Card className="gap-4 rounded-xl border-0 bg-card py-4 text-sm shadow-none ring-1 ring-foreground/10">
+      <CardHeader className="gap-1 p-4 pb-0">
+        <CardTitle className="text-base font-medium leading-none">
+          {loading ? '—' : total.toLocaleString()} Applications
+        </CardTitle>
         <CardDescription>Recent applications with candidate, status, and activity.</CardDescription>
         <CardAction>
           <Button variant="outline" size="sm" onClick={() => exportCsv(rows)} disabled={!rows.length}>
@@ -86,7 +88,7 @@ export function RecentApplicationsSection() {
         </CardAction>
       </CardHeader>
 
-      <CardContent className="pt-0">
+      <CardContent className="p-4 pt-0">
         {loading ? (
           <div className="h-96 w-full animate-pulse rounded-lg bg-muted" />
         ) : (

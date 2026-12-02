@@ -173,16 +173,16 @@ export default function JobEditor({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-5xl space-y-6">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex items-start gap-3">
         <Button asChild size="icon" variant="outline" aria-label="Back to job listings" className="shrink-0">
           <Link href={backHref}><ArrowLeft aria-hidden="true" /></Link>
         </Button>
-        <div>
-          <h1 className="font-headline text-3xl font-bold">
+        <div className="min-w-0 space-y-1">
+          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">
             {jobId ? 'Edit job listing' : 'Create job listing'}
           </h1>
-          <p className="mt-1 text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Save a draft or publish an accurate, complete job listing.
           </p>
         </div>
@@ -194,8 +194,8 @@ export default function JobEditor({
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="space-y-6">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="flex flex-col gap-4">
           <Card>
             <CardHeader>
               <CardTitle>Job details</CardTitle>

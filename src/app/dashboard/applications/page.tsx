@@ -162,7 +162,7 @@ export default function ApplicationsPage() {
 
   if (isLoading) {
     return (
-       <div className="space-y-8">
+       <div className="flex flex-col gap-4">
         <div>
           <Skeleton className="h-10 w-1/3" />
           <Skeleton className="h-4 w-1/2 mt-2" />
@@ -184,9 +184,9 @@ export default function ApplicationsPage() {
 
   if (loadError) {
     return (
-      <div className="space-y-8">
+      <div className="flex flex-col gap-4">
         <div>
-          <h1 className="font-headline text-3xl font-bold">My Applications</h1>
+          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">My Applications</h1>
           <p className="text-muted-foreground">Track your job applications from start to finish.</p>
         </div>
         <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-6">
@@ -203,9 +203,9 @@ export default function ApplicationsPage() {
 
   if (applications.length === 0) {
     return (
-      <div className="space-y-8">
+      <div className="flex flex-col gap-4">
         <div>
-          <h1 className="font-headline text-3xl font-bold">My Applications</h1>
+          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">My Applications</h1>
           <p className="text-muted-foreground">Track your job applications from start to finish.</p>
         </div>
 
@@ -224,9 +224,9 @@ export default function ApplicationsPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-4">
       <div>
-        <h1 className="font-headline text-3xl font-bold">My Applications</h1>
+        <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">My Applications</h1>
         <p className="text-muted-foreground">Track your job applications from start to finish.</p>
       </div>
 

@@ -413,9 +413,9 @@ export default function ApplicantsPage() {
   ).length + 1;
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-4">
       <div>
-        <h1 className="font-headline text-3xl font-bold">All Applicants</h1>
+        <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">All Applicants</h1>
         <p className="text-muted-foreground">Manage all candidates for your job listings.</p>
       </div>
 
