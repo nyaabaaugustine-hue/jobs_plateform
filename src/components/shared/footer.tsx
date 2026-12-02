@@ -86,16 +86,8 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative overflow-hidden border-t border-white/10 bg-gradient-to-b from-[hsl(var(--sidebar-background))] to-[hsl(222_47%_8%)] text-white">
-      {/* Decorative brand glows on the deep-navy surface. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/3 h-80 w-[40rem] -translate-x-1/2 rounded-full bg-primary/25 blur-[120px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-40 -right-16 h-80 w-80 rounded-full bg-gold/15 blur-[120px]"
-      />
+    <footer className="relative border-t border-white/10 bg-zinc-950 text-white">
+      {/* Premium black surface — no gradients or glows. */}
 
       <div className="relative mx-auto max-w-7xl px-6 lg:px-12">
         {/* Closing call to action. */}
@@ -142,7 +134,7 @@ export default function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Chapel Hill on ${label}`}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-[6%] border border-white/15 bg-white/5 text-white/70 transition-colors hover:border-gold/50 hover:bg-white/10 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--sidebar-background))]"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-[6%] border border-white/15 bg-white/5 text-white/70 transition-colors hover:border-gold/50 hover:bg-white/10 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </Link>
