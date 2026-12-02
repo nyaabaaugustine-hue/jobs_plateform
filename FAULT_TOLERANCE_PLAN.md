@@ -269,7 +269,7 @@ to "provably survives failures".
 | D1 Request IDs (`x-request-id` generated + echoed) | `src/middleware.ts` |
 | D3 Degradation counters (fail-opens, degraded reads, outbox) | `src/lib/metrics.ts` |
 | D4 Real health overview (DB latency, Redis ping, outbox backlog) + admin panel cards | `api/health/overview`, `admin/components/system-health.tsx`, `admin/page.tsx` |
-| Cron schedule for the drain | `vercel.json` (hourly; Hobby clamps to daily) |
+| Cron schedule for the drain | `vercel.json` (daily on Hobby; hourly needs Vercel Pro - hourly BUILDS FAIL on Hobby) |
 | E Unit safety net (Vitest) | `vitest.config.ts`, 3 test files, `npm test` |
 
 Also shipped alongside (user request): already-authenticated visitors to
