@@ -36,6 +36,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import {
+  FunnelChart,
+  Funnel,
+  Tooltip,
+  LabelList,
+  ResponsiveContainer,
+  Cell,
+} from 'recharts';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { exportToCsv } from '@/lib/csv';
@@ -334,6 +342,16 @@ export default function ApplicantsPage() {
     .filter(applicant => jobFilter === 'all' || applicant.jobId === jobFilter)
     .filter(applicant => statusFilter === 'all' || applicant.status.toLowerCase() === statusFilter);
 
+  // Stage counts + funnel data for the pipeline board.
+  const stageCounts = STATUSES.map((status) => ({
+    status,
+    count: allApplicants.filter((applicant) => applicant.status === status).length,
+  }));
+  const funnelData = stageCounts
+    .filter((entry) => entry.status !== 'Rejected')
+    .map((entry) => ({ name: entry.status, value: entry.count }));
+  const funnelColors = ['#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899'];
+
   const table = useDataTable({
     rows: filteredApplicants,
     sortAccessors: APPLICANT_SORT_ACCESSORS,
@@ -429,6 +447,50 @@ export default function ApplicantsPage() {
           </AlertDescription>
         </Alert>
       )}
+
+      {/* Pipeline board + funnel chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Hiring pipeline</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Applicants grouped by stage. Drag-and-drop stage changes coming soon.
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+            {stageCounts.map((entry) => (
+              <button
+                key={entry.status}
+                type="button"
+                onClick={() => setStatusFilter(entry.status.toLowerCase())}
+                className={cn(
+                  'rounded-lg border p-3 text-left transition-colors hover:bg-secondary/50',
+                  statusFilter === entry.status.toLowerCase() && 'ring-2 ring-primary',
+                )}
+              >
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {entry.status}
+                </p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums">{entry.count}</p>
+              </button>
+            ))}
+          </div>
+
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <FunnelChart>
+                <Tooltip />
+                <Funnel dataKey="value" data={funnelData} isAnimationActive>
+                  {funnelData.map((_, index) => (
+                    <Cell key={`cell-${index}`} fill={funnelColors[index % funnelColors.length]} />
+                  ))}
+                  <LabelList position="right" fill="#64748b" stroke="none" dataKey="name" />
+                </Funnel>
+              </FunnelChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
