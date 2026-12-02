@@ -1,8 +1,37 @@
 # Next.js Upgrade Plan (14 → 15/16) — clears the open Next advisories
 
-Status: **PLANNED, not started.** Everything in it is intentionally separate
-from the fault-tolerance + security work, which is fully implemented on
-Next 14.2.35. This is the dedicated migration the security pass deferred.
+Status: **DONE.** Implemented on branch `next-15-upgrade` in two steps:
+checkpoint `5aa71b6` (Next 15.5.29 + React 19) then **Next 16.4.6**.
+`npm audit --omit=dev` no longer lists `next` at all (critical count 0).
+Everything below documents the migration as performed, including what
+needed fixing.
+
+## 0. What the migration actually required (execution notes)
+
+1. **Async request APIs** (measured counts below, applied): route `params`
+   in 12 API routes + my automated transform renamed the binding
+   (`{ params }: { params: Promise<{X}> }` + `const params = await __p`);
+   page `params` in 6 pages + `generateMetadata` in 3 (`jobs/[id]`,
+   `jobs/[id]/layout`, `blog/[slug]`, `companies/[id]`); `searchParams`
+   in `opportunities`; `headers()`/`cookies()` in `layout` + `auth-session`;
+   `RootLayout` made async.
+2. **Client components receiving `params`**: `/admin/jobs/[id]/edit`,
+   `/employer/jobs/[id]/edit` unwrap with React 19 `use(params)`.
+3. **React 19**: `react@19.3.1` + `react-dom@19.3.1`; `@types/react@19`.
+4. **Next 16 renames/removals**: `middleware.ts` → **`proxy.ts`** +
+   `export async function proxy` (output shows `Proxy (Middleware)`);
+   `experimental.serverComponentsExternalPackages` → **`serverExternalPackages`**;
+   `swcMinify` removed; `next lint` removed (`eslint` block out of
+   next.config); `@next/bundle-analyzer@16.4.6`.
+5. **Peer cleanup**: `@types/node@^26`, `next-themes@^0.4.6`, and
+   **`legacy-peer-deps=true` removed from `.npmrc`** — clean `npm install`
+   verified on Next 16.4.6 (`@neon/auth` `next>=16` peer now satisfied).
+6. **Verification**: typecheck ✓, 22/22 tests ✓, production build ✓,
+   `fault-drills.ps1` 10 PASS + 429 burst on a production `next start`,
+   real-browser smoke (jobs feed, `/jobs/[id]`, `/companies/[id]`,
+   `/opportunities?type=`, zero console errors).
+
+### Superseded draft below (original Next 14 analysis kept for reference)
 
 ## 1. Why
 

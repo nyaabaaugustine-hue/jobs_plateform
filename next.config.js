@@ -10,22 +10,17 @@ const { withSentryConfig } = require('@sentry/nextjs/config');
 // `src/lib/csp.ts` and is applied per request by `src/middleware.ts`.
 
 const nextConfig = {
-  swcMinify: true,
   // Standalone output for non-Vercel hosts (Render) — a self-contained
   // .next/standalone bundle with fewer moving parts and faster cold starts.
   // Vercel ignores/overrides this, so it is opt-in via NEXT_STANDALONE=true
   // (set in render.yaml).
   ...(process.env.NEXT_STANDALONE === 'true' ? { output: 'standalone' } : {}),
-  // Lint is not part of the release gate yet (legacy .eslintrc.json vs ESLint 10
-  // flat-config mismatch). Skipping the lint step during builds lets `next build`
-  // complete so Vercel deploys the latest source (full-width dashboards).
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  experimental: {
-    // Native/WASM SDKs and socket clients must be loaded from node_modules at
-    // runtime instead of being bundled by webpack.
-    serverComponentsExternalPackages: [
+  // Native/WASM SDKs and socket clients must be loaded from node_modules at
+  // runtime instead of being bundled. Next 16 renamed the Next 14/15
+  // `experimental.serverComponentsExternalPackages` key; `swcMinify` is
+  // always-on and `eslint` config moved out of next.config (`next lint` is
+  // gone; lint runs standalone).
+  serverExternalPackages: [
       '@electric-sql/pglite',
       'postgres',
       'jose',
@@ -38,8 +33,7 @@ const nextConfig = {
       'genkit',
       '@genkit-ai/core',
       '@genkit-ai/google-genai',
-    ],
-  },
+  ],
   compiler: {
     removeConsole: process.env.NODE_ENV === "production" ? { exclude: ["error", "warn"] } : false,
   },
