@@ -2,45 +2,48 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, FileText, UserCircle, Settings, type LucideIcon } from 'lucide-react';
-import { useFloatingBottomSurface } from '@/lib/floating-bottom';
+import { Home, Search, Bookmark, MessageCircle, User } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type MobileNavItem = {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-};
-
-const DEFAULT_ITEMS: MobileNavItem[] = [
-  { href: '/dashboard', label: 'Overview', icon: Home },
-  { href: '/dashboard/applications', label: 'Applications', icon: FileText },
-  { href: '/dashboard/profile', label: 'Profile', icon: UserCircle },
-  { href: '/dashboard/settings', label: 'Settings', icon: Settings },
+const DEFAULT_ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: '/', label: 'Home', icon: Home },
+  { href: '/jobs', label: 'Search', icon: Search },
+  { href: '/dashboard/saved-jobs', label: 'Saved', icon: Bookmark },
+  { href: '/dashboard/messages', label: 'Messages', icon: MessageCircle },
+  { href: '/dashboard', label: 'Profile', icon: User },
 ];
 
-export function MobileBottomNav({ items = DEFAULT_ITEMS }: { items?: MobileNavItem[] }) {
+type MobileBottomNavProps = {
+  items?: { href: string; label: string; icon: LucideIcon }[];
+};
+
+export function MobileBottomNav({ items = DEFAULT_ITEMS }: MobileBottomNavProps) {
   const pathname = usePathname();
-  const navRef = useFloatingBottomSurface<HTMLElement>();
 
   return (
-    <nav ref={navRef} aria-label="Mobile dashboard navigation" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-2 py-1 backdrop-blur md:hidden">
-      <ul className="grid grid-cols-4">
-        {items.map((item) => {
-          const Icon = item.icon;
-          const active = pathname === item.href || (item.href !== '/dashboard' && item.href !== '/employer' && item.href !== '/admin' && pathname.startsWith(item.href));
+    <nav
+      aria-label="Mobile navigation"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background md:hidden"
+    >
+      <ul className="mx-auto flex max-w-lg items-stretch justify-around px-1 py-1">
+        {items.map(({ href, label, icon: Icon }) => {
+          const active =
+            href === '/'
+              ? pathname === '/'
+              : pathname === href || pathname.startsWith(`${href}/`);
           return (
-            <li key={item.href}>
+            <li key={href} className="flex-1">
               <Link
-                href={item.href}
+                href={href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'group flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] font-medium text-muted-foreground transition-colors duration-200 hover:bg-secondary/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98]',
-                  active && 'bg-primary/10 font-semibold text-primary',
+                  'flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[10px] font-medium transition-colors',
+                  active ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                <Icon className={cn('h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110', active && 'text-primary')} />
-                {item.label}
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                <span>{label}</span>
               </Link>
             </li>
           );
@@ -49,3 +52,5 @@ export function MobileBottomNav({ items = DEFAULT_ITEMS }: { items?: MobileNavIt
     </nav>
   );
 }
+
+export default MobileBottomNav;

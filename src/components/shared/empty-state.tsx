@@ -1,6 +1,6 @@
 'use client';
 
-import { SearchX, FileQuestion, AlertCircle } from 'lucide-react';
+import { SearchX, FileQuestion, AlertCircle, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -11,6 +11,7 @@ interface EmptyStateProps {
   icon?: 'search' | 'file' | 'alert';
   actionLabel?: string;
   actionHref?: string;
+  onReset?: () => void;
   className?: string;
 }
 
@@ -20,6 +21,7 @@ export default function EmptyState({
   icon = 'search',
   actionLabel,
   actionHref,
+  onReset,
   className
 }: EmptyStateProps) {
   const icons = {
@@ -43,6 +45,11 @@ export default function EmptyState({
       {actionLabel && actionHref && (
         <Button asChild size="lg" className="rounded-xl font-bold">
           <Link href={actionHref}>{actionLabel}</Link>
+        </Button>
+      )}
+      {onReset && !(actionLabel && actionHref) && (
+        <Button size="lg" className="rounded-xl font-bold" onClick={onReset}>
+          <RotateCcw className="mr-2 h-4 w-4" /> Reset filters
         </Button>
       )}
     </div>

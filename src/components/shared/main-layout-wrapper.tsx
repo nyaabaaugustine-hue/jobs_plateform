@@ -2,6 +2,7 @@
 
 import Header from '@/components/shared/header';
 import Footer from '@/components/shared/footer';
+import MobileBottomNav from '@/components/shared/mobile-bottom-nav';
 import LiveActivityBar from '@/components/shared/live-activity-bar';
 import React, { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
@@ -47,7 +48,7 @@ export default function MainLayoutWrapper({
         animate={{ opacity: 1 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}
         id="main-content"
-        className="flex-1 flex flex-col"
+        className={`flex-1 flex flex-col ${isDashboardPage ? '' : 'pb-16 md:pb-0'}`}
       >
         {children}
       </motion.div>
@@ -55,6 +56,8 @@ export default function MainLayoutWrapper({
       <div className={isDashboardPage ? 'hidden' : 'block'}>
         <Footer />
       </div>
+
+      {!isDashboardPage && <MobileBottomNav />}
     </>
   );
 }
