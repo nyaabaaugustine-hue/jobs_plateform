@@ -72,7 +72,8 @@ async function loadOpportunities(): Promise<Job[]> {
 export default async function OpportunitiesPage({
   searchParams,
 }: {
-  searchParams: { type?: string | string[] };
+  // Next 15: `searchParams` is a Promise.
+  searchParams: Promise<{ type?: string | string[] }>;
 }) {
   let items: Job[] = [];
   try {
@@ -82,5 +83,7 @@ export default async function OpportunitiesPage({
     console.error('[opportunities/page] could not load opportunities:', error);
   }
 
-  return <OpportunitiesContent jobs={items} initialFilter={parseFilter(searchParams?.type)} />;
+  // Next 15: `searchParams` resolves before it can be read.
+  const params = await searchParams;
+  return <OpportunitiesContent jobs={items} initialFilter={parseFilter(params?.type)} />;
 }

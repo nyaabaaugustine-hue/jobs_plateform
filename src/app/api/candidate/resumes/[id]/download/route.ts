@@ -15,8 +15,9 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } },
+  { params: __p }: { params: Promise<{ id: string }> },
 ) {
+    const params = await __p;
   try {
     const context = await requireCapability(request, 'storage:write');
     if (!isUuid(params.id)) {

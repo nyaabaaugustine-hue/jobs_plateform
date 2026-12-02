@@ -21,8 +21,9 @@ const jobStatusOnlySchema = z.object({
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } },
+  { params: __p }: { params: Promise<{ id: string }> },
 ) {
+    const params = await __p;
   try {
     await requireAdmin(request);
     if (!isUuid(params.id)) {
@@ -46,8 +47,9 @@ export async function GET(
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } },
+  { params: __p }: { params: Promise<{ id: string }> },
 ) {
+    const params = await __p;
   try {
     const context = await requireAdmin(request);
     if (!isUuid(params.id)) {
@@ -150,8 +152,9 @@ export async function PATCH(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } },
+  { params: __p }: { params: Promise<{ id: string }> },
 ) {
+    const params = await __p;
   try {
     await requireAdmin(request);
     if (!isUuid(params.id)) {

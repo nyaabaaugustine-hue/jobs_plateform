@@ -9,7 +9,8 @@ import { candidateResumes } from '@/db';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params: __p }: { params: Promise<{ id: string }> }) {
+    const params = await __p;
   try {
     if (!isUuid(params.id)) {
       return NextResponse.json({ error: 'A valid CV id is required.' }, { status: 400 });

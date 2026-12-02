@@ -7,7 +7,8 @@ import CandidateProfileDetail, {
   type CandidateProfile,
 } from './candidate-profile-detail';
 
-type CandidateProfilePageProps = { params: { id: string } };
+// Next 15: `params` is a Promise.
+type CandidateProfilePageProps = { params: Promise<{ id: string }> };
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
@@ -62,14 +63,15 @@ function toCandidateProfile(row: typeof users.$inferSelect): CandidateProfile {
 }
 
 export default async function CandidateProfilePage({ params }: CandidateProfilePageProps) {
+  const { id } = await params;
   // User IDs are UUID columns; reject anything else before querying Postgres.
-  if (!isUuid(params.id)) notFound();
+  if (!isUuid(id)) notFound();
 
   await ensureDb();
   const [row] = await db
     .select()
     .from(users)
-    .where(eq(users.id, params.id))
+    .where(eq(users.id, id))
     .limit(1);
 
   // Only public job-seeker profiles are visible. Missing ids now set a real

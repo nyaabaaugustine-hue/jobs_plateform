@@ -19,19 +19,21 @@ import { isUuid } from '@/lib/ids';
 import { displayWebsite, whatsappDeepLink } from '@/lib/company-contact';
 
 interface CompanyDetailPageProps {
-  params: { id: string };
+  // Next 15: `params` is a Promise.
+  params: Promise<{ id: string }>;
 }
 
 /** Company pages are shareable, so the tab and card name the company. */
 export async function generateMetadata({ params }: CompanyDetailPageProps): Promise<Metadata> {
   try {
-    if (!isUuid(params.id)) return { title: 'Company' };
+    const { id } = await params;
+    if (!isUuid(id)) return { title: 'Company' };
 
     await ensureDb();
     const [companyRow] = await db
       .select({ name: companies.name, description: companies.description })
       .from(companies)
-      .where(eq(companies.id, params.id))
+      .where(eq(companies.id, id))
       .limit(1);
 
     if (!companyRow) return { title: 'Company' };
@@ -46,7 +48,7 @@ export async function generateMetadata({ params }: CompanyDetailPageProps): Prom
 }
 
 export default async function CompanyDetailPage({ params }: CompanyDetailPageProps) {
-  const { id } = params;
+  const { id } = await params;
   // `companies.id` is a uuid column: a non-uuid segment would make Postgres
   // raise 22P02 and surface as a 500 error boundary instead of a 404.
   if (!isUuid(id)) {

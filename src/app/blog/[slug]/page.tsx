@@ -17,17 +17,19 @@ import type { BlogPost } from '@/lib/types';
 import { deriveTags, estimateReadTime } from '@/lib/blog-meta';
 
 interface BlogPostPageProps {
-  params: { slug: string };
+  // Next 15: `params` is a Promise.
+  params: Promise<{ slug: string }>;
 }
 
 /** Posts carry their own title/excerpt so shared links describe the article. */
 export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
   try {
     await ensureDb();
+    const { slug } = await params;
     const [row] = await db
       .select({ title: blogPosts.title, excerpt: blogPosts.excerpt, image: blogPosts.image })
       .from(blogPosts)
-      .where(and(eq(blogPosts.slug, params.slug), eq(blogPosts.status, 'Published')))
+      .where(and(eq(blogPosts.slug, slug), eq(blogPosts.status, 'Published')))
       .limit(1);
 
     if (!row) return { title: 'Blog post' };
@@ -61,7 +63,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
 }
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
-  const { slug } = params;
+  const { slug } = await params;
   await ensureDb();
   const [postRow] = await db
     .select({ post: blogPosts, author: users })

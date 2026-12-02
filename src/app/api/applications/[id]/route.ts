@@ -34,8 +34,9 @@ function isStatus(value: unknown): value is ApplicationStatusValue {
  */
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } },
+  { params: __p }: { params: Promise<{ id: string }> },
 ) {
+    const params = await __p;
   let context: AuthContext;
   try {
     context = await requireCapability(request, 'applications:review');
