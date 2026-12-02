@@ -1,6 +1,5 @@
 'use client';
 
-import { useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Briefcase, Clock, MapPin, Zap } from 'lucide-react';
@@ -24,21 +23,9 @@ export default function JobCard({ job }: JobCardProps) {
   const postedAt = new Date(job.postedDate).getTime();
   const isNew = Number.isFinite(postedAt) && Date.now() - postedAt <= 48 * 60 * 60 * 1000;
   const skills = job.skills ?? [];
-  const linkRef = useRef<HTMLAnchorElement>(null);
 
   return (
-    <Card
-      tabIndex={0}
-      role="link"
-      aria-label={`${job.title} at ${job.company.name}`}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          linkRef.current?.click();
-        }
-      }}
-      className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card p-5 shadow-elev-1 transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-elev-2 focus-within:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-    >
+    <Card className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card p-5 shadow-elev-1 transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-elev-2 focus-within:border-primary/50">
       <CardHeader className="mb-3 flex flex-row items-start gap-3 p-0">
         {companyLogo ? (
           <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border bg-white p-1">
@@ -63,9 +50,7 @@ export default function JobCard({ job }: JobCardProps) {
         <div className="min-w-0 flex-1">
           <CardTitle className="text-base font-semibold leading-snug tracking-normal text-foreground">
             <Link
-              ref={linkRef}
               href={`/jobs/${job.id}`}
-              tabIndex={-1}
               className="rounded-sm transition-colors after:absolute after:inset-0 after:content-[''] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => {
                 try {
