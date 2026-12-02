@@ -103,7 +103,7 @@ export default function Footer() {
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button
               asChild
-              className="h-12 rounded-xl bg-white px-6 text-sm font-semibold text-[hsl(var(--sidebar-background))] hover:bg-white/90"
+              className="h-12 rounded-xl bg-white px-6 text-sm font-semibold text-pink-600 hover:bg-white/90"
             >
               <Link href="/jobs">Browse jobs</Link>
             </Button>
