@@ -8,7 +8,8 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useNeonAuth } from '@/components/neon-auth-provider';
-import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import { useResumeSession } from '@/hooks/use-auth-resume';
+import { homePathForRole } from '@/lib/role-home';
 import { PasswordInput } from '@/components/shared/password-input';
 import { Loader2 } from 'lucide-react';
 import { FormError } from '@/components/shared/form-error';
@@ -42,7 +43,7 @@ export default function LoginPage() {
     const resumeAttempted = useRef(false);
 
     const { toast } = useToast();
-    const { signIn, sendVerificationEmail } = useNeonAuth();
+    const { signIn, sendVerificationEmail, user, role, isUserLoading } = useNeonAuth();
 
     const validateEmail = (value: string) => {
         if (!value.trim()) return 'Email is required.';
@@ -55,16 +56,24 @@ export default function LoginPage() {
         return '';
     };
 
-    // Middleware sends guests here with ?next=/dashboard. If they are already
-    // signed in to Neon Auth, we let the sign-in form handle the session
-    // bridge (via /api/users/me after signIn), to avoid pulling in async
-    // clients during early SSR hydration which can trigger hook re-renders.
+    // Middleware sends guests here with ?next=..., so we can tell them where
+    // they'll land after signing in.
     useEffect(() => {
-        const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
-        setReturnTo(next);
-        // Note: we do NOT auto-resume here to prevent hook re-render issues.
-        // The form's handleLogin() will fetch /api/users/me after signIn.
-    }, [returnTo]);
+        setReturnTo(safeNextPath(new URLSearchParams(window.location.search).get('next')));
+    }, []);
+
+    // A visitor who already has a live Neon Auth session (expired first-party
+    // cookie, back button, bookmark) continues to their dashboard instead of
+    // seeing this form again. The hook runs only after mount and after the
+    // provider has settled, so early SSR hydration is unaffected.
+    useResumeSession({
+        enabled: !isUserLoading && Boolean(user) && !isLoading && !isResuming,
+        getDestination: () =>
+            safeNextPath(new URLSearchParams(window.location.search).get('next')) ??
+            homePathForRole(role),
+        onStart: () => setIsResuming(true),
+        onSettle: () => setIsResuming(false),
+    });
 
     const handleResendVerification = async () => {
         if (!email) {

@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Server, Zap, Database, HardDrive, RefreshCw } from 'lucide-react';
+import { Server, Zap, Database, HardDrive, RefreshCw, Inbox, Radio } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import SectionHeader from '@/components/shared/section-header';
 import { cn } from '@/lib/utils';
+import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 
 type HealthPayload = {
   ok?: boolean;
@@ -24,6 +25,21 @@ type ServicesPayload = {
   };
 };
 
+/** Payload of /api/health/overview (admin-only, real checks). */
+type OverviewPayload = {
+  ok?: boolean;
+  database?: { ok?: boolean; latencyMs?: number };
+  redis?: { ok?: boolean; configured?: boolean; latencyMs?: number };
+  outbox?: { pending?: number; failed?: number };
+  degradation?: {
+    rateLimitFailOpen?: number;
+    cacheDegradedReads?: number;
+    outboxInlineFailures?: number;
+    uptimeSec?: number;
+  };
+  error?: string;
+};
+
 type MetricItem = {
   name: string;
   value: string;
@@ -34,22 +50,41 @@ type MetricItem = {
 export default function SystemHealth() {
   const [health, setHealth] = useState<HealthPayload | null>(null);
   const [services, setServices] = useState<ServicesPayload['services'] | null>(null);
+  const [overview, setOverview] = useState<OverviewPayload | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadMetrics = useCallback(async () => {
     setLoading(true);
     try {
-      const [healthRes, servicesRes] = await Promise.all([
+      const [healthRes, servicesRes, overviewRes] = await Promise.all([
         fetch('/api/health/db', { cache: 'no-store' }),
         fetch('/api/services/status', { cache: 'no-store' }),
+        // Admin-only deep checks: DB latency, Redis ping, outbox backlog,
+        // degradation counters. Falls back silently for non-admins.
+        (async () => {
+          try {
+            const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
+            const token = await resolveNeonJwt(client);
+            if (!token) return null;
+            const res = await fetch('/api/health/overview', {
+              headers: { Authorization: `Bearer ${token}` },
+              cache: 'no-store',
+            });
+            return res.ok ? ((await res.json()) as OverviewPayload) : null;
+          } catch {
+            return null;
+          }
+        })(),
       ]);
       const healthData = (await healthRes.json().catch(() => ({}))) as HealthPayload;
       const servicesData = (await servicesRes.json().catch(() => ({}))) as ServicesPayload;
       setHealth({ ...healthData, ok: healthRes.ok && Boolean(healthData.ok) });
       setServices(servicesData.services ?? null);
+      setOverview(overviewRes);
     } catch {
       setHealth({ ok: false });
       setServices(null);
+      setOverview(null);
     } finally {
       setLoading(false);
     }
@@ -58,6 +93,10 @@ export default function SystemHealth() {
   useEffect(() => {
     void loadMetrics();
   }, [loadMetrics]);
+
+  const outboxPending = overview?.outbox?.pending;
+  const outboxFailed = overview?.outbox?.failed;
+  const redis = overview?.redis;
 
   const metrics: MetricItem[] = [
     {
@@ -88,6 +127,36 @@ export default function SystemHealth() {
       status: loading ? 'Checking' : services?.objectStorage?.configured ? 'Operational' : 'Unconfigured',
       icon: <HardDrive />,
     },
+    {
+      name: 'Redis (rate limit / cache)',
+      value: loading
+        ? '...'
+        : !redis
+          ? 'Unknown'
+          : !redis.configured
+            ? 'Not set (fail-open)'
+            : typeof redis.latencyMs === 'number'
+              ? `${redis.latencyMs}ms`
+              : 'Unavailable',
+      status: loading ? 'Checking' : !redis ? 'Checking' : redis.ok ? 'Operational' : 'Degraded',
+      icon: <Radio />,
+    },
+    {
+      name: 'Notification Outbox',
+      value: loading
+        ? '...'
+        : overview
+          ? `${outboxPending ?? 0} pending · ${outboxFailed ?? 0} failed`
+          : 'Requires admin',
+      status: loading
+        ? 'Checking'
+        : !overview
+          ? 'Unconfigured'
+          : (outboxFailed ?? 0) > 0
+            ? 'Degraded'
+            : 'Operational',
+      icon: <Inbox />,
+    },
   ];
 
   const getStatusColor = (status: MetricItem['status']) => {
@@ -117,7 +186,7 @@ export default function SystemHealth() {
           Refresh
         </Button>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {metrics.map((metric) => (
           <Card key={metric.name}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -133,6 +202,14 @@ export default function SystemHealth() {
           </Card>
         ))}
       </div>
+      {overview?.degradation && (
+        <p className="mt-4 text-xs text-muted-foreground">
+          Absorbed failures this process: {overview.degradation.rateLimitFailOpen ?? 0} rate-limit
+          fail-opens · {overview.degradation.cacheDegradedReads ?? 0} degraded reads ·{' '}
+          {overview.degradation.outboxInlineFailures ?? 0} outbox inline failures · uptime{' '}
+          {Math.round((overview.degradation.uptimeSec ?? 0) / 60)} min
+        </p>
+      )}
     </div>
   );
 }

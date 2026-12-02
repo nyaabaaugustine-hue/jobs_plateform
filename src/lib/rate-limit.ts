@@ -12,8 +12,18 @@
  */
 import { NextResponse } from 'next/server';
 import { getRedis } from '@/lib/redis';
+import { withTimeout } from '@/lib/resilience';
+import { increment } from '@/lib/metrics';
 
 let warned = false;
+
+/**
+ * Hard bound on the Redis round-trip. The limiter fails open on errors
+ * already; this also makes it fail open on a *hanging* Redis so a wedged
+ * cache adds at most this much latency to a request instead of stalling it
+ * (middleware awaits the limiter on every auth page load).
+ */
+const REDIS_TIMEOUT_MS = 300;
 
 /**
  * Atomic fixed-window counter:
@@ -62,6 +72,7 @@ export async function rateLimit({
           'Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN to enable it.',
       );
     }
+    increment('rateLimitConfigMissing');
     return {
       success: true,
       limit,
@@ -72,10 +83,15 @@ export async function rateLimit({
   }
 
   try {
-    const [count, ttl] = (await redis.eval(
-      FIXED_WINDOW_SCRIPT,
-      [`rl:${key}`],
-      [windowMs],
+    const [count, ttl] = (await withTimeout(
+      () =>
+        redis.eval(
+          FIXED_WINDOW_SCRIPT,
+          [`rl:${key}`],
+          [windowMs],
+        ) as Promise<[number, number]>,
+      REDIS_TIMEOUT_MS,
+      'rate-limit-redis',
     )) as [number, number];
 
     const ttlMs = ttl > 0 ? ttl : windowMs;
@@ -90,6 +106,7 @@ export async function rateLimit({
     };
   } catch (error) {
     console.error('[rate-limit] Redis error, failing open:', error);
+    increment('rateLimitFailOpen');
     return {
       success: true,
       limit,

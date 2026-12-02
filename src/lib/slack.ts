@@ -11,8 +11,15 @@
  * 4. Set SLACK_WEBHOOK_URL in .env.local
  */
 
+import { fetchWithTimeout } from './resilience';
+
 const SLACK_WEBHOOK_URL = process.env.SLACK_WEBHOOK_URL?.trim();
 const SLACK_CHANNEL_ALERTS = process.env.SLACK_CHANNEL_ALERTS?.trim() || '#alerts';
+
+// Slack is a nice-to-have signal (fail-open per §3 of FAULT_TOLERANCE_PLAN.md):
+// one bounded attempt plus a single retry, never a hung request.
+const SLACK_TIMEOUT_MS = 3_000;
+const SLACK_RETRIES = 1;
 
 export type SlackSeverity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'INFO';
 
@@ -74,11 +81,15 @@ export async function sendSlackMessage(message: SlackMessage): Promise<boolean> 
       icon_emoji: message.icon_emoji || ':bell:',
     };
 
-    const response = await fetch(SLACK_WEBHOOK_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
+    const response = await fetchWithTimeout(
+      SLACK_WEBHOOK_URL,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      { timeoutMs: SLACK_TIMEOUT_MS, retries: SLACK_RETRIES, label: 'slack-webhook' },
+    );
 
     if (!response.ok) {
       console.error('[slack] Failed to send message:', response.status, response.statusText);

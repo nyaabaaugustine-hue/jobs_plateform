@@ -3,8 +3,14 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { companies, db, ensureDb, jobs } from '@/db';
 import { authErrorResponse, requireAdmin } from '@/lib/authz';
+import { invalidateCache } from '@/lib/cache';
 import { isUuid } from '@/lib/ids';
 import { jobMutationSchema, jobSlug, resolveJobCompany, shapeManagedJob } from '@/lib/job-management';
+
+/** Public catalogue keys derived from the jobs table (src/lib/cache.ts). */
+function invalidateJobCatalogue(): void {
+  invalidateCache(['jobs:feed:items:v1', 'home:job-breakdown:v1', 'companies:featured']);
+}
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -74,6 +80,7 @@ export async function PATCH(
         .set({ status: statusOnly.data.status, updatedAt: new Date() })
         .where(eq(jobs.id, params.id))
         .returning();
+      invalidateJobCatalogue();
       return NextResponse.json({ item: shapeManagedJob(updated, existingRow.company) });
     }
 
@@ -132,6 +139,7 @@ export async function PATCH(
       .where(eq(jobs.id, params.id))
       .returning();
 
+    invalidateJobCatalogue();
     return NextResponse.json({ item: shapeManagedJob(job, company) });
   } catch (error) {
     const { status, body } = authErrorResponse(error);
@@ -156,6 +164,7 @@ export async function DELETE(
       .where(eq(jobs.id, params.id))
       .returning();
     if (!job) return NextResponse.json({ error: 'Job not found.' }, { status: 404 });
+    invalidateJobCatalogue();
     return NextResponse.json({ ok: true, archived: true });
   } catch (error) {
     const { status, body } = authErrorResponse(error);

@@ -6,6 +6,7 @@ import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 import JobListings from './job-listings';
 import JobsSkeleton from './jobs-skeleton';
 import { companies, db, ensureDb, jobs } from '@/db';
+import { getOrSet } from '@/lib/cache';
 import { notExpired } from '@/lib/query-utils';
 import type { Job } from '@/lib/types';
 
@@ -42,18 +43,19 @@ export default function JobSearchPage() {
 // unchanged.
 const JobSearchContent = loadJobSearchContent as unknown as ComponentType;
 
-async function loadJobSearchContent() {
-  let rows: Awaited<ReturnType<typeof loadActiveJobs>> = [];
-  let loadError = false;
-  try {
-    await ensureDb();
-    rows = await loadActiveJobs();
-  } catch (error) {
-    loadError = true;
-    console.error('[jobs/page] could not load active jobs:', error);
-  }
-
-  const items: Job[] = rows.map(({ job, company }) => ({
+/**
+ * Loads the feed AND maps it to the render shape in one step.
+ *
+ * The mapped `Job[]` is what gets cached (FAULT_TOLERANCE_PLAN.md §5.2):
+ * every field is a JSON primitive, so a value served back from Redis (or the
+ * stale snapshot) has exactly the same shape as a fresh Postgres row's
+ * mapping. Caching the raw drizzle rows instead would hand ISO *strings* to
+ * `postedAt.toISOString()` on the cache round-trip — a real bug the local
+ * load test caught (cache value shape must be cache-safe).
+ */
+async function loadJobFeedItems(): Promise<Job[]> {
+  const rows = await loadActiveJobs();
+  return rows.map(({ job, company }) => ({
     id: job.id,
     title: job.title,
     description: job.description,
@@ -82,6 +84,24 @@ async function loadJobSearchContent() {
     category: job.category ?? undefined,
     aiPriorityScore: job.aiPriorityScore ?? undefined,
   }));
+}
+
+async function loadJobSearchContent() {
+  let items: Job[] = [];
+  let loadError = false;
+  // Degraded = a Postgres blip was absorbed by the cache's last-good
+  // snapshot (FAULT_TOLERANCE_PLAN.md §5.1): the feed still renders, with a
+  // notice, instead of dropping to the unavailable state.
+  let degraded = false;
+  try {
+    await ensureDb();
+    const result = await getOrSet('jobs:feed:items:v1', 60, loadJobFeedItems);
+    items = result.data;
+    degraded = result.degraded;
+  } catch (error) {
+    loadError = true;
+    console.error('[jobs/page] could not load active jobs:', error);
+  }
 
   return (
     <>
@@ -96,6 +116,13 @@ async function loadJobSearchContent() {
       <div className="mx-auto w-full px-4 pt-6 lg:px-6">
         <Breadcrumbs />
       </div>
+      {degraded && !loadError && (
+        <div className="mx-auto w-full max-w-7xl px-4 lg:px-6" role="status">
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+            Showing recently cached listings — live data is reconnecting.
+          </p>
+        </div>
+      )}
       {loadError ? (
         <main
           id="main-content"

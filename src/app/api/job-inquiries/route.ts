@@ -2,15 +2,14 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { companies, db, ensureDb, jobInquiries, jobs, users } from '@/db';
+import { companies, db, ensureDb, jobInquiries, jobs, notificationOutbox, users, withTransaction } from '@/db';
 import { authErrorResponse, requireAuth, requireCapability } from '@/lib/authz';
 import { whatsappDeepLink } from '@/lib/company-contact';
 import { isUuid } from '@/lib/ids';
+import { OUTBOX_TEMPLATES, tryDispatchNow } from '@/lib/notifications';
 import { isJobExpired } from '@/lib/query-utils';
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit';
 import { resolveCompanyScope } from '@/lib/tenant';
-import { sendSlackInquiry } from '@/lib/slack';
-import { sendInquiryConfirmationEmail } from '@/lib/email';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -193,34 +192,54 @@ export async function POST(request: Request) {
       }
     }
 
-    const [created] = await db
-      .insert(jobInquiries)
-      .values({
-        candidateId: context.user.id,
-        jobId: row.id,
-        companyId: row.companyId,
-        channel: parsed.data.channel,
-        note: parsed.data.note || null,
-      })
-      .returning();
+    // The inquiry and its promised notifications are one transaction (outbox
+    // pattern, FAULT_TOLERANCE_PLAN.md §5.3): delivery happens inline first,
+    // and the /api/cron/outbox drain retries anything left pending.
+    const { created, outboxIds } = await withTransaction(async (tx) => {
+      const [createdRow] = await tx
+        .insert(jobInquiries)
+        .values({
+          candidateId: context.user.id,
+          jobId: row.id,
+          companyId: row.companyId,
+          channel: parsed.data.channel,
+          note: parsed.data.note || null,
+        })
+        .returning();
 
-    // Send Slack notification (fire-and-forget)
-    void sendSlackInquiry({
-      channel: parsed.data.channel,
-      candidateName: context.user.name,
-      jobTitle: row.title,
-      companyName: row.companyName,
-      note: parsed.data.note,
-    }).catch((err) => console.error('[slack] Inquiry notification failed:', err));
+      const inserted = await tx
+        .insert(notificationOutbox)
+        .values([
+          {
+            channel: 'slack' as const,
+            template: OUTBOX_TEMPLATES.slackInquiry,
+            payload: {
+              channel: parsed.data.channel,
+              candidateName: context.user.name,
+              jobTitle: row.title,
+              companyName: row.companyName,
+              ...(parsed.data.note ? { note: parsed.data.note } : {}),
+            },
+          },
+          {
+            channel: 'email' as const,
+            template: OUTBOX_TEMPLATES.inquiryConfirmationCandidate,
+            payload: {
+              to: context.user.email,
+              candidateName: context.user.name,
+              jobTitle: row.title,
+              companyName: row.companyName,
+              channel: parsed.data.channel,
+            },
+          },
+        ])
+        .returning({ id: notificationOutbox.id });
 
-    // Send email confirmation to candidate (fire-and-forget)
-    void sendInquiryConfirmationEmail({
-      to: context.user.email,
-      candidateName: context.user.name,
-      jobTitle: row.title,
-      companyName: row.companyName,
-      channel: parsed.data.channel,
-    }).catch((err) => console.error('[email] Inquiry confirmation email failed:', err));
+      return { created: createdRow, outboxIds: inserted.map((r) => r.id) };
+    });
+
+    // Best-effort inline delivery; failures stay pending for the cron drain.
+    for (const id of outboxIds) tryDispatchNow(id);
 
     return NextResponse.json(
       {

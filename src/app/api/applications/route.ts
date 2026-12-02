@@ -1,13 +1,12 @@
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
-import { applications, candidateResumes, companies, db, ensureDb, jobs, users } from '@/db';
+import { applications, candidateResumes, companies, db, ensureDb, jobs, notificationOutbox, users, withTransaction } from '@/db';
 import { authErrorResponse, requireAuth, requireCapability } from '@/lib/authz';
 import { isUuid } from '@/lib/ids';
 import { isJobExpired, isPgUniqueViolation } from '@/lib/query-utils';
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit';
 import { resolveCompanyScope } from '@/lib/tenant';
-import { sendSlackApplicationEvent } from '@/lib/slack';
-import { sendApplicationReceivedEmail, sendNewApplicationEmailToEmployer } from '@/lib/email';
+import { OUTBOX_TEMPLATES, tryDispatchNow } from '@/lib/notifications';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -203,54 +202,83 @@ export async function POST(request: Request) {
 
     const profileSnapshot = snapshotProfile(context.user);
 
-    const [created] = await db
-      .insert(applications)
-      .values({
-        jobId: job.id,
-        applicantId: context.user.id,
-        companyId: job.companyId,
-        status: 'APPLIED',
-        resumeKey: resume.storageKey,
-        resumeName: resume.name,
-        profileSnapshot,
-        coverLetter,
-        timelineEvents: [
-          { at: new Date().toISOString(), label: 'Application submitted' },
-        ],
-      })
-      .returning();
+    // The application and its promised notifications are written in ONE
+    // transaction (outbox pattern, FAULT_TOLERANCE_PLAN.md §5.3): a crash or
+    // a failed insert can never leave a confirmed application without its
+    // confirmation messages, and a Resend/Slack outage can never lose one —
+    // pending outbox rows are re-delivered by /api/cron/outbox.
+    const { created, outboxIds } = await withTransaction(async (tx) => {
+      const [createdRow] = await tx
+        .insert(applications)
+        .values({
+          jobId: job.id,
+          applicantId: context.user.id,
+          companyId: job.companyId,
+          status: 'APPLIED',
+          resumeKey: resume.storageKey,
+          resumeName: resume.name,
+          profileSnapshot,
+          coverLetter,
+          timelineEvents: [
+            { at: new Date().toISOString(), label: 'Application submitted' },
+          ],
+        })
+        .returning();
 
-    // Send Slack notification (fire-and-forget, don't block response)
-    void sendSlackApplicationEvent({
-      event: 'submitted',
-      applicantName: context.user.name,
-      jobTitle: job?.title ?? 'Unknown Job',
-      companyName: company?.name ?? 'Chapel Hill',
-      applicationId: created.id,
-      resumeName: resume.name,
-    }).catch((err) => console.error('[slack] Application notification failed:', err));
+      const outboxRows = [
+        {
+          channel: 'slack' as const,
+          template: OUTBOX_TEMPLATES.slackApplicationEvent,
+          payload: {
+            event: 'submitted',
+            applicantName: context.user.name,
+            jobTitle: job?.title ?? 'Unknown Job',
+            companyName: company?.name ?? 'Chapel Hill',
+            applicationId: createdRow.id,
+            resumeName: resume.name,
+          },
+        },
+        {
+          channel: 'email' as const,
+          template: OUTBOX_TEMPLATES.applicationReceivedCandidate,
+          payload: {
+            to: context.user.email,
+            applicantName: context.user.name,
+            jobTitle: job?.title ?? 'Unknown Job',
+            companyName: company?.name ?? 'Chapel Hill',
+          },
+        },
+        ...(company?.contactEmail
+          ? [
+              {
+                channel: 'email' as const,
+                template: OUTBOX_TEMPLATES.applicationReceivedEmployer,
+                payload: {
+                  to: company.contactEmail,
+                  employerName: 'Hiring Team',
+                  applicantName: context.user.name,
+                  applicantEmail: context.user.email,
+                  jobTitle: job?.title ?? 'Unknown Job',
+                  companyName: company.name,
+                  resumeName: resume.name,
+                  applicationId: createdRow.id,
+                },
+              },
+            ]
+          : []),
+      ];
 
-    // Send email notification to candidate (fire-and-forget)
-    void sendApplicationReceivedEmail({
-      to: context.user.email,
-      applicantName: context.user.name,
-      jobTitle: job?.title ?? 'Unknown Job',
-      companyName: company?.name ?? 'Chapel Hill',
-    }).catch((err) => console.error('[email] Application received email failed:', err));
+      const inserted = await tx
+        .insert(notificationOutbox)
+        .values(outboxRows)
+        .returning({ id: notificationOutbox.id });
 
-    // Send email notification to employer (if contact email available)
-    if (company?.contactEmail) {
-      void sendNewApplicationEmailToEmployer({
-        to: company.contactEmail,
-        employerName: 'Hiring Team',
-        applicantName: context.user.name,
-        applicantEmail: context.user.email,
-        jobTitle: job?.title ?? 'Unknown Job',
-        companyName: company.name,
-        resumeName: resume.name,
-        applicationId: created.id,
-      }).catch((err) => console.error('[email] Employer notification email failed:', err));
-    }
+      return { created: createdRow, outboxIds: inserted.map((row) => row.id) };
+    });
+
+    // Best-effort inline delivery; failures stay `pending` for the cron drain
+    // and never block the 201 response.
+    for (const id of outboxIds) tryDispatchNow(id);
 
     return NextResponse.json(
       {

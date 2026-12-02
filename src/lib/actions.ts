@@ -11,6 +11,7 @@ import {
 } from '@/ai/flows/career-assistant-flow';
 import { getServerAuth } from './auth-session';
 import { rateLimit } from './rate-limit';
+import { withTimeout } from './resilience';
 import type {
   AiJobRecommendationsInput,
   AiJobRecommendationsOutput,
@@ -26,6 +27,13 @@ import type {
 const checkAiConfig = () => {
   return !!(process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY);
 };
+
+/**
+ * Hard deadline for every Genkit call. AI features are advisory (fail-soft
+ * per FAULT_TOLERANCE_PLAN.md §3): a slow model must delay the UI by seconds,
+ * not hang it. Call sites already degrade gracefully on error.
+ */
+const AI_TIMEOUT_MS = 15_000;
 
 export const fetchAiJobRecommendations = async (input: AiJobRecommendationsInput): Promise<AiJobRecommendationsOutput> => {
   if (!checkAiConfig()) {
@@ -54,7 +62,11 @@ export const fetchAiJobRecommendations = async (input: AiJobRecommendationsInput
   }
 
   try {
-    const recommendations = await getAiJobRecommendations(input);
+    const recommendations = await withTimeout(
+      () => getAiJobRecommendations(input),
+      AI_TIMEOUT_MS,
+      'ai-job-recommendations',
+    );
     return recommendations;
   } catch (error) {
     console.error('Error fetching AI job recommendations:', error);
@@ -97,7 +109,11 @@ export const runJobModeration = async (input: ModerateJobPostInput): Promise<Mod
   }
 
   try {
-    const moderationResult = await moderateJobPost(input);
+    const moderationResult = await withTimeout(
+      () => moderateJobPost(input),
+      AI_TIMEOUT_MS,
+      'ai-job-moderation',
+    );
     return moderationResult;
   } catch (error) {
     console.error('Error running job moderation:', error);
@@ -130,7 +146,11 @@ export const runCareerAssistant = async (input: CareerAssistantInput): Promise<C
   }
 
   try {
-    return await runCareerAssistantFlow(input);
+    return await withTimeout(
+      () => runCareerAssistantFlow(input),
+      AI_TIMEOUT_MS,
+      'ai-career-assistant',
+    );
   } catch (error) {
     console.error('Career Assistant error:', error);
     return {
