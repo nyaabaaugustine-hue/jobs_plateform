@@ -39,9 +39,13 @@ export type EnvValidationResult = {
 
 export function validateEnv(): EnvValidationResult {
   const isProd = process.env.NODE_ENV === 'production';
+  // During `next build`, page-data collection runs with NODE_ENV=production
+  // but no runtime secrets in CI; the fail-fast contract applies at RUNTIME.
+  // Next sets NEXT_PHASE=phase-production-build for the build itself.
+  const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build';
 
   const fatal: string[] = [];
-  if (!process.env.DATABASE_URL?.trim() && isProd) {
+  if (!process.env.DATABASE_URL?.trim() && isProd && !isBuildPhase) {
     fatal.push('DATABASE_URL');
   }
 

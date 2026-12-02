@@ -117,7 +117,16 @@ function createConnection(): Database {
     return drizzlePostgres(client, { schema });
   }
 
-  if (process.env.NODE_ENV === 'production') {
+  // Production runtime REQUIRES DATABASE_URL — no silent embedded fallback.
+  // The contract applies at request time; during `next build`
+  // (NEXT_PHASE=phase-production-build) page-data collection must not need a
+  // live database (and secret-less CI builds have none), so a build-only
+  // PGlite stand-in is constructed instead (no queries run on it for the
+  // force-dynamic routes; nothing is persisted or served).
+  if (
+    process.env.NODE_ENV === 'production' &&
+    process.env.NEXT_PHASE !== 'phase-production-build'
+  ) {
     throw new Error(
       'DATABASE_URL is required in production. Point it at your PostgreSQL server ' +
         '(Neon, Supabase, RDS, or self-hosted).',
