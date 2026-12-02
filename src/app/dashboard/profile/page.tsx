@@ -230,7 +230,7 @@ export default function ProfilePage() {
   if (isLoading) {
     return (
       <div className="space-y-4" aria-busy="true">
-        <h1 className="font-headline text-3xl font-bold">My Profile</h1>
+        <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">My Profile</h1>
         <p className="text-sm text-muted-foreground">Loading your saved profile…</p>
       </div>
     );
@@ -239,7 +239,7 @@ export default function ProfilePage() {
   if (loadError) {
     return (
       <div className="space-y-4">
-        <h1 className="font-headline text-3xl font-bold">My Profile</h1>
+        <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">My Profile</h1>
         <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-5">
           <p>{loadError}</p>
           <Button className="mt-4" variant="outline" onClick={() => window.location.reload()}>
@@ -251,15 +251,15 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-4">
       <div>
-        <h1 className="font-headline text-3xl font-bold">My Profile</h1>
+        <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">My Profile</h1>
         <p className="text-muted-foreground">Changes are saved when you select Save Profile.</p>
         {profileError && <p role="alert" className="mt-2 text-sm text-destructive">{profileError}</p>}
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-8">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-2 flex flex-col gap-4">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><UserCircle /> Personal Information</CardTitle>
@@ -422,7 +422,7 @@ export default function ProfilePage() {
           </Card>
 
         </div>
-        <div className="space-y-8 lg:sticky lg:top-24 self-start">
+        <div className="flex flex-col gap-4 lg:sticky lg:top-24 self-start">
             <CvLibrary legacyResumeKey={resumeKey || undefined} />
              <div className="lg:col-span-3">
                 <Button size="lg" className="w-full bg-primary" onClick={handleSaveProfile} disabled={isSaving}>

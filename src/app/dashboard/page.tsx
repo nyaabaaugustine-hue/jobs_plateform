@@ -110,11 +110,11 @@ export default function JobSeekerDashboard() {
   }, [profile]);
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-muted-foreground">Candidate workspace</p>
-          <h1 className="mt-1 font-headline text-3xl font-bold">Dashboard</h1>
+          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">Dashboard</h1>
           <p className="mt-2 text-muted-foreground">
             {profile?.name ? `Welcome back, ${profile.name}.` : 'Your applications, saved jobs, and profile progress.'}
           </p>
@@ -164,7 +164,7 @@ export default function JobSeekerDashboard() {
         ))}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-3">
             <div>

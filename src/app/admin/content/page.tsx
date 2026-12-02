@@ -6,18 +6,17 @@ import { LayoutDashboard, Palmtree, Handshake } from 'lucide-react';
 import HeroEditor from './components/hero-editor';
 import WhyChooseUsEditor from './components/why-choose-us-editor';
 import HiringSectionEditor from './components/hiring-section-editor';
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
 
 export default function AdminContentPage() {
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-headline text-3xl font-bold">Website Content Management</h1>
-        <p className="text-muted-foreground">
-          Edit content for various sections of the public-facing website.
-        </p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <DashboardPageHeader
+        title="Website Content Management"
+        description="Edit content for various sections of the public-facing website."
+      />
 
-      <Tabs defaultValue="hero" className="space-y-6">
+      <Tabs defaultValue="hero" className="flex flex-col gap-4">
         <TabsList>
           <TabsTrigger value="hero">
             <Palmtree className="mr-2 h-4 w-4" /> Hero Section

@@ -14,6 +14,7 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useToast } from "@/hooks/use-toast";
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 import { SALARY_CONTACT_KEY } from '@/lib/site-contact-config';
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
 
 export default function AdminSettingsPage() {
   const { toast } = useToast();
@@ -116,15 +117,15 @@ export default function AdminSettingsPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-headline text-3xl font-bold">Platform Settings</h1>
-        <p className="text-muted-foreground">Manage global settings for the Chapel Hill platform.</p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <DashboardPageHeader
+        title="Platform Settings"
+        description="Manage global settings for the Chapel Hill platform."
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
-            <Tabs defaultValue="general" className="space-y-6">
+            <Tabs defaultValue="general" className="flex flex-col gap-4">
               <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-7 h-auto">
                   <TabsTrigger value="general"><Globe className="mr-2"/> General</TabsTrigger>
                   <TabsTrigger value="jobs"><Briefcase className="mr-2"/> Jobs</TabsTrigger>

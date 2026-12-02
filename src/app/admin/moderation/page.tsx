@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ToastAction } from '@/components/ui/toast';
 import { NoResults } from '@/components/shared/no-results';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
 
 type DbJobStatus = 'draft' | 'active' | 'closed' | 'archived';
 type ModerationJob = Job & { dbStatus: DbJobStatus };
@@ -220,15 +221,17 @@ export default function ModerationPage() {
   }, [handleApprove, handleReject, keyboardJob]);
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-headline text-3xl font-bold">Job Moderation</h1>
-        <p className="text-muted-foreground">
-          Review and manage live job posts from Postgres. With a draft or closed job selected, press{' '}
-          <kbd className="rounded border bg-secondary px-1.5 py-0.5 text-xs">A</kbd> to publish or{' '}
-          <kbd className="rounded border bg-secondary px-1.5 py-0.5 text-xs">R</kbd> to archive.
-        </p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <DashboardPageHeader
+        title="Job Moderation"
+        description={
+          <>
+            Review and manage live job posts from Postgres. With a draft or closed job selected, press{' '}
+            <kbd className="rounded border bg-secondary px-1.5 py-0.5 text-xs">A</kbd> to publish or{' '}
+            <kbd className="rounded border bg-secondary px-1.5 py-0.5 text-xs">R</kbd> to archive.
+          </>
+        }
+      />
 
       {loadError && (
         <Alert variant="destructive">
@@ -247,7 +250,7 @@ export default function ModerationPage() {
           <span>Loading job moderation queue...</span>
         </div>
       ) : (
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col gap-4">
           <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
             <TabsTrigger value="pending"><ShieldQuestion className="mr-2 text-primary" /> Drafts ({pendingJobs.length})</TabsTrigger>
             <TabsTrigger value="closed"><FileSearch className="mr-2 text-chart-3" /> Closed ({closedJobs.length})</TabsTrigger>
@@ -256,7 +259,7 @@ export default function ModerationPage() {
           </TabsList>
 
           <TabsContent value="pending">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               <div className="lg:col-span-1">
                 <JobList jobs={pendingJobs} selectedJob={selectedPendingJob} onSelectJob={(j) => setSelectedPendingId(j.id)} title="Drafts Queue" />
               </div>
@@ -264,7 +267,7 @@ export default function ModerationPage() {
                 {selectedPendingJob ? (
                   <ModerationCard key={selectedPendingJob.id} job={selectedPendingJob} onApprove={(id) => void handleApprove(id)} onReject={(id) => void handleReject(id)} />
                 ) : (
-                  <Card className="h-full flex items-center justify-center min-h-[676px]">
+                  <Card className="h-full flex items-center justify-center min-h-[420px]">
                     <p className="text-muted-foreground">No draft jobs awaiting review.</p>
                   </Card>
                 )}
@@ -273,7 +276,7 @@ export default function ModerationPage() {
           </TabsContent>
 
           <TabsContent value="closed">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               <div className="lg:col-span-1">
                 <JobList jobs={closedJobs} selectedJob={selectedClosedJob} onSelectJob={(j) => setSelectedClosedId(j.id)} title="Closed Jobs" />
               </div>
@@ -281,7 +284,7 @@ export default function ModerationPage() {
                 {selectedClosedJob ? (
                   <ModerationCard key={selectedClosedJob.id} job={selectedClosedJob} onApprove={(id) => void handleApprove(id)} onReject={(id) => void handleReject(id)} />
                 ) : (
-                  <Card className="h-full flex items-center justify-center min-h-[676px]">
+                  <Card className="h-full flex items-center justify-center min-h-[420px]">
                     <NoResults message="No closed jobs to review." />
                   </Card>
                 )}
@@ -290,7 +293,7 @@ export default function ModerationPage() {
           </TabsContent>
 
           <TabsContent value="approved">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               <div className="lg:col-span-1">
                 <JobList jobs={approvedJobs} selectedJob={selectedApprovedJob} onSelectJob={(j) => setSelectedActiveId(j.id)} title="Active Jobs" />
               </div>
@@ -298,7 +301,7 @@ export default function ModerationPage() {
                 {selectedApprovedJob ? (
                   <ModerationCard key={selectedApprovedJob.id} job={selectedApprovedJob} onApprove={(id) => void handleApprove(id)} onReject={(id) => void handleReject(id)} />
                 ) : (
-                  <Card className="h-full flex items-center justify-center min-h-[676px]">
+                  <Card className="h-full flex items-center justify-center min-h-[420px]">
                     <NoResults message="No active jobs to display." />
                   </Card>
                 )}
@@ -307,7 +310,7 @@ export default function ModerationPage() {
           </TabsContent>
 
           <TabsContent value="archived">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               <div className="lg:col-span-1">
                 <JobList jobs={archivedJobs} selectedJob={selectedArchivedJob} onSelectJob={(j) => setSelectedArchivedId(j.id)} title="Archived Jobs" />
               </div>
@@ -315,7 +318,7 @@ export default function ModerationPage() {
                 {selectedArchivedJob ? (
                   <ModerationCard key={selectedArchivedJob.id} job={selectedArchivedJob} onApprove={(id) => void handleApprove(id)} onReject={(id) => void handleReject(id)} />
                 ) : (
-                  <Card className="h-full flex items-center justify-center min-h-[676px]">
+                  <Card className="h-full flex items-center justify-center min-h-[420px]">
                     <NoResults message="No archived jobs to display." />
                   </Card>
                 )}

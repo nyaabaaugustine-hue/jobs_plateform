@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CheckCircle, AlertTriangle, XCircle, Server, Cloud, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
 
 type ApiStatus = 'Operational' | 'Degraded Performance' | 'Outage';
 
@@ -204,17 +205,17 @@ export default function AdminApiStatusPage() {
         };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-3xl font-bold">API Status</h1>
-          <p className="text-muted-foreground">Live health and configuration status of platform services.</p>
-        </div>
-        <Button variant="outline" onClick={() => void checkStatus()} disabled={loading}>
-          <RefreshCw className={cn('mr-2 h-4 w-4', loading && 'animate-spin')} />
-          Run Live Check
-        </Button>
-      </div>
+    <div className="flex flex-col gap-4">
+      <DashboardPageHeader
+        title="API Status"
+        description="Live health and configuration status of platform services."
+        actions={
+          <Button variant="outline" onClick={() => void checkStatus()} disabled={loading}>
+            <RefreshCw className={cn('mr-2 h-4 w-4', loading && 'animate-spin')} />
+            Run Live Check
+          </Button>
+        }
+      />
 
       <Card>
         <CardContent className="p-6">
@@ -228,7 +229,7 @@ export default function AdminApiStatusPage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

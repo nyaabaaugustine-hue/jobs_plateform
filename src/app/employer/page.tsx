@@ -83,11 +83,11 @@ export default function EmployerDashboard() {
   const recentApplicants = applicants.slice(0, 6);
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-muted-foreground">Employer workspace</p>
-          <h1 className="mt-1 font-headline text-3xl font-bold">Hiring overview</h1>
+          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">Hiring overview</h1>
           <p className="mt-2 text-muted-foreground">Manage your job listings and review candidates.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -133,7 +133,7 @@ export default function EmployerDashboard() {
         ))}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-3">
             <div>

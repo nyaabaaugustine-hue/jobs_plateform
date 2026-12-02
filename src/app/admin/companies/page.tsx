@@ -293,11 +293,11 @@ export default function AdminCompaniesPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-3xl font-bold">Company Management</h1>
-          <p className="text-muted-foreground">Manage employer organizations persisted in Postgres.</p>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">Company Management</h1>
+          <p className="text-sm text-muted-foreground">Manage employer organizations persisted in Postgres.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={handleExport} disabled={table.total === 0}>
@@ -411,7 +411,7 @@ export default function AdminCompaniesPage() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {table.pageRows.map((company) => {
               const logo = PlaceHolderImages.find((p) => p.id === company.logo);
               const logoSrc = logo?.imageUrl || (company.logo?.startsWith('http') ? company.logo : undefined);

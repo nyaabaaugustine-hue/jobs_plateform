@@ -161,24 +161,19 @@ export default function AdminShell({
   role: UserRole;
   roles: UserRole[];
 }) {
+  const pathname = usePathname();
+  const showBreadcrumbs = pathname !== '/admin';
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen bg-background">
         <AdminNav user={user} role={role} roles={roles} />
-        <SidebarInset>
+        <SidebarInset className="min-w-0">
              <DashboardTopBar user={user} />
 
-             <div
-               role="status"
-               aria-label="Admin mode active"
-               className="flex items-center justify-center gap-2 bg-primary/10 border-b border-primary/20 px-4 py-1.5 text-center text-xs font-semibold tracking-wide text-primary"
-             >
-               <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-               <span>Admin mode — you are viewing the admin console, not the public site.</span>
-             </div>
-             <div className="@container/main w-full flex-1 p-4 pb-20 sm:p-6 md:pb-8 lg:p-8">
-                <div className="flex flex-col gap-4 md:gap-6">
-                  <Breadcrumbs />
+             <div className="@container/main min-h-0 min-w-0 w-full flex-1 overflow-x-hidden p-4 pb-20 md:p-6 md:pb-8">
+                <div className="flex flex-col gap-4">
+                  {showBreadcrumbs ? <Breadcrumbs /> : null}
                   {children}
                 </div>
             </div>

@@ -1,126 +1,67 @@
-
 'use client';
 
-import dynamic from 'next/dynamic';
-import { DollarSign, Users, Briefcase, Shield } from 'lucide-react';
-import KpiCard, { KpiCardSkeleton } from '@/app/admin/components/kpi-card';
-import JobInsights from '@/app/admin/components/job-insights';
-import LocationBreakdown from '@/app/admin/components/location-breakdown';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
+import { AdminMetricCards } from '@/app/admin/_components/metric-cards';
+import { PlatformActivityChart } from '@/app/admin/_components/platform-activity-chart';
+import LocationBreakdown, { type LocationCount } from '@/app/admin/components/location-breakdown';
+import UserDistributionChart, { type RoleCount } from '@/app/admin/components/user-distribution-chart';
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
+import { Button } from '@/components/ui/button';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 
-const RevenueChart = dynamic(() => import('@/app/admin/components/revenue-chart'), { 
-  ssr: false, 
-  loading: () => <Skeleton className="h-[400px] w-full" /> 
-});
-const UserDistributionChart = dynamic(() => import('@/app/admin/components/user-distribution-chart'), { 
-  ssr: false, 
-  loading: () => <Skeleton className="h-[400px] w-full" /> 
-});
-
-
-type AdminOverview = {
-  users: number;
-  companies: number;
-  activeJobs: number;
-  applications: number;
-  openTickets: number;
-  postsAwaitingReview: number;
-};
+type Breakdown = { roles: RoleCount[]; locations: LocationCount[] };
 
 export default function AdminAnalyticsPage() {
-  const [isClient, setIsClient] = useState(false);
-  const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [overviewLoading, setOverviewLoading] = useState(true);
+  const [breakdown, setBreakdown] = useState<Breakdown | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  const loadOverview = useCallback(async () => {
-    setOverviewLoading(true);
+  const loadBreakdown = useCallback(async () => {
+    setLoading(true);
     try {
       const client = (await getAuthClient()) as { getSession: (...args: unknown[]) => Promise<unknown> };
       const token = await resolveNeonJwt(client);
       if (!token) return;
-      const response = await fetch('/api/admin/overview', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+      const response = await fetch('/api/admin/analytics/breakdown', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
       if (!response.ok) return;
-      setOverview((await response.json()) as AdminOverview);
+      setBreakdown((await response.json()) as Breakdown);
     } catch {
       // Keep the empty state until the next refresh.
     } finally {
-      setOverviewLoading(false);
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (isClient) void loadOverview();
-  }, [isClient, loadOverview]);
+    void loadBreakdown();
+  }, [loadBreakdown]);
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-headline text-3xl font-bold">Platform Analytics</h1>
-        <p className="text-muted-foreground">A deep dive into your platform's performance metrics.</p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <DashboardPageHeader
+        title="Platform Analytics"
+        description="A deep dive into your platform's performance metrics."
+        actions={
+          <Button variant="outline" size="sm" onClick={() => void loadBreakdown()} disabled={loading}>
+            <RefreshCw className={loading ? 'mr-2 h-4 w-4 animate-spin' : 'mr-2 h-4 w-4'} aria-hidden="true" />
+            Refresh
+          </Button>
+        }
+      />
 
-      {/* KPI Cards */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        {!isClient || overviewLoading ? (
-            <>
-                <KpiCardSkeleton />
-                <KpiCardSkeleton />
-                <KpiCardSkeleton />
-                <KpiCardSkeleton />
-            </>
-        ) : (
-            <>
-                <KpiCard
-                  title="Total Revenue"
-                  value="—"
-                  trend="No billing data yet"
-                  icon={<DollarSign />}
-                />
-                <KpiCard
-                  title="Active Users"
-                  value={overview ? overview.users.toLocaleString() : '—'}
-                  trend="—"
-                  icon={<Users />}
-                />
-                <KpiCard
-                  title="Active Jobs"
-                  value={overview ? overview.activeJobs.toLocaleString() : '—'}
-                  trend="—"
-                  icon={<Briefcase />}
-                />
-                <KpiCard
-                  title="Pending Moderation"
-                  value={overview ? overview.postsAwaitingReview.toLocaleString() : '—'}
-                  trend="—"
-                  icon={<Shield />}
-                />
-            </>
-        )}
-      </div>
+      <AdminMetricCards />
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-8">
-          <RevenueChart />
-        </div>
-        <div className="lg:col-span-4">
-          <UserDistributionChart />
-        </div>
-      </div>
+      <PlatformActivityChart />
 
-      {/* Insights and Breakdowns */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <JobInsights />
+      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12">
+        <div className="xl:col-span-5">
+          <UserDistributionChart roles={breakdown?.roles} loading={loading} />
         </div>
-        <div className="lg:col-span-5">
-          <LocationBreakdown />
+        <div className="xl:col-span-7">
+          <LocationBreakdown locations={breakdown?.locations} loading={loading} />
         </div>
       </div>
     </div>

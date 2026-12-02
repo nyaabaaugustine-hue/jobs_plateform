@@ -20,6 +20,7 @@ import { SearchInput } from '@/components/shared/search-input';
 import { useToast } from '@/hooks/use-toast';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
 
 type Inquiry = {
   id: string;
@@ -223,29 +224,27 @@ export function InquiryInbox({ mode }: { mode: 'employer' | 'admin' }) {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-headline text-3xl font-bold">
-            {mode === 'admin' ? 'Employer inquiries' : 'Candidate inquiries'}
-          </h1>
-          <p className="text-muted-foreground">
-            {mode === 'admin'
-              ? 'Every Email us and WhatsApp click from candidates, across all companies.'
-              : 'Candidates who contacted your company from a job page.'}
-          </p>
-        </div>
-        {unreadCount > 0 && (
-          <Button variant="outline" onClick={() => void markAllRead()} disabled={markingAll}>
-            {markingAll ? (
-              <RefreshCw className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <CheckCheck className="mr-2 h-4 w-4" aria-hidden="true" />
-            )}
-            Mark all read
-          </Button>
-        )}
-      </div>
+    <div className="flex flex-col gap-4">
+      <DashboardPageHeader
+        title={mode === 'admin' ? 'Employer inquiries' : 'Candidate inquiries'}
+        description={
+          mode === 'admin'
+            ? 'Every Email us and WhatsApp click from candidates, across all companies.'
+            : 'Candidates who contacted your company from a job page.'
+        }
+        actions={
+          unreadCount > 0 ? (
+            <Button variant="outline" onClick={() => void markAllRead()} disabled={markingAll}>
+              {markingAll ? (
+                <RefreshCw className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <CheckCheck className="mr-2 h-4 w-4" aria-hidden="true" />
+              )}
+              Mark all read
+            </Button>
+          ) : undefined
+        }
+      />
 
       <div className="grid gap-3 sm:grid-cols-3">
         {[

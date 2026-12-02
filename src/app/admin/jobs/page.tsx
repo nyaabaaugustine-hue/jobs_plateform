@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
 
 type AdminJob = {
   id: string;
@@ -121,16 +122,16 @@ export default function AdminJobsPage() {
   }, [pendingDelete, toast]);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-headline text-3xl font-bold">Job management</h1>
-          <p className="mt-1 text-muted-foreground">Create, edit, publish, and archive platform listings.</p>
-        </div>
-        <Button asChild>
-          <Link href="/admin/jobs/new"><Plus className="mr-2 h-4 w-4" aria-hidden="true" /> Create job listing</Link>
-        </Button>
-      </header>
+    <div className="flex flex-col gap-4">
+      <DashboardPageHeader
+        title="Job management"
+        description="Create, edit, publish, and archive platform listings."
+        actions={
+          <Button asChild>
+            <Link href="/admin/jobs/new"><Plus className="mr-2 h-4 w-4" aria-hidden="true" /> Create job listing</Link>
+          </Button>
+        }
+      />
 
       <Card>
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row">

@@ -110,7 +110,7 @@ export default function EmployerJobsPage() {
     <div className="space-y-6">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-headline text-3xl font-bold">My job listings</h1>
+          <h1 className="font-headline text-2xl font-semibold tracking-tight sm:text-3xl">My job listings</h1>
           <p className="mt-1 text-muted-foreground">Manage listings attached to your company.</p>
         </div>
       </header>

@@ -65,9 +65,9 @@ export function PlatformActivityChart() {
   }, [focus]);
 
   return (
-    <Card className="@container/card">
-      <CardHeader>
-        <CardTitle className="leading-none">Platform Activity</CardTitle>
+    <Card className="gap-4 rounded-xl border-0 bg-card py-4 text-sm shadow-none ring-1 ring-foreground/10">
+      <CardHeader className="gap-1 p-4 pb-0">
+        <CardTitle className="text-base font-medium leading-none">Platform Activity</CardTitle>
         <CardDescription>
           <span className="hidden sm:block">Applications, active jobs, and new users over time</span>
           <span className="sm:hidden">Activity over time</span>
@@ -105,7 +105,7 @@ export function PlatformActivityChart() {
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-4 pt-0">
         {loading ? (
           <div className="h-80 w-full animate-pulse rounded-lg bg-muted" />
         ) : (

@@ -122,10 +122,13 @@ export function AdminMetricCards() {
   const fmt = (n: number) => n.toLocaleString();
 
   return (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {items.map(({ key, label, value, icon: Icon, delta, sub }) => (
-        <Card key={key} className="bg-gradient-to-t from-primary/5 to-card shadow-sm">
-          <CardHeader>
+        <Card
+          key={key}
+          className="gap-4 rounded-xl border-0 bg-gradient-to-t from-primary/5 to-card py-4 text-sm shadow-none ring-1 ring-foreground/10"
+        >
+          <CardHeader className="p-4 pb-0">
             <CardTitle>
               <div className="flex size-7 items-center justify-center rounded-lg border bg-muted text-muted-foreground">
                 <Icon className="size-4" aria-hidden="true" />
@@ -133,7 +136,7 @@ export function AdminMetricCards() {
             </CardTitle>
             <CardDescription>{label}</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-1">
+          <CardContent className="flex flex-col gap-1 p-4 pt-0">
             <div className="flex flex-wrap items-center gap-2">
               <div className="text-3xl font-medium leading-none tracking-tight tabular-nums">
                 {loading ? <span className="inline-block h-9 w-20 animate-pulse rounded bg-muted" /> : fmt(value)}

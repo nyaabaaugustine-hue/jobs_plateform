@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
 
 const transactions = [
     { id: 'txn_1', company: 'Innovate Inc.', amount: 'GH₵500', date: '2024-05-28', status: 'Paid', type: 'Subscription' },
@@ -37,16 +38,14 @@ export default function AdminFinancialsPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <h1 className="font-headline text-3xl font-bold">Financials</h1>
-            <p className="text-muted-foreground">Track revenue, subscriptions, and transactions.</p>
-        </div>
-        <Button onClick={handleExport}><Download className="mr-2" /> Export Financial Report</Button>
-      </div>
+    <div className="flex flex-col gap-4">
+      <DashboardPageHeader
+        title="Financials"
+        description="Track revenue, subscriptions, and transactions."
+        actions={<Button onClick={handleExport}><Download className="mr-2" /> Export Financial Report</Button>}
+      />
 
-       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {!isClient ? (
             <>
                 <KpiCardSkeleton />
@@ -84,7 +83,7 @@ export default function AdminFinancialsPage() {
         )}
       </div>
 
-       <div className="grid grid-cols-1 gap-6">
+       <div className="grid grid-cols-1 gap-4">
           <RevenueChart />
       </div>
 

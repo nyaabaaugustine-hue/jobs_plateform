@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
 
 type TicketStatus = 'open' | 'pending' | 'resolved' | 'closed';
 type TicketPriority = 'low' | 'normal' | 'high' | 'urgent';
@@ -162,11 +163,11 @@ export default function AdminSupportPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-headline text-3xl font-bold">Support Center</h1>
-        <p className="text-muted-foreground">Manage and resolve live support tickets from Postgres.</p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <DashboardPageHeader
+        title="Support Center"
+        description="Manage and resolve live support tickets from Postgres."
+      />
 
       {loadError && (
         <Alert variant="destructive">
@@ -185,7 +186,7 @@ export default function AdminSupportPage() {
           <span>Loading support tickets...</span>
         </div>
       ) : (
-        <Card className="h-[calc(100vh-220px)] flex flex-col">
+        <Card className="flex h-[calc(100svh-15rem)] min-h-[420px] flex-col">
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 flex-1 h-full overflow-hidden">
             <div className="md:col-span-1 border-r flex flex-col h-full">
               <div className="p-4 border-b">
