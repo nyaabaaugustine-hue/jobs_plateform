@@ -11,6 +11,7 @@ import {
   Inbox,
   LifeBuoy,
   Bell,
+  Mail,
   Settings,
   Shield,
   Users,
@@ -89,6 +90,7 @@ function AdminNav({
             { href: '/admin/notifications', label: 'Notifications', icon: <Bell /> },
             { href: '/admin/support', label: 'Support center', icon: <LifeBuoy /> },
             { href: '/admin/api-status', label: 'API Status', icon: <FileCode /> },
+            { href: '/admin/messages', label: 'Messages', icon: <Mail /> },
         ]
     }
   ];
@@ -133,7 +135,7 @@ function AdminNav({
         </SidebarMenu>
       </SidebarContent>
       <SidebarSeparator />
-      <SidebarFooter className="bg-[hsl(222_48%_8%)]">
+      <SidebarFooter>
          <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10">
             {adminAvatar && <AvatarImage src={adminAvatar.imageUrl} alt="Admin Avatar" />}
