@@ -44,7 +44,7 @@ function newNonce(): string {
   return btoa(crypto.randomUUID());
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   const nonce = newNonce();
@@ -98,3 +98,4 @@ export const config = {
   // too (harmless for JSON, and it keeps the rule in one place).
   matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };
+
