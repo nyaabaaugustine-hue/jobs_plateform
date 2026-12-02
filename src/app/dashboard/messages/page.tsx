@@ -1,10 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { useState, useEffect, useCallback } from 'react';
-import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
+import { initials } from '@/lib/utils';
 
 type Conversation = {
   id: string;
@@ -12,11 +13,9 @@ type Conversation = {
   avatar: string;
   lastMessage: string;
   lastMessageTime: string;
-  messages: { from: 'me' | 'them'; text: string }[];
 };
 
 export default function DashboardMessagesPage() {
-  const pathname = usePathname();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -55,10 +54,10 @@ export default function DashboardMessagesPage() {
 
   useEffect(() => {
     void loadMessages();
-  }, [loadMessages, pathname]);
+  }, [loadMessages]);
 
   if (loading) {
-    return <p>Loading messages...</p>;
+    return <p className="text-sm text-muted-foreground">Loading messages...</p>;
   }
 
   if (error) {
@@ -85,27 +84,24 @@ export default function DashboardMessagesPage() {
 
       <CardContent>
         {conversations.length === 0 ? (
-          <p>No messages yet. Start a conversation by sending a message.</p>
+          <p className="text-sm text-muted-foreground">No messages yet. Start a conversation by sending a message.</p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {conversations.map((conv) => (
-              <div
+              <Link
                 key={conv.id}
-                onClick={() => {
-                  window.location.href = `/dashboard/messages/${conv.id}`;
-                }}
-                className="p-3 border rounded hover:bg-gray-50 cursor-pointer"
+                href={`/dashboard/messages/${conv.id}`}
+                className="flex items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-secondary/50"
               >
-                <div className="flex items-start">
-                  <div className="w-8 h-8 rounded flex-shrink-0 flex items-center justify-center text-sm font-medium bg-gray-200">
-                    {conv.name.match(/[a-z]/gi)?.join('') || 'US'}
-                  </div>
-                  <div className="ml-3 flex-1 min-w-0">
-                    <p className="font-medium truncate">{conv.name}</p>
-                    <p className="text-xs text-gray-500 truncate">{conv.lastMessage}</p>
-                  </div>
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-secondary text-xs font-semibold text-secondary-foreground">
+                  {initials(conv.name)}
                 </div>
-              </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{conv.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">{conv.lastMessage}</p>
+                </div>
+                <span className="shrink-0 text-[11px] text-muted-foreground">{conv.lastMessageTime}</span>
+              </Link>
             ))}
           </div>
         )}

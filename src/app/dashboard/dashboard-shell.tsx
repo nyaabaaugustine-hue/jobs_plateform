@@ -24,6 +24,7 @@ import { RoleSwitcher } from '@/components/shared/role-switcher';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 import { MobileBottomNav } from '@/components/shared/mobile-bottom-nav';
 import type { UserRole } from '@/lib/types';
+import { initials } from '@/lib/utils';
 
 // Inner component to consume the Sidebar context
 type ShellUser = { name?: string | null; email?: string | null };
@@ -127,17 +128,7 @@ function DashboardNav({
       <SidebarFooter>
          <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10">
-            <AvatarFallback>
-              {user?.name
-                ? user.name
-                    .trim()
-                    .split(/\s+/)
-                    .map((part) => part[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase()
-                : 'U'}
-            </AvatarFallback>
+            <AvatarFallback>{initials(user?.name, user?.email)}</AvatarFallback>
           </Avatar>
           <div className="flex-1">
             <p className="text-sm font-semibold">{user?.name ?? 'My account'}</p>

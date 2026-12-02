@@ -112,9 +112,8 @@ function inferCvType(file: File): File {
  * Job detail.
  *
  * Source of truth is Neon Postgres (`GET /api/jobs/:id`, which resolves a UUID
- * or slug). The bundled demo catalogue is only used as a fallback for legacy
- * `/jobs/job-1` links; those listings cannot be applied to because they have no
- * database row.
+ * or slug). A missing listing renders the not-found state; there is no demo
+ * fallback.
  */
 export default function JobDetailPage({ params }: JobDetailPageProps) {
   const { id } = params;
