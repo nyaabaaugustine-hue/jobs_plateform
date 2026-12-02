@@ -31,7 +31,7 @@ function hasSessionCookie(request: NextRequest): boolean {
   return request.cookies
     .getAll()
     .some(
-      (cookie) =>
+      (cookie: { name: string }) =>
         cookie.name.includes('session_token') ||
         cookie.name.includes('better-auth.session') ||
         cookie.name.includes('neon-auth.session') ||

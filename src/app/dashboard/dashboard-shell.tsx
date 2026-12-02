@@ -157,9 +157,11 @@ export default function DashboardShell({
         <SidebarInset>
             <DashboardTopBar user={user} />
 
-            <div className="w-full flex-1 bg-secondary/50 p-4 pb-20 sm:p-6 md:pb-8 lg:p-8">
-                <Breadcrumbs />
-                {children}
+            <div className="@container/main w-full flex-1 p-4 pb-20 sm:p-6 md:pb-8 lg:p-8">
+                <div className="flex flex-col gap-4 md:gap-6">
+                  <Breadcrumbs />
+                  {children}
+                </div>
             </div>
             <MobileBottomNav />
         </SidebarInset>

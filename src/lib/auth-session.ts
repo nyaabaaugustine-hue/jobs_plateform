@@ -32,7 +32,7 @@ async function sessionCookieHeader(): Promise<string | undefined> {
   // Next 15: `cookies()` returns a Promise.
   const store = await cookies();
   const pairs: string[] = [];
-  store.getAll().forEach((cookie) => {
+  store.getAll().forEach((cookie: { name: string; value: string }) => {
     pairs.push(`${cookie.name}=${cookie.value}`);
   });
   return pairs.length ? pairs.join('; ') : undefined;
