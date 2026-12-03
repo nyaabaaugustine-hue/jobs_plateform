@@ -12,12 +12,11 @@ afterEach(() => {
 });
 
 describe('validateEnv', () => {
-  it('passes in development without DATABASE_URL (PGlite fallback)', () => {
+  it('is fatal in development without DATABASE_URL (no embedded fallback)', () => {
     vi.stubEnv('NODE_ENV', 'development');
     delete process.env.DATABASE_URL;
 
-    const result = validateEnv();
-    expect(result.fatal).toEqual([]);
+    expect(() => validateEnv()).toThrow(/DATABASE_URL/);
   });
 
   it('is fatal in production without DATABASE_URL', () => {
@@ -27,9 +26,17 @@ describe('validateEnv', () => {
     expect(() => validateEnv()).toThrow(/DATABASE_URL/);
   });
 
+  it('passes when DATABASE_URL is set', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/chapelhill';
+
+    const result = validateEnv();
+    expect(result.fatal).toEqual([]);
+  });
+
   it('lists degraded feature variables without throwing', () => {
     vi.stubEnv('NODE_ENV', 'development');
-    delete process.env.DATABASE_URL;
+    process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/chapelhill';
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.RESEND_API_KEY;
     process.env.SLACK_WEBHOOK_URL = 'https://hooks.slack.test/T/B/x';

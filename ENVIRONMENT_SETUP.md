@@ -10,7 +10,7 @@ Last updated: 2026-11-27
 
 | Environment | Purpose | Database | Auth origin | Status |
 |---|---|---|---|---|
-| Local | Development, manual verification | Local `.env` / PGlite or Neon dev branch | `http://localhost:9002` | Working |
+| Local | Development, manual verification | Local `.env` pointing at a Neon dev branch or local Postgres | `http://localhost:9002` | Working |
 | Staging | Integration tests, load tests, alert tests | **Separate Neon branch or database required** | `https://<staging-host>` | NOT CREATED |
 | Production | Real users | Neon `production` branch | `https://jobs-plateform.vercel.app` | Env vars incomplete |
 

@@ -25,7 +25,7 @@ export async function GET() {
     services: {
       postgres: {
         configured: postgresConfigured,
-        driver: postgresConfigured ? 'postgres' : 'pglite',
+        driver: 'postgres',
         database: postgresConfigured ? neonDatabaseName() : null,
       },
       auth: {

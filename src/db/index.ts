@@ -1,9 +1,10 @@
 /**
  * Database connection.
  *
- * - If DATABASE_URL is set, connects to a real PostgreSQL server (postgres.js).
- * - Otherwise runs PGlite, the PostgreSQL engine compiled to WASM, persisted
- *   under ./.pglite. Same SQL dialect, same schema, zero install.
+ * - Requires DATABASE_URL, which points at a real PostgreSQL server
+ *   (postgres.js), normally Neon's pooled endpoint. No embedded fallback at
+ *   runtime; local development points DATABASE_URL at a Neon dev branch or a
+ *   local Postgres instead.
  *
  * The active connection is cached on globalThis so Next.js dev HMR does not
  * open a new database on every reload.
@@ -20,9 +21,9 @@ export type Database =
   | PostgresJsDatabase<typeof schema>;
 
 /**
- * Common transaction surface shared by both drivers. `QueryResultHKT` and the
- * schema generics are loosened because the pglite and postgres-js transaction
- * types only differ there; table-level insert/update/select typing is intact.
+ * Transaction surface. The generics are loosened so callers can pass a
+ * transaction executor through the shared helper; the table-level
+ * insert/update/select typing is intact.
  */
 export type TransactionExecutor = PgTransaction<any, any, any>;
 
@@ -65,7 +66,7 @@ function preferNeonPooledUrl(url: string): string {
 
 /**
  * Closes the underlying postgres.js client (graceful shutdown, SIGTERM).
- * Safe to call when PGlite is active or the client was never created.
+ * Safe to call when the client was never created.
  */
 export async function closeDb(): Promise<void> {
   if (postgresClient) {
@@ -76,12 +77,11 @@ export async function closeDb(): Promise<void> {
 }
 
 /**
- * Runs `fn` inside a database transaction on whichever driver is active.
+ * Runs `fn` inside a database transaction.
  *
- * Typed loosely because drizzle's pglite and postgres-js transaction types
- * are structurally incompatible in TypeScript even though the query surface
- * used by callers (insert / update / select) is identical — calling
- * `db.transaction` directly on the `Database` union does not typecheck.
+ * Typed loosely because drizzle's transaction types are structurally
+ * incompatible in TypeScript even though the query surface used by callers
+ * (insert / update / select) is identical.
  */
 export async function withTransaction<T>(
   fn: (tx: TransactionExecutor) => Promise<T>,
@@ -94,47 +94,42 @@ export async function withTransaction<T>(
 function createConnection(): Database {
   const url = preferNeonPooledUrl(rawDatabaseUrl);
 
-  if (url) {
-    const client = postgres(url, {
-      // Serverless fan-out multiplies per-instance pools; keep the cap low and
-      // point DATABASE_URL at Neon's -pooler endpoint (FAULT_TOLERANCE_PLAN §4).
-      max: Number(process.env.DATABASE_POOL_MAX ?? 10),
-      idle_timeout: 20,
-      connect_timeout: 10,
-      // Recycle connections so Neon/LB-side idle drops never surface as
-      // surprise "connection closed" errors mid-request.
-      max_lifetime: 60 * 15,
-      // Prepare statements once per connection (postgres.js default) breaks
-      // behind transaction-mode poolers that move queries between backends.
-      prepare: process.env.DATABASE_PREPARE === 'true',
-      // A runaway query releases its connection after this long instead of
-      // pinning pool capacity indefinitely (passed as a server parameter).
-      connection: {
-        statement_timeout: Number(process.env.DATABASE_STATEMENT_TIMEOUT_MS ?? 10_000),
-      },
-    });
-    postgresClient = client;
-    return drizzlePostgres(client, { schema });
-  }
+  if (!url) {
+    // During `next build`, page-data collection must not need a live database
+    // (and secret-less CI builds have none), so a build-only PGlite stand-in is
+    // constructed instead (no queries run on it for the force-dynamic routes;
+    // nothing is persisted or served).
+    if (process.env.NEXT_PHASE === 'phase-production-build') {
+      const client = new PGlite(process.env.PGLITE_DIR ?? './.pglite');
+      return drizzlePglite(client, { schema });
+    }
 
-  // Production runtime REQUIRES DATABASE_URL — no silent embedded fallback.
-  // The contract applies at request time; during `next build`
-  // (NEXT_PHASE=phase-production-build) page-data collection must not need a
-  // live database (and secret-less CI builds have none), so a build-only
-  // PGlite stand-in is constructed instead (no queries run on it for the
-  // force-dynamic routes; nothing is persisted or served).
-  if (
-    process.env.NODE_ENV === 'production' &&
-    process.env.NEXT_PHASE !== 'phase-production-build'
-  ) {
     throw new Error(
-      'DATABASE_URL is required in production. Point it at your PostgreSQL server ' +
+      'DATABASE_URL is required. Point it at your PostgreSQL server ' +
         '(Neon, Supabase, RDS, or self-hosted).',
     );
   }
 
-  const client = new PGlite(process.env.PGLITE_DIR ?? './.pglite');
-  return drizzlePglite(client, { schema });
+  const client = postgres(url, {
+    // Serverless fan-out multiplies per-instance pools; keep the cap low and
+    // point DATABASE_URL at Neon's -pooler endpoint (FAULT_TOLERANCE_PLAN §4).
+    max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+    idle_timeout: 20,
+    connect_timeout: 10,
+    // Recycle connections so Neon/LB-side idle drops never surface as
+    // surprise "connection closed" errors mid-request.
+    max_lifetime: 60 * 15,
+    // Prepare statements once per connection (postgres.js default) breaks
+    // behind transaction-mode poolers that move queries between backends.
+    prepare: process.env.DATABASE_PREPARE === 'true',
+    // A runaway query releases its connection after this long instead of
+    // pinning pool capacity indefinitely (passed as a server parameter).
+    connection: {
+      statement_timeout: Number(process.env.DATABASE_STATEMENT_TIMEOUT_MS ?? 10_000),
+    },
+  });
+  postgresClient = client;
+  return drizzlePostgres(client, { schema });
 }
 
 export const db: Database = globalForDb.__chapelDb ?? createConnection();
@@ -160,7 +155,7 @@ export function ensureDb(): Promise<void> {
 }
 
 /**
- * Applies migrations (and seeds an empty PGlite database).
+ * Applies migrations.
  *
  * This is a **deploy step** (`npm run db:migrate`), never request-time work for
  * a managed Postgres: on Vercel every new instance would otherwise run DDL and
@@ -170,36 +165,31 @@ export function ensureDb(): Promise<void> {
 export async function migrateDatabase(): Promise<void> {
   const migrationsFolder = process.env.DRIZZLE_MIGRATIONS_DIR ?? './drizzle';
 
-  if (rawDatabaseUrl) {
-    // Migrations run on a dedicated DIRECT connection: DDL belongs on the
-    // endpoint, not the transaction-mode pooler the runtime dials.
-    const { migrate } = await import('drizzle-orm/postgres-js/migrator');
-    const direct = postgres(rawDatabaseUrl, {
-      max: 1,
-      connect_timeout: 10,
-      prepare: false,
-    });
-    try {
-      const directDb = drizzlePostgres(direct, { schema });
-      await migrate(directDb, { migrationsFolder });
-    } finally {
-      await direct.end({ timeout: 5 });
-    }
-  } else {
-    const { migrate } = await import('drizzle-orm/pglite/migrator');
-    await migrate(db as PgliteDatabase<typeof schema>, { migrationsFolder });
+  // Migrations run on a dedicated DIRECT connection: DDL belongs on the
+  // endpoint, not the transaction-mode pooler the runtime dials.
+  const { migrate } = await import('drizzle-orm/postgres-js/migrator');
+  const direct = postgres(rawDatabaseUrl ?? '', {
+    max: 1,
+    connect_timeout: 10,
+    prepare: false,
+  });
+  const directDb = drizzlePostgres(direct, { schema });
+  try {
+    await migrate(directDb, { migrationsFolder });
+  } finally {
+    await direct.end({ timeout: 5 });
   }
 }
 
 async function bootstrap(): Promise<void> {
-  // Managed Postgres: the schema is provisioned by `npm run db:migrate`; a
-  // request must never pay for migrations, so this returns immediately.
-  if (process.env.DATABASE_URL?.trim()) return;
+  // The schema is provisioned by `npm run db:migrate`; a request must never
+  // pay for migrations, so this returns immediately.
+  if (rawDatabaseUrl) return;
 
-  // Local PGlite is a throwaway file database, so keep it self-provisioning.
-  await migrateDatabase();
-  const { seedIfEmpty } = await import('./seed');
-  await seedIfEmpty();
+  throw new Error(
+    'DATABASE_URL is required. Point it at your PostgreSQL server ' +
+      '(Neon, Supabase, RDS, or self-hosted).',
+  );
 }
 
 export * as schema from './schema';
