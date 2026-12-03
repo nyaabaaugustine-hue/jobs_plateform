@@ -42,7 +42,6 @@ next-env.d.ts
 !.env.example
 
 # local database and verification logs
-/.pglite/
 /.audit/
 *.log
 

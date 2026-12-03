@@ -36,7 +36,7 @@
   - `NEON_PROJECT_ID`
   - `NEON_API_KEY`
 - [ ] Set AWS object-storage variables.
-- [ ] Set `PGLITE_DIR` only for local development; production should use Postgres.
+- [ ] Set `DATABASE_URL` (Neon pooled URL) for runtime and `DATABASE_URL_UNPOOLED` for migrations.
 - [ ] Set `DRIZZLE_MIGRATIONS_DIR`.
 
 ### 2. Database

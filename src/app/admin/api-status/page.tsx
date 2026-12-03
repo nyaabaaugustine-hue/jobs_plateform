@@ -131,7 +131,7 @@ export default function AdminApiStatusPage() {
             : 'Outage',
           detail: services?.postgres?.configured
             ? `Managed Postgres (${services.postgres.database ?? 'connected'})`
-            : 'Using local PGlite fallback',
+            : 'DATABASE_URL not set',
           responseTime: typeof dbData.latencyMs === 'number' ? `${dbData.latencyMs}ms` : 'N/A',
         },
         {

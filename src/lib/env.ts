@@ -4,9 +4,8 @@
  * The first use of a missing variable used to surface as an opaque 500 deep
  * in a request. This module moves the check to process start:
  *
- *  - **Fatal** (throws in production): `DATABASE_URL` — without it every
- *    request fails anyway (src/db/index.ts throws), so failing at boot is
- *    strictly clearer. Development keeps the PGlite fallback.
+ *  - **Fatal** (throws): `DATABASE_URL` — the connection layer requires it and
+ *    has no embedded fallback, so every missing instance fails at boot anyway.
  *  - **Warning** (logged once, reported to Sentry): the variables behind
  *    specific features. The app serves pages without them; each feature
  *    degrades per-use (rate limiter fails open, storage fails closed, …).
@@ -38,14 +37,10 @@ export type EnvValidationResult = {
 };
 
 export function validateEnv(): EnvValidationResult {
-  const isProd = process.env.NODE_ENV === 'production';
-  // During `next build`, page-data collection runs with NODE_ENV=production
-  // but no runtime secrets in CI; the fail-fast contract applies at RUNTIME.
-  // Next sets NEXT_PHASE=phase-production-build for the build itself.
   const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build';
 
   const fatal: string[] = [];
-  if (!process.env.DATABASE_URL?.trim() && isProd && !isBuildPhase) {
+  if (!process.env.DATABASE_URL?.trim() && !isBuildPhase) {
     fatal.push('DATABASE_URL');
   }
 

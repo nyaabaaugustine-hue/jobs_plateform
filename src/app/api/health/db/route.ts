@@ -5,7 +5,7 @@ import { db, ensureDb } from '@/db';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Lightweight health probe that verifies the configured Postgres/PGlite connection works. */
+/** Lightweight health probe that verifies the configured Postgres connection works. */
 export async function GET() {
   const startedAt = Date.now();
   try {
@@ -14,7 +14,7 @@ export async function GET() {
 
     return NextResponse.json({
       ok: true,
-      driver: process.env.DATABASE_URL?.trim() ? 'postgres' : 'pglite',
+      driver: 'postgres',
       latencyMs: Date.now() - startedAt,
     });
   } catch (error) {
