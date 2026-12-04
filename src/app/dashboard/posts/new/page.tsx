@@ -70,9 +70,9 @@ export default function NewPostPage() {
         </div>
       </div>
       
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 items-start">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3 items-start">
         {/* Left Column: Main Content */}
-        <div className="lg:col-span-2 flex flex-col gap-4">
+        <div className="xl:col-span-2 flex flex-col gap-4">
           <Card>
             <CardHeader>
               <CardTitle>Article</CardTitle>
@@ -96,7 +96,7 @@ export default function NewPostPage() {
         </div>
 
         {/* Right Column: Metadata & Actions */}
-        <div className="space-y-6 lg:sticky lg:top-24">
+        <div className="space-y-6 xl:sticky xl:top-24">
           <Card>
             <CardHeader>
               <CardTitle>Publishing</CardTitle>
