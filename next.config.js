@@ -52,6 +52,9 @@ const nextConfig = {
         pathname: '/**',
       },
     ],
+    // 24h CDN cache for optimized images (belongs at images level, not inside
+    // a remotePattern - Next 16 rejects it there; item 12 of the plan).
+    minimumCacheTTL: 86400,
     imageSizes: [16, 32, 48, 64, 80, 96, 112, 128, 256, 384],
   },
   async headers() {
