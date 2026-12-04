@@ -77,7 +77,7 @@ export default function HeroSearchForm({
               onChange={(event) => setKeyword(event.target.value)}
               aria-label="Search jobs"
               autoComplete="off"
-              placeholder=""
+              placeholder="Search jobs, companies, or roles"
               className="w-full min-w-0 max-w-[160px] flex-1 bg-white pl-2 text-sm font-semibold text-gray-900 outline-0 sm:text-base"
             />
             <button

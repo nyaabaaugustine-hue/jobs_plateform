@@ -50,11 +50,21 @@ export function Breadcrumbs({ labels }: { labels?: Record<string, string> }) {
         <Home className="h-3.5 w-3.5" />
         Home
       </Link>
-      {crumbs.map((crumb) => (
+      {crumbs.map((crumb, index) => (
         <span key={crumb.href} className="flex items-center gap-1">
-          <ChevronRight className="h-3.5 w-3.5" />
+          {index > 0 && (
+            <ChevronRight
+              className="h-3.5 w-3.5"
+              aria-hidden="true"
+            />
+          )}
           {crumb.isLast ? (
-            <span className="font-medium text-foreground">{crumb.label}</span>
+            <span
+              aria-current="page"
+              className="font-medium text-foreground"
+            >
+              {crumb.label}
+            </span>
           ) : (
             <Link href={crumb.href} className="hover:text-foreground">
               {crumb.label}
