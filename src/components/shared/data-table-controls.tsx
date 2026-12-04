@@ -197,6 +197,7 @@ export function TablePagination({
         <span className="text-sm text-muted-foreground">{itemLabel} per page</span>
         <Select value={String(pageSize)} onValueChange={(value) => onPageSizeChange(Number(value))}>
           <SelectTrigger className="h-8 w-[70px]" aria-label={`${itemLabel} per page`}>
+            <span className="sr-only">Items per page</span>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

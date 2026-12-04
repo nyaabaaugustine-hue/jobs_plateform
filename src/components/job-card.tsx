@@ -169,7 +169,7 @@ export default function JobCard({ job }: JobCardProps) {
           aria-pressed={saved}
           aria-label={saved ? 'Remove from saved jobs' : 'Save job for later'}
           disabled={saving}
-          className="relative z-10 -mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:text-primary disabled:opacity-60"
+          className="relative z-10 -mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary hover:text-primary disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <Heart className={cn('h-4 w-4', saved && 'fill-primary text-primary')} aria-hidden="true" />
         </button>

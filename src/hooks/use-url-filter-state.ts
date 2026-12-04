@@ -51,6 +51,7 @@ export function useUrlFilterState<T extends Record<string, string>>(defaults: T)
         if (value && value !== defaults[key]) params.set(key, String(value));
       }
       const query = params.toString();
+      // Guard: avoid duplicate router.replace when searchParams unchanged
       if (query !== lastUrl.current) {
         lastUrl.current = query;
         router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
