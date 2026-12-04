@@ -12,6 +12,7 @@ import {
   LifeBuoy,
   Bell,
   Mail,
+  Megaphone,
   Settings,
   Shield,
   Users,
@@ -88,6 +89,7 @@ function AdminNav({
         items: [
             { href: '/admin/settings', label: 'Settings', icon: <Settings /> },
             { href: '/admin/notifications', label: 'Notifications', icon: <Bell /> },
+            { href: '/admin/broadcasts', label: 'Broadcasts', icon: <Megaphone /> },
             { href: '/admin/support', label: 'Support center', icon: <LifeBuoy /> },
             { href: '/admin/api-status', label: 'API Status', icon: <FileCode /> },
             { href: '/admin/messages', label: 'Messages', icon: <Mail /> },

@@ -19,11 +19,13 @@ import { db, notificationOutbox } from '@/db';
 import { increment } from './metrics';
 import { withRetry } from './resilience';
 import {
+  sendAdminBroadcastEmail,
   sendApplicationReceivedEmail,
   sendApplicationStatusEmail,
   sendInquiryConfirmationEmail,
   sendNewApplicationEmailToEmployer,
 } from './email';
+import { ADMIN_BROADCAST_TEMPLATE } from './broadcasts';
 import {
   sendSlackApplicationEvent,
   sendSlackInquiry,
@@ -39,6 +41,8 @@ export const OUTBOX_TEMPLATES = {
   applicationReceivedEmployer: 'application.received.employer',
   applicationStatusCandidate: 'application.status.candidate',
   inquiryConfirmationCandidate: 'inquiry.confirmation.candidate',
+  /** Admin broadcast fan-out (canonical value lives in broadcasts.ts). */
+  adminBroadcast: ADMIN_BROADCAST_TEMPLATE,
   slackApplicationEvent: 'slack.application.event',
   slackInquiry: 'slack.inquiry',
   slackJobPosted: 'slack.job.posted',
@@ -66,6 +70,9 @@ async function deliver(row: OutboxRow): Promise<boolean> {
   }
   if (row.template === OUTBOX_TEMPLATES.inquiryConfirmationCandidate) {
     return sendInquiryConfirmationEmail(payload as Parameters<typeof sendInquiryConfirmationEmail>[0]);
+  }
+  if (row.template === OUTBOX_TEMPLATES.adminBroadcast) {
+    return sendAdminBroadcastEmail(payload as Parameters<typeof sendAdminBroadcastEmail>[0]);
   }
   if (row.template === OUTBOX_TEMPLATES.slackApplicationEvent) {
     return sendSlackApplicationEvent(payload as Parameters<typeof sendSlackApplicationEvent>[0]);

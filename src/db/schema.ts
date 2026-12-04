@@ -490,6 +490,34 @@ export const notifications = pgTable(
 );
 
 /* -------------------------------------------------------------------------- */
+/* Admin broadcasts                                                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One row per admin-authored broadcast (compose → fan-out to `notifications`).
+ * The per-user rows live in `notifications`; this table is the audit/history
+ * record: who sent what, to which audience, and how many emails it queued.
+ */
+export const broadcasts = pgTable(
+  'broadcasts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    /** 'all' or a single user_role value. */
+    audience: varchar('audience', { length: 32 }).notNull().default('all'),
+    recipientCount: integer('recipient_count').notNull().default(0),
+    /** Email outbox rows this broadcast queued (0 when email is off/unconfigured). */
+    emailQueued: integer('email_queued').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('broadcasts_created_at_idx').on(table.createdAt),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
 /* Support tickets                                                             */
 /* -------------------------------------------------------------------------- */
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Bookmark, Briefcase, Building, FileText, Home, UserCircle, Settings, PenSquare } from 'lucide-react';
+import { Bell, BellRing, Bookmark, Briefcase, Building, FileText, Home, UserCircle, Settings, PenSquare } from 'lucide-react';
 import {
   SidebarProvider,
   Sidebar,
@@ -54,6 +54,7 @@ function DashboardNav({
         { href: '/dashboard/applications', label: 'My Applications', icon: <FileText /> },
         { href: '/dashboard/saved-jobs', label: 'Saved jobs', icon: <Bookmark /> },
         { href: '/dashboard/alerts', label: 'Job alerts', icon: <Bell /> },
+        { href: '/dashboard/notifications', label: 'Notifications', icon: <BellRing /> },
       ]
     },
     {

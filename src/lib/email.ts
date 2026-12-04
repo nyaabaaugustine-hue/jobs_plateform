@@ -9,6 +9,7 @@
 
 import { Resend } from 'resend';
 import { withRetry, withTimeout } from './resilience';
+import { SITE_URL } from './site';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY?.trim();
 const EMAIL_FROM = process.env.EMAIL_FROM?.trim() || 'Chapel Hill Managers Ltd <onboarding@resend.dev>';
@@ -280,5 +281,53 @@ export async function sendInquiryConfirmationEmail(options: {
     subject: `Inquiry Sent: ${jobTitle} at ${companyName}`,
     html,
     text: `Hi ${candidateName}, your ${channelName} inquiry about ${jobTitle} at ${companyName} has been sent. Browse more jobs at https://chapel-hill-ltd.com/jobs`,
+  });
+}
+
+/** Minimal HTML escape — broadcast copy is admin-authored but still interpolated. */
+function escapeHtml(value: string): string {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => {
+    switch (char) {
+      case '&':
+        return '&amp;';
+      case '<':
+        return '&lt;';
+      case '>':
+        return '&gt;';
+      case '"':
+        return '&quot;';
+      default:
+        return '&#39;';
+    }
+  });
+}
+
+/**
+ * Admin broadcast email — the fan-out copy of an in-app notification.
+ * One call per recipient (queued through the notification outbox like every
+ * other template, so failures retry instead of silently dropping).
+ */
+export async function sendAdminBroadcastEmail(options: {
+  to: string;
+  title: string;
+  body: string;
+  /** App path the CTA points at (e.g. /dashboard/notifications). */
+  href: string;
+}): Promise<boolean> {
+  const { to, title, body, href } = options;
+  const url = `${SITE_URL}${href.startsWith('/') ? '' : '/'}${href}`;
+
+  const html = wrapTemplate(`
+    <h2>${escapeHtml(title)}</h2>
+    <p style="white-space: pre-line;">${escapeHtml(body)}</p>
+    <div class="divider"></div>
+    <a href="${escapeHtml(url)}" class="button">Open Notifications</a>
+  `);
+
+  return sendEmail({
+    to,
+    subject: title.slice(0, 200),
+    html,
+    text: `${title}\n\n${body}\n\nOpen your notifications: ${url}`,
   });
 }
