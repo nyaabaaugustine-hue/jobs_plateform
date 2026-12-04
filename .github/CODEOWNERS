@@ -1,0 +1,11 @@
+# CODEOWNERS (plan/100 item 48)
+# Default owner for the repo; tighten per-path as team grows.
+* @abenaappiah2026-stack
+
+# Critical paths
+/.github/ @abenaappiah2026-stack
+/src/lib/authz.ts @abenaappiah2026-stack
+/src/lib/neon-auth.ts @abenaappiah2026-stack
+/src/db/ @abenaappiah2026-stack
+/drizzle/ @abenaappiah2026-stack
+/docs/ @abenaappiah2026-stack

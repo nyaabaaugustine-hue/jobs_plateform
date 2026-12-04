@@ -34,6 +34,9 @@ jobs:
       - name: Install dependencies (strict peers)
         run: npm ci
 
+      - name: Migration drift check (drizzle-kit)
+        run: npx drizzle-kit check
+
       - name: Typecheck
         run: npm run typecheck
 

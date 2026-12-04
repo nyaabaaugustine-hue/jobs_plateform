@@ -73,5 +73,9 @@ export function buildCspHeader(nonce: string): string {
     'frame-src https://www.google.com https://maps.google.com',
     "frame-ancestors 'none'",
     'upgrade-insecure-requests',
+    // CSP violation reporting (plan/100 item 30). report-uri is the legacy
+    // directive; report-to points at the Reporting-Endpoints group below.
+    'report-to csp-endpoint',
+    'report-uri /api/csp-report',
   ].join('; ');
 }
