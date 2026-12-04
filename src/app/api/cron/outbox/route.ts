@@ -1,9 +1,17 @@
 import { NextResponse } from 'next/server';
-import { drainOutbox } from '@/lib/notifications';
+import { and, eq, lt, sql } from 'drizzle-orm';
+import { db, notificationOutbox } from '@/db';
+import { drainOutbox, OUTBOX_MAX_ATTEMPTS } from '@/lib/notifications';
+import { isSlackConfigured, sendSlackAlert } from '@/lib/slack';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
+
+/** Alert when pending+retryable outbox rows exceed this threshold (item 41). */
+const OUTBOX_BACKLOG_ALERT_THRESHOLD = Number(
+  process.env.OUTBOX_BACKLOG_ALERT_THRESHOLD ?? 50,
+);
 
 /**
  * POST /api/cron/outbox — deliver pending notification-outbox rows.
@@ -33,7 +41,37 @@ export async function POST(request: Request) {
 
   try {
     const result = await drainOutbox(25);
-    return NextResponse.json({ ok: true, ...result });
+
+    // Backlog alert (plan/100 item 41): count pending rows still within the
+    // retry budget and alert operators when the queue is backing up.
+    const [backlog] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(notificationOutbox)
+      .where(
+        and(
+          eq(notificationOutbox.status, 'pending'),
+          lt(notificationOutbox.attempts, OUTBOX_MAX_ATTEMPTS),
+        ),
+      );
+    const pendingBacklog = Number(backlog?.count ?? 0);
+
+    if (pendingBacklog > OUTBOX_BACKLOG_ALERT_THRESHOLD && isSlackConfigured()) {
+      await sendSlackAlert({
+        severity: pendingBacklog > OUTBOX_BACKLOG_ALERT_THRESHOLD * 5 ? 'CRITICAL' : 'HIGH',
+        title: 'Notification outbox backlog above threshold',
+        description: `Pending notification outbox backlog is ${pendingBacklog} (threshold ${OUTBOX_BACKLOG_ALERT_THRESHOLD}).`,
+        service: 'cron/outbox',
+        details: {
+          pendingBacklog: String(pendingBacklog),
+          threshold: String(OUTBOX_BACKLOG_ALERT_THRESHOLD),
+          delivered: String(result.delivered),
+          failed: String(result.failed),
+          stillPending: String(result.stillPending),
+        },
+      });
+    }
+
+    return NextResponse.json({ ok: true, ...result, pendingBacklog, threshold: OUTBOX_BACKLOG_ALERT_THRESHOLD });
   } catch (error) {
     console.error('[api/cron/outbox] Drain failed:', error);
     return NextResponse.json({ ok: false, error: 'Outbox drain failed.' }, { status: 500 });
