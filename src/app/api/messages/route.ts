@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { desc, eq, inArray, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { db, ensureDb, messages, users } from '@/db';
+import { applications, db, ensureDb, messages, users } from '@/db';
 import { authErrorResponse, requireAuth } from '@/lib/authz';
 import { isUuid } from '@/lib/ids';
+import { canMessageRecipient } from '@/lib/message-policy';
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit';
+import { resolveCompanyScope } from '@/lib/tenant';
 import { sendMessageNotificationEmail } from '@/lib/email';
 
 export const runtime = 'nodejs';
@@ -120,12 +122,66 @@ export async function POST(request: Request) {
     await ensureDb();
 
     const [recipient] = await db
-      .select({ id: users.id })
+      .select({ id: users.id, role: users.role })
       .from(users)
       .where(eq(users.id, parsed.data.recipientId))
       .limit(1);
     if (!recipient) {
       return NextResponse.json({ error: 'Recipient not found.' }, { status: 404 });
+    }
+
+    let recipientHasApplied = false;
+    if (context.role === 'employer' && recipient.role === 'jobSeeker') {
+      const companyIds = await resolveCompanyScope(context);
+      if (companyIds && companyIds.length > 0) {
+        const [application] = await db
+          .select({ id: applications.id })
+          .from(applications)
+          .where(
+            and(
+              eq(applications.applicantId, recipient.id),
+              inArray(applications.companyId, companyIds),
+            ),
+          )
+          .limit(1);
+        recipientHasApplied = Boolean(application);
+      }
+    }
+
+    let hasConversation = false;
+    if (
+      context.role === 'jobSeeker' &&
+      (recipient.role === 'employer' || recipient.role === 'admin')
+    ) {
+      const [existingMessage] = await db
+        .select({ id: messages.id })
+        .from(messages)
+        .where(
+          or(
+            and(
+              eq(messages.senderId, context.user.id),
+              eq(messages.recipientId, recipient.id),
+            ),
+            and(
+              eq(messages.senderId, recipient.id),
+              eq(messages.recipientId, context.user.id),
+            ),
+          ),
+        )
+        .limit(1);
+      hasConversation = Boolean(existingMessage);
+    }
+
+    if (
+      !canMessageRecipient({
+        senderRole: context.role,
+        senderIsAdmin: context.isAdmin,
+        recipientRole: recipient.role,
+        recipientHasApplied,
+        hasConversation,
+      })
+    ) {
+      return NextResponse.json({ error: 'You cannot message this user.' }, { status: 403 });
     }
 
     const [created] = await db

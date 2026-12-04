@@ -58,13 +58,28 @@ async function loadActiveJobBreakdown() {
     .groupBy(jobs.companyId, jobs.location);
 }
 
+type HomepagePostRow = {
+  post: typeof blogPosts.$inferSelect;
+  author: typeof users.$inferSelect;
+};
+
+async function loadHomepagePosts(): Promise<HomepagePostRow[]> {
+  return db
+    .select({ post: blogPosts, author: users })
+    .from(blogPosts)
+    .innerJoin(users, eq(blogPosts.authorId, users.id))
+    .where(eq(blogPosts.status, 'Published'))
+    .orderBy(desc(blogPosts.publishedAt))
+    .limit(3);
+}
+
 export default async function HomePage() {
   let homeDataUnavailable = false;
   let newsUnavailable = false;
   let jobRows: Awaited<ReturnType<typeof loadHomepageJobs>> = [];
   let companyRows: Awaited<ReturnType<typeof loadHomepageCompanies>> = [];
   let activeJobRows: Awaited<ReturnType<typeof loadActiveJobBreakdown>> = [];
-  let postRows: { post: typeof blogPosts.$inferSelect; author: typeof users.$inferSelect }[] = [];
+  let postRows: HomepagePostRow[] = [];
 
   try {
     await ensureDb();
@@ -94,13 +109,7 @@ export default async function HomePage() {
 
   if (!homeDataUnavailable) {
     try {
-      postRows = await db
-        .select({ post: blogPosts, author: users })
-        .from(blogPosts)
-        .innerJoin(users, eq(blogPosts.authorId, users.id))
-        .where(eq(blogPosts.status, 'Published'))
-        .orderBy(desc(blogPosts.publishedAt))
-        .limit(3);
+      postRows = await loadHomepagePosts();
     } catch (error) {
       newsUnavailable = true;
       console.error('[homepage] could not load latest articles:', error);

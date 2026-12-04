@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: error instanceof Error ? error.message : 'Function call failed',
+        error: 'The function call failed. Please try again.',
       },
       { status: 500 },
     );

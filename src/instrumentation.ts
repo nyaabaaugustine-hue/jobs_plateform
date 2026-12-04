@@ -61,4 +61,4 @@ export async function register() {
 }
 
 // Capture errors from Server Components, middleware, and proxies.
-// (onRequestError requires Next.js 15+; this project is on 14, so omitted.)
+// onRequestError requires Next.js 15+; project is on Next.js 16.

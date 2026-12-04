@@ -14,7 +14,7 @@
  * Postgres stays the source of truth: an outbox row is a work item, never a
  * record of delivery — the channel provider decides that.
  */
-import { asc, eq, lt } from 'drizzle-orm';
+import { and, asc, eq, lt } from 'drizzle-orm';
 import { db, notificationOutbox } from '@/db';
 import { increment } from './metrics';
 import { withRetry } from './resilience';
@@ -158,10 +158,19 @@ export type DrainResult = {
  * re-reads the row and only transitions `pending` rows.
  */
 export async function drainOutbox(limit = 25): Promise<DrainResult> {
+  // `status = 'pending'` matches the JS filter below but lets Postgres walk
+  // notification_outbox_status_created_idx (status, created_at) in order
+  // instead of loading every row ever queued and sorting it; rows already
+  // sent/failed are excluded before the LIMIT applies.
   const rows = await db
     .select()
     .from(notificationOutbox)
-    .where(lt(notificationOutbox.attempts, OUTBOX_MAX_ATTEMPTS))
+    .where(
+      and(
+        eq(notificationOutbox.status, 'pending'),
+        lt(notificationOutbox.attempts, OUTBOX_MAX_ATTEMPTS),
+      ),
+    )
     .orderBy(asc(notificationOutbox.createdAt))
     .limit(limit);
 
