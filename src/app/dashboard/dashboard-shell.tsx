@@ -155,7 +155,7 @@ export default function DashboardShell({
 }) {
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen bg-background">
+      <div className="flex min-h-screen w-full min-w-0 bg-background">
         <DashboardNav user={user} role={role} roles={roles} />
         <SidebarInset className="min-w-0">
             <DashboardTopBar user={user} />

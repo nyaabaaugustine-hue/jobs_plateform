@@ -168,7 +168,7 @@ export default function AdminShell({
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen bg-background">
+      <div className="flex min-h-screen w-full min-w-0 bg-background">
         <AdminNav user={user} role={role} roles={roles} />
         <SidebarInset className="min-w-0">
              <DashboardTopBar user={user} />
