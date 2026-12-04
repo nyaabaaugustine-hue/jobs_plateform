@@ -142,7 +142,10 @@ export const users = pgTable(
   (table) => [
     uniqueIndex('users_email_unique').on(sql`lower(${table.email})`),
     uniqueIndex('users_auth_id_unique').on(table.authId),
-    index('users_role_idx').on(table.role),
+    // Composite replaces the old single-column role index: every role filter in
+    // the codebase (browse-candidates, broadcast audiences, admin lists) also
+    // orders by createdAt, so this serves both without a separate sort step.
+    index('users_role_created_idx').on(table.role, table.createdAt),
     index('users_company_idx').on(table.companyId),
   ],
 );
@@ -188,6 +191,9 @@ export const companies = pgTable(
     uniqueIndex('companies_slug_unique').on(table.slug),
     index('companies_industry_idx').on(table.industry),
     index('companies_employer_idx').on(table.employerId),
+    // Partners and /companies both order by rating desc with no other filter;
+    // an index scan avoids re-sorting the table on every homepage render.
+    index('companies_rating_idx').on(table.rating),
   ],
 );
 

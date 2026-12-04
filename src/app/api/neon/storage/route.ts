@@ -140,7 +140,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('[api/neon/storage] upload failed:', error);
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : 'Upload failed' },
+      { ok: false, error: 'Upload failed. Please try again.' },
       { status: 500 },
     );
   }
@@ -179,7 +179,7 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error('[api/neon/storage] lookup failed:', error);
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : 'Lookup failed' },
+      { ok: false, error: 'Could not retrieve the object. Please try again.' },
       { status: 500 },
     );
   }
@@ -213,7 +213,7 @@ export async function DELETE(request: Request) {
   } catch (error) {
     console.error('[api/neon/storage] delete failed:', error);
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : 'Delete failed' },
+      { ok: false, error: 'Could not delete the object. Please try again.' },
       { status: 500 },
     );
   }

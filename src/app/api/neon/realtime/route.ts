@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: error instanceof Error ? error.message : 'Could not seal query',
+        error: 'Could not prepare the live query. Please try again.',
       },
       { status: 500 },
     );
