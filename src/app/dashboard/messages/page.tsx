@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { getAuthClient, resolveNeonJwt } from '@/lib/auth-client';
 import { initials } from '@/lib/utils';
+import { DashboardPageHeader } from '@/components/shared/dashboard-page-header';
 
 type Conversation = {
   id: string;
@@ -57,32 +58,38 @@ export default function DashboardMessagesPage() {
   }, [loadMessages]);
 
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading messages...</p>;
+    return (
+      <div className="flex flex-col gap-4">
+        <DashboardPageHeader title="Messages" description="Conversations with employers and candidates." />
+        <p className="text-sm text-muted-foreground">Loading messages...</p>
+      </div>
+    );
   }
 
   if (error) {
     return (
-      <Card>
-        <CardHeader>
-          <h2 className="text-lg font-medium">Messages</h2>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-destructive">{error}</p>
-          <Button className="mt-3" onClick={() => void loadMessages()}>
-            Try again
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="flex flex-col gap-4">
+        <DashboardPageHeader title="Messages" description="Conversations with employers and candidates." />
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-sm text-destructive">{error}</p>
+            <Button className="mt-3" onClick={() => void loadMessages()}>
+              Try again
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <h2 className="text-lg font-medium">Messages</h2>
-      </CardHeader>
-
-      <CardContent>
+    <div className="flex flex-col gap-4">
+      <DashboardPageHeader
+        title="Messages"
+        description="Conversations with employers and candidates."
+      />
+      <Card>
+        <CardContent>
         {conversations.length === 0 ? (
           <p className="text-sm text-muted-foreground">No messages yet. Start a conversation by sending a message.</p>
         ) : (
@@ -105,7 +112,8 @@ export default function DashboardMessagesPage() {
             ))}
           </div>
         )}
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

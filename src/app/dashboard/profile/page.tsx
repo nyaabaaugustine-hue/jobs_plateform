@@ -258,8 +258,8 @@ export default function ProfilePage() {
         {profileError && <p role="alert" className="mt-2 text-sm text-destructive">{profileError}</p>}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2 flex flex-col gap-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <div className="xl:col-span-2 flex flex-col gap-4">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><UserCircle /> Personal Information</CardTitle>
@@ -422,7 +422,7 @@ export default function ProfilePage() {
           </Card>
 
         </div>
-        <div className="flex flex-col gap-4 lg:sticky lg:top-24 self-start">
+        <div className="flex flex-col gap-4 xl:sticky xl:top-24 self-start">
             <CvLibrary legacyResumeKey={resumeKey || undefined} />
              <div className="lg:col-span-3">
                 <Button size="lg" className="w-full bg-primary" onClick={handleSaveProfile} disabled={isSaving}>
