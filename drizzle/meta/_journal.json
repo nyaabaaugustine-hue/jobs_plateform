@@ -50,6 +50,13 @@
       "when": 1796139351173,
       "tag": "0006_nasty_zeigeist",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796380215827,
+      "tag": "0007_omniscient_blazing_skull",
+      "breakpoints": true
     }
   ]
 }
